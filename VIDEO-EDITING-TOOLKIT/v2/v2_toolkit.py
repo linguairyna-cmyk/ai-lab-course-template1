@@ -39,6 +39,9 @@ _spec.loader.exec_module(vt)  # type: ignore[union-attr]
 _lspec = importlib.util.spec_from_file_location("reel_look", HERE / "look.py")
 look = importlib.util.module_from_spec(_lspec)
 _lspec.loader.exec_module(look)  # type: ignore[union-attr]
+_cspec = importlib.util.spec_from_file_location("reel_cover", HERE / "cover.py")
+cover = importlib.util.module_from_spec(_cspec)
+_cspec.loader.exec_module(cover)  # type: ignore[union-attr]
 
 ToolkitError = vt.ToolkitError
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) reel-ai-studio-v2"
@@ -394,6 +397,8 @@ def command_render(args: argparse.Namespace) -> None:
         timeline = vt.make_timeline(float(source_info["duration_seconds"]), cuts, zoom_events)
         zoom_chain = "null"
     output_duration = sum(s["end"] - s["start"] for s in timeline)
+    # the approved cover as the first frames: same check as V1 (exact PNG approval, never hides the first subtitle)
+    cover_job = vt.check_cover_for_render(plan, args, subtitles, cuts, output_duration)
     inserts = validate_inserts(plan.get("inserts", []), output_duration)
     titles = plan.get("titles", [])
     for index, title in enumerate(titles, start=1):
@@ -509,6 +514,14 @@ def command_render(args: argparse.Namespace) -> None:
         else:
             parts.append(f"[acat]{voice}aresample=48000[aout]")
 
+        if cover_job:  # on top of everything for its first seconds; added last so the other input indexes stay put
+            cover_index = inputs.count("-i")
+            inputs += ["-loop", "1", "-t", f"{cover_job['duration']:.3f}", "-i", str(cover_job["image"])]
+            parts.append(f"[{cover_index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                         f"crop={width}:{height},fps={fps},setsar=1,format=yuva420p[coverimg]")
+            parts.append(f"[{video}][coverimg]overlay=0:0:eof_action=pass[vcover]")
+            video = "vcover"
+
         vt.run(["ffmpeg", "-hide_banner", "-y", *inputs, "-filter_complex", ";".join(parts),
                 "-map", f"[{video}]", "-map", "[aout]", "-t", f"{output_duration:.3f}",
                 "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
@@ -528,6 +541,28 @@ def command_render(args: argparse.Namespace) -> None:
     print(f"Look: subtitles={style['subtitle_preset']}/{style['accent']}@{style['subtitle_scale']:.2f}/{style['text_case']} shade={style['shade']}:{style['shade_strength']} brightness={style['brightness']} contrast={style['contrast']} "
           f"voice_clean={style['voice_clean']} sfx={len(sfx)} smooth_zoom={style['smooth_zoom']}")
     print(f"Inserts: {len(inserts)}; duration after cuts: {output_duration:.2f}s")
+
+
+def command_cover_spec(args: argparse.Namespace) -> None:
+    """state/cover from the page -> job/cover.json for V1 `cover` (PNG, grid checks) and `cover-approve`."""
+    page = vt.load_json(Path(args.page).expanduser().resolve())
+    source = Path(args.source).expanduser().resolve()
+    plan = vt.load_json(Path(args.plan).expanduser().resolve()) if args.plan else {}
+    info = vt.probe_video(source)
+    timeline = vt.make_timeline(float(info["duration_seconds"]), plan.get("cuts", []), [])
+    photo = Path(args.photo).expanduser().resolve() if args.photo else None
+    try:
+        spec = cover.page_to_spec(page, source, timeline, photo)
+    except cover.CoverPageError as exc:
+        raise ToolkitError(str(exc)) from exc
+    missing = sorted({t["font"] for t in spec["texts"] if not Path(t["font"]).is_file()})
+    if missing:
+        raise ToolkitError("Cover fonts are not installed: " + ", ".join(missing) + ". Run: bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh")
+    out = Path(args.out).expanduser().resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Cover spec: {out} ({spec['background']['type']}, {len(spec['texts'])} text block(s)); "
+          f"next: video_toolkit.py cover --spec {out}")
 
 
 def command_preview_data(args: argparse.Namespace) -> None:
@@ -568,9 +603,17 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--transcript", help="Word-timed transcript for karaoke/pop/box subtitle styles")
     r.add_argument("--loudnorm", action="store_true", help="Two-pass loudness normalisation to -14 LUFS")
     r.add_argument("--safe-zone-report", help="Write the Instagram safe-zone check as JSON")
+    r.add_argument("--cover-approval", help="cover-approval.json from V1 cover-approve; needed when the plan has a cover")
     r.add_argument("--clean-preview", action="store_true",
                    help="Review-page copy: check the subtitle lock as usual but do not burn the subtitles in")
     r.set_defaults(func=command_render)
+    cs = sub.add_parser("cover-spec", help="Turn the page's state/cover into a V1 cover spec")
+    cs.add_argument("--page", required=True, help="state/cover document saved as JSON")
+    cs.add_argument("--source", required=True)
+    cs.add_argument("--plan", help="edit plan (its cuts map the page's frame time to the source)")
+    cs.add_argument("--photo", help="the downloaded page asset when the background is the person's photo")
+    cs.add_argument("--out", default="VIDEO-EDITING-TOOLKIT/job/cover.json")
+    cs.set_defaults(func=command_cover_spec)
     pv = sub.add_parser("preview-data", help="Subtitle data for the review page's live preview")
     pv.add_argument("--subtitles", required=True)
     pv.add_argument("--plan")

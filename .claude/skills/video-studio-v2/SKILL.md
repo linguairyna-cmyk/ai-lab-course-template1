@@ -122,6 +122,26 @@ Render command with the look layer:
 
 Mention the look in the Graphic Plan (subtitle style in the «Субтитри» column header note, glides and whoosh/pop in «Камера / ефект») and in the Sound Design Plan (voice clean, whoosh/pop moments).
 
+## Reel cover on the page («Обкладинка»)
+
+The page's «Обкладинка» block replaces the chat-only Cover Studio loop in V2; the PNG, the checks and the approval are still V1 Cover Studio (`video_toolkit.py cover` / `cover-approve`, CLAUDE.md rule 13). The person picks the background (a frame taken from the player, their own photo uploaded as a page asset, or a colour), writes a heading and an optional subheading, sets font, weight, size, colour, alignment, upper case, outline and a plate, and drags the text on a 9:16 canvas. The canvas dims everything outside the profile-grid crop (3:4, visible y 240–1680) and can show the Reels button zones. It is a preview only: the real PNG comes from V1.
+
+Data:
+- `state/cover` (written by the page): `{bg: frame|photo|color, at, photo_asset, color, darken, gradient, texts: [{id: title|sub, text, font: sans|serif|script, weight, size, color, align, x, y, max_width, outline, upper, box: {on, color, opacity}}], in_reel, duration, rev}`. `at` is a time on the **current version's** output timeline; `rev` changes with every visual change (not with `in_reel`/`duration`).
+- `state/cover_result` (written by Claude): `{status: requested|working|done|blocked, rev, png, guides, sha, report, message, approved: requested|done, applied}`.
+
+«Зробити обкладинку» wakes Claude with a message starting «ОБКЛАДИНКА»:
+1. Set `status: working`. Save `state/cover` to the job folder as JSON (for `bg: photo`, download `photo_asset` with the Artifact tool into the gitignored job folder).
+2. `v2_toolkit.py cover-spec --page job/cover/page.json --source job/source.mp4 --plan <plan of the current version> [--photo <file>] --out job/cover/cover.json` (maps `at` through the cuts to the source; needs the fonts from `v2/setup_fonts.sh`).
+3. `video_toolkit.py cover --spec job/cover/cover.json --output job/cover/cover.png --guides job/cover/cover-guides.png --report job/cover/cover-report.md` (always pass all three paths). Fix every FAIL before showing it: move or shrink the text in `cover.json` and tell the person what changed in `message`, or write `status: blocked` with a short Ukrainian reason when the fix would change their design.
+4. Upload the PNG and the guides sheet as assets; write `{status: done, rev: <the rev you rendered>, png, guides, sha: <SHA-256 of cover.png>, report: <short Ukrainian FAIL/WARN summary>, message}`. Do not mark it approved.
+
+«Погоджую цю обкладинку» sends «ПОГОДЖУЮ ОБКЛАДИНКУ sha256=…» and sets `approved: requested`. Only then run `cover-approve --cover job/cover/cover.png --approval job/cover/cover-approval.json --confirm-user-approval`, and only if the sha in the message equals the SHA-256 of the current `cover.png` and the page's `state/cover.rev` equals `cover_result.rev`; otherwise write `approved` back to absent with a message to make the cover again. The person's click on the page is the explicit approval of this exact PNG; never approve a cover yourself. Write `approved: done` after `cover-approve` succeeds and record the approval in `job/state`.
+
+«Поставити обкладинку першим кадром ролика» (only after approval) goes with the next «Виправ» (the message has an «Обкладинка (state/cover)» line): put `"cover": {"image": "<cover.png>", "duration": <duration>}` in the edit plan (`cover.reel_cover` builds it) and render with `--cover-approval job/cover/cover-approval.json`. The V2 render runs the V1 check: exact PNG approval, 0.1–3 s, never hides the first approved subtitle; on refusal tell the person in the reply. Unticked: remove `cover` from the plan. After the render write `cover_result.applied` = `"on:<duration with one decimal>"` or `"off"`.
+
+With «Фінальна версія в чат» also send the approved cover PNG in chat. Nothing is published. Checked in tests (synthetic media): the spec mapping, a render with an approved cover, refusal of a changed PNG and of a missing approval; checked with a stub runtime: the page block, its messages and the «Виправ» line. Not yet checked in the real host: the page buttons waking Claude and the photo upload.
+
 ## Artifact boundary
 
 - Artifact is only a visual review and comment-collection surface.
