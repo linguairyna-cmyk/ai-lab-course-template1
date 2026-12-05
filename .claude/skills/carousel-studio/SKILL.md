@@ -15,7 +15,7 @@ Keep each person's visual identity separate. Do not default to the current repos
 
 **Mandatory visual reference:** before preparing a visual concept or design plan, read `03-CAROUSEL-STUDIO/VISUAL-CAROUSEL-CONCEPTS.md`. Use it as a library of complete carousel visual directions, composition techniques, canvas presets, safe zones and seamless rules. Do not treat its examples as fixed templates or replace the user's approved Design System.
 
-**Layout templates library:** when the user asks to create a carousel post, also read `03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md` (10 layouts L01–L10: 5 seamless, 5 classic; visual gallery `03-CAROUSEL-STUDIO/layout-templates/gallery.html`). After the copy is approved and before the design plan, propose 2–3 fitting layouts from it with a one-line reason each and let the user choose; if the user names a layout, use it. A layout sets composition only: colours, fonts and assets always come from the approved Design System. Record `Primary Visual Concept + Layout Template` in the design plan. Choosing a layout never replaces the existing approval gates.
+**Layout templates library:** when the user asks to create a carousel post, also read `03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md` (19 layouts L01–L19: 8 seamless, 11 classic; photo layouts L02, L08, L11–L19 only when the user has their own photos; visual gallery `03-CAROUSEL-STUDIO/layout-templates/gallery.html`). After the copy is approved and before the design plan, propose 2–3 fitting layouts from it with a one-line reason each and let the user choose; if the user names a layout, use it. A layout sets composition only: colours, fonts and assets always come from the approved Design System. Record `Primary Visual Concept + Layout Template` in the design plan. Choosing a layout never replaces the existing approval gates.
 
 ## Обов'язковий workflow першої та повторних сесій
 
@@ -486,7 +486,7 @@ Design System користувача є джерелом правди для б�
 
 Перед створенням прочитай `03-CAROUSEL-STUDIO/VISUAL-CAROUSEL-CONCEPTS.md` та застосуй погоджену концепцію. Бібліотека містить сім напрямків: Dark Creative, Warm Editorial, Dark Photo Story, Photo-led Recommendations, Expert Portfolio, Modern Graphic Explainer та Seamless Visual Narrative. Це повноцінні візуальні концепції для всієї каруселі, а не незмінні шаблони.
 
-Для композиції бери макет із `03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md` (L01–L10): запропонуй 2–3 доречні варіанти за таблицею вибору, а погоджений макет зафіксуй у дизайн-плані поряд із концепцією.
+Для композиції бери макет із `03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md` (L01–L19; фото-макети — лише з власними фото людини): запропонуй 2–3 доречні варіанти за таблицею вибору, а погоджений макет зафіксуй у дизайн-плані поряд із концепцією.
 
 Зберігай послідовність серії, але не роби кожен слайд копією попереднього. Один візуальний стиль не означає однакову композицію. Варіюй макети залежно від функції слайда: обкладинка, теза, приклад, список, порівняння, кроки, кейс, висновок, CTA. Кожен слайд повинен мати власний композиційний задум, який працює в межах спільної візуальної мови.
 
