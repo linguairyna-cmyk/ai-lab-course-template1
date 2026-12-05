@@ -109,6 +109,25 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual((self.local / "CLAUDE.md").read_text(), "rules v1")
         self.assertTrue((self.local / "docs/old.md").exists())
 
+    def test_old_copy_updates_known_versions_without_force(self):
+        # стара копія без маніфесту; history шаблону знає колишні версії файлів
+        (self.local / u.MANIFEST).unlink()
+        manifest = json.loads((self.v2 / u.MANIFEST).read_text(encoding="utf-8"))
+        manifest["history"] = {rel: [u.sha256(self.tmp / "v1" / rel)] for rel in ("CLAUDE.md", "docs/both.md")}
+        (self.v2 / u.MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
+        plan = u.plan_update(self.local, self.v2)
+        self.assertIn("CLAUDE.md", plan["update"])          # не правлено людиною — оновлюється
+        self.assertIn("docs/both.md", plan["conflict"])     # людина правила — лишається конфліктом
+        self.assertEqual(plan["delete"], [])
+        code = u.main(["--source", str(self.v2), "--target", str(self.local), "--apply"])
+        self.assertEqual(code, 1)                           # конфлікт лишився
+        self.assertEqual((self.local / "CLAUDE.md").read_text(), "rules v2")
+        self.assertEqual((self.local / "docs/both.md").read_text(), "both mine")
+        self.assertEqual((self.local / ".user-profile/voice.md").read_text(), "private")
+        saved = json.loads((self.local / u.MANIFEST).read_text(encoding="utf-8"))
+        self.assertNotIn("history", saved)
+        self.assertNotIn("docs/both.md", saved["files"])
+
     def test_git_url_source(self):
         subprocess.run(["git", "init", "-q", "-b", "main", str(self.v2)], check=True)
         subprocess.run(["git", "-C", str(self.v2), "add", "-A"], check=True)
