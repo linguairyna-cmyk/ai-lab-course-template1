@@ -22,6 +22,8 @@ Approval source/date:
 | Headings | | | | |
 | Body | | | | |
 
+Розмір основного тексту в каруселях (на полотні 1080 px): типово **44 px**, мінімум **40 px** (`type_scale.body_min` у design-tokens.json). Менший розмір — лише після явного рішення людини.
+
 ## Layout / grid / spacing
 ## Photography / imagery
 ## Reusable components

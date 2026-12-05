@@ -39,7 +39,7 @@ For a 1080 px wide canvas, initial internal safe-zone margins are 80–100 px le
 
 Keep headlines, body copy, meaningful captions, logo, CTA, faces and essential screenshot information inside the safe content zone. Background images, textures, abstract shapes and intentional seamless continuation can extend into the decorative bleed zone. This distinction must appear in the composition plan.
 
-Use the approved type scale where it exists. As initial references only, main headlines may be around 56–100 px, body text around 32–44 px and supporting labels around 24–28 px. Do not shrink approved text below comfortable mobile readability merely to fit a composition.
+Use the approved type scale where it exists. As initial references only, main headlines may be around 56–100 px, body text 44 px by default and supporting labels around 24–28 px. Body text (paragraphs and list items) must never be smaller than `type_scale.body_min` (40 px by default, ≈ 14.5 pt on a phone): Carousel Kit reports it as FAIL `min_body`. Do not shrink text to fit a composition: shorten the text or split it across two slides and propose that to the person. If an approved Design System has a smaller body size, flag it and propose 44 px; change the Design System only after the person approves.
 
 Check the cover in the actual profile-grid preview/publishing crop where available. Do not assume one universal crop across all app versions and publishing paths.
 
