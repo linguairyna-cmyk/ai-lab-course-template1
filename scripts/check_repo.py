@@ -42,6 +42,7 @@ LINK_ALLOWLIST = {
     "02-INSTAGRAM-AGENT/voice.md",
     # Owner-only tool, export-ignored: present in the private working repo, absent in the participant template.
     "scripts/sync_template.sh",
+    "PERSONAL-PROFILES/OWNER-WORKING-RULES.md",
 }
 # Files whose references are kept verbatim from upstream sources (provenance) and are not checked.
 LINK_SKIP_PREFIXES = (
