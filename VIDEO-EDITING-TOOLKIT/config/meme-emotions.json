@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "note": "Starter emotion taxonomy for reaction GIF search. Not a closed list: free-text queries are always searched as given. 'triggers' are lowercase words or phrases that map user text to an emotion; 'en' and 'uk' are search variants, ordered by priority.",
+  "emotions": {
+    "shock": {
+      "en": ["shocked", "surprised", "mind blown", "jaw drop"],
+      "uk": ["шок", "здивування", "у шоці"],
+      "triggers": ["shock", "shocked", "surprise", "surprised", "mind blown", "wow", "omg", "шок", "шоковий", "здивування", "здивований", "здивована", "здивовані", "вау", "неймовірно"]
+    },
+    "frustration": {
+      "en": ["facepalm", "frustrated", "annoyed", "disappointed"],
+      "uk": ["фейспалм", "розчарування", "роздратування"],
+      "triggers": ["frustration", "frustrated", "facepalm", "annoyed", "disappointed", "disappointment", "ugh", "розчарування", "розчарований", "розчарована", "фейспалм", "роздратування", "дратує", "бісить"]
+    },
+    "sarcasm": {
+      "en": ["eye roll", "sarcastic", "really", "sure jan"],
+      "uk": ["сарказм", "закочує очі", "ну звісно"],
+      "triggers": ["sarcasm", "sarcastic", "eye roll", "really", "yeah right", "сарказм", "саркастичний", "саркастична", "саркастична реакція", "закочує очі", "ну звісно", "ага звісно"]
+    },
+    "happiness": {
+      "en": ["happy", "excited", "celebrating", "happy dance"],
+      "uk": ["радість", "щастя", "святкування"],
+      "triggers": ["happiness", "happy", "excited", "joy", "celebrate", "celebrating", "yay", "радість", "радісний", "радісна", "щастя", "щасливий", "щаслива", "святкування", "ура"]
+    },
+    "anger": {
+      "en": ["angry", "furious", "irritated", "rage"],
+      "uk": ["злість", "гнів", "лють"],
+      "triggers": ["anger", "angry", "furious", "mad", "rage", "irritated", "злість", "злий", "зла", "гнів", "лють", "сердитий", "сердита"]
+    },
+    "embarrassment": {
+      "en": ["awkward", "cringe", "embarrassed"],
+      "uk": ["незручно", "крінж", "сором"],
+      "triggers": ["embarrassment", "embarrassed", "awkward", "cringe", "незручно", "незручність", "крінж", "кринж", "сором", "соромно"]
+    },
+    "confusion": {
+      "en": ["confused", "puzzled", "what", "huh"],
+      "uk": ["розгубленість", "не розумію", "що"],
+      "triggers": ["confusion", "confused", "puzzled", "what", "huh", "розгубленість", "розгублений", "розгублена", "не розумію", "незрозуміло"]
+    },
+    "exhaustion": {
+      "en": ["exhausted", "tired", "overwhelmed", "so done"],
+      "uk": ["втома", "виснаження", "немає сил"],
+      "triggers": ["exhaustion", "exhausted", "tired", "overwhelmed", "so done", "втома", "втомлений", "втомлена", "виснаження", "немає сил", "сил немає"]
+    },
+    "irony": {
+      "en": ["ironic", "deadpan", "dramatic reaction"],
+      "uk": ["іронія", "іронічно", "драматична реакція"],
+      "triggers": ["irony", "ironic", "deadpan", "dramatic", "іронія", "іронічно", "іронічний", "іронічна", "драматично"]
+    },
+    "success": {
+      "en": ["nailed it", "winning", "success", "achievement"],
+      "uk": ["успіх", "перемога", "вийшло"],
+      "triggers": ["success", "nailed it", "winning", "win", "achievement", "успіх", "перемога", "вийшло", "вдалося", "молодець"]
+    }
+  }
+}

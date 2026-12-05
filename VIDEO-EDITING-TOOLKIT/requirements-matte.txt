@@ -1,0 +1,7 @@
+# Optional: person matte + matte-based Motion Effects (motion_effects.py matte / text-behind-head ...).
+# All permissive licences. Model weights are NOT here: they are downloaded on demand into
+# ~/.cache/ai-lab-video/models, pinned by URL + SHA-256 (see scripts/person_matte.py).
+numpy>=1.26,<3            # BSD-3-Clause
+opencv-python-headless>=4.9,<6   # Apache-2.0
+onnxruntime>=1.17,<2      # MIT
+Pillow>=10,<14            # MIT-CMU (HPND)

@@ -6,7 +6,7 @@ License: MIT. Preserve the upstream LICENSE and copyright notice in copied/adapt
 
 This is an implementation specification. It does not mean the engine or all effects are already installed or production-ready.
 
-## The 17 scene templates
+## The 17 scene templates (+ text-behind-head)
 
 | ID | Name | Matte required | Typical use |
 |---|---|---:|---|
@@ -27,6 +27,7 @@ This is an implementation specification. It does not mean the engine or all effe
 | vertigo | Vertigo / Dolly Zoom | Yes | Stretch room around a fixed speaker |
 | cover-story | Cover Story | Yes | Editorial magazine-cover intro |
 | glass-type | Glass Type | Yes | Refractive 3D theme letters behind speaker |
+| text-behind-head | Text Behind Head | Yes | Big word behind the speaker's head (AI LAB addition, not an upstream template) |
 
 ## Chat commands
 
@@ -60,10 +61,10 @@ These are desired chat aliases; implement a dispatcher before claiming they exec
 Команди (запускати лише в cloud session, на приватному відео в ignored `VIDEO-EDITING-TOOLKIT/job/`):
 
 - `python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py check` — FFmpeg/ffprobe, потрібні фільтри, шрифт; список доступних ефектів. Код 1, якщо чогось бракує.
-- `python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py list [--json]` — усі 17 ID: matte так/ні, `implemented (V1, FFmpeg approximation)` або `not implemented`.
+- `python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py list [--json]` — усі 18 ID: matte так/ні, `implemented (V1, FFmpeg approximation)`, `implemented (person matte)` або `not implemented`.
 - `python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py preview --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --effect digital-zoom --at "<фраза>" --transcript VIDEO-EDITING-TOOLKIT/job/transcript.json --approval VIDEO-EDITING-TOOLKIT/job/subtitle-approval.json [--subtitles VIDEO-EDITING-TOOLKIT/job/approved_subtitles.json] --duration 3` — короткий кліп: ефект + по 1 с звичайного відео до й після. Типово пише в `VIDEO-EDITING-TOOLKIT/job/motion-effects/preview-<id>.mp4`.
 - `... compare --input ... --effects digital-zoom,zoom-through-cut,checklist --items "..." --at "<фраза>" ...` — прев'ю кількох ефектів на тому самому моменті, послідовно склеєні в один MP4 з підписами `1/3 digital-zoom` тощо.
-- `... preview-all --input ... --at "<фраза>" ...` — те саме для всіх реалізованих ефектів (checklist — лише якщо передано `--items`). Не рендерить 14 нереалізованих.
+- `... preview-all --input ... --at "<фраза>" ...` — те саме для V1-ефектів (checklist — лише якщо передано `--items`). Matte-ефекти потребують власного контенту, тому їх порівнюють через `compare`.
 - `... apply --input ... --effect <id> --at "<фраза>" ... --confirm-effect-approval` — повне відео з одним ефектом поверх оригіналу; типово `VIDEO-EDITING-TOOLKIT/dist/motion-<id>.mp4`. Прапорець ставиться лише після погодження плану/прев'ю ефекту в чаті.
 
 Спільні правила V1:
@@ -77,12 +78,41 @@ These are desired chat aliases; implement a dispatcher before claiming they exec
 - Відео не записується в шляхи, які відстежує Git (перевірка `git check-ignore`); поруч із MP4 зберігається JSON-запис сцени з таймінгом і списком ручного QA.
 - Нереалізований або невідомий ID завершується помилкою `not implemented` / `Unknown effect` — без підміни іншим ефектом.
 
-**Ручний QA (автоматично не перевіряється):** чи не перекриває графіка обличчя (у V1 немає face detection — панель checklist стоїть у верхній частині кадру й може перекрити голову), читабельність, безпечні зони в реальному прев'ю платформи, чи потрапляє тригер у потрібне слово, пауза ~1.5 с між важкими ефектами.
+## Person matte і matte-ефекти
+
+> **Статус: частково реалізовано, RENDERABLE.** 9 ефектів із маскою людини відрендерено через CLI і переглянуто очима на AI-згенерованих портретних кліпах (`NetherlandsForensicInstitute/synthetic-portrait-videos`, CC-BY-SA-4.0, лише в тимчасовій папці). На реальних роликах учасників і в їхньому host ще не перевірялися; не PRODUCTION_READY. Код власний (`person_matte.py`, `matte_effects.py`), upstream-код і Chrome-рушій не використовуються.
+
+**Маска.** Модель MODNet (Apache-2.0), ONNX на CPU через onnxruntime. Ваги не в Git: закріплені URL і SHA-256, завантаження командою `matte-setup` або `setup_cloud_environment.sh` у `~/.cache/ai-lab-video/models/`. Пакети — у `VIDEO-EDITING-TOOLKIT/requirements-matte.txt`. Бенчмарк (MediaPipe, MODNet fp32/int8, BiRefNet_lite) і ліцензії — у `THIRD-PARTY-NOTICES/person-matte-NOTICE.md`.
+
+- `motion_effects.py matte --input <video> [--force] [--qa <png>]` будує полотно 1080×1920/30 fps тим самим ланцюжком, що й рендер. Далі для кожного кадру: інференс, згладжування в часі (EMA, адаптивна до руху, без шлейфу), guided filter за яскравістю кадру, придушення слабкого «серпанку». Результат — lossless FFV1 540×960 у `job/matte/<sha16>-modnet-matte-v1/` разом із `matte.json` (модель, SHA, кадри, швидкість, кадри без людини). Під час рендеру маска масштабується до 1080×1920.
+- Кеш прив'язаний до SHA-256 відео: інше або змінене відео отримує нову маску.
+- QA-аркуш показує 6 моментів: кадр із фоном, підфарбованим пурпуровим, жовтий контур і маску поруч. Його треба показати людині до вибору matte-ефекту.
+- Швидкість на 4 vCPU — ~8 кадрів/с (90 с ролика ≈ 5–6 хв), під навантаженням ~5 кадрів/с.
+
+**Рендер.** `preview` / `compare` / `apply` для matte-ефекту: Hard Render Lock → перевірка, що маска для цього SHA існує → до 12 кадрів вікна ефекту для розкладки й перевірок → покадрове накладання в Python (фон → графіка позаду → людина → графіка спереду) → FFmpeg (H.264, субтитри ASS останнім шаром, оригінальний звук). Поза вікном ефекту кадри не змінюються. Час вікна прив'язаний до сітки кадрів, кадр маски i = час i/30. Маніфест поруч із MP4 містить `effect_qa` (наприклад, частку видимого тексту), модель і SHA маски та список ручного QA.
+
+| ID | Що робить | Вхід (лише від людини) | Коли відмовляє |
+|---|---|---|---|
+| `text-behind-head` | Велике слово позаду голови, голова перекриває його нижню частину; колір підбирається до фону | `--text` ≤ 14 | Видно < 70 % слова або голова закриває середину слова (мало місця над головою) |
+| `headline-wall` | Картки-заголовки позаду людини, по черзі з обох боків; фон трохи затемнюється | `--items` 2–6 | Текст картки перекривала б людина або інша картка |
+| `couch-wall` | Колаж «полароїдів» із фото позаду людини | `--images` 1–6 власних файлів | Немає вільного фону; файл не існує |
+| `green-screen` | Заміна фону на зображення людини: стягування краю, очищення кольору від старого фону, легке «світлове обгортання» | `--background`, `--bg-blur 0–20` | Немає фону |
+| `chart-grow` | Лінійний графік, що росте, з підписами значень, у вільній частині кадру | `--values` (2–12 чисел), `--labels`, `--unit`, `--title` | Немає чисел (без вигадування); числа чи підписи не на місці; панель перекривала б людину |
+| `frame-break` | Кадр стискається в рамку «посту» соцмережі, голова виходить за верхній край | `--text` (нік) необов'язково | Голова не в верхній ~п'ятій частині кадру |
+| `cover-story` | Обкладинка журналу: назва позаду голови, рядки-анонси на плашках, грейдинг і віньєтка | `--text` (назва) ≤ 12, `--items` 0–3 | Видно < 70 % назви |
+| `doodle-boil` | Крейдяний контур довкола людини й «живі» каракулі (8 кадрів/с), слово маркером у вільному місці | `--text` необов'язково | Немає вільного фону |
+| `paper-cut` | Паперовий фон, рвані клаптики, людина-«наліпка» з білим краєм і тінню, рух у стилі stop-motion, слово маркером | `--text` необов'язково | Слово не вміщується поза людиною |
+
+**Не реалізовано після спроби (якість важливіша за кількість):** `orbit` (плаский ланцюжок карток читався як наліпки на грудях), `vertigo` (2D-зум фону без глибини непомітний на рівних стінах і розмазаний на текстурі), `glass-type` (заломлення рівної стіни дає сірий плаский текст і захоплює волосся без чистої підкладки фону).
+
+**Що перевіряти очима (автоматично не перевіряється):** краї волосся (ореол, «зрізане» волосся), руки й пальці (особливо біля тіла та на краю кадру), швидкі рухи й повороти голови (запізнення маски), окуляри, мікрофон, стіл і крісло (модель може зарахувати їх до людини, і тоді на них не з'явиться графіка позаду), чи не перекриває графіка спереду обличчя, чи читається текст позаду людини протягом усього вікна.
+
+**Ручний QA для V1 (автоматично не перевіряється):** чи не перекриває графіка обличчя (у V1 немає face detection — панель checklist стоїть у верхній частині кадру й може перекрити голову), читабельність, безпечні зони в реальному прев'ю платформи, чи потрапляє тригер у потрібне слово, пауза ~1.5 с між важкими ефектами.
 
 **Ще не реалізовано:**
 
-- 14 ефектів: `orbit`, `couch-wall`, `ui-world`, `frame-break`, `phone-mockup`, `headline-wall`, `chart-grow`, `pull-back-reveal`, `green-screen`, `paper-cut`, `doodle-boil`, `vertigo`, `cover-story`, `glass-type`.
-- Генерація subject matte (і всі ефекти, що її потребують), upstream headless-Chrome renderer, Node/Playwright-середовище, завантаження моделей.
+- 6 ефектів: `orbit`, `vertigo`, `glass-type` (спробувано, якість недостатня), `ui-world`, `phone-mockup`, `pull-back-reveal` (потрібен upstream-рушій).
+- Upstream headless-Chrome renderer, Node/Playwright-середовище; маска на GPU; детекція обличчя (положення обличчя оцінюється з маски приблизно).
 - Команди `auto`, `revise`, `remove`, `export-contact-sheet`; кілька сцен в одному `apply`; вбудовування сцен у монтаж `video_toolkit.py render` зі склейками (V1 `apply` дає окремий MP4 на шкалі часу вихідного відео без склейок).
 - Чат-диспетчер `/motion-effects …`: чат-аліаси вище не виконуються самі — Claude запускає CLI вручну.
 - Перевірка на реальному відео людини та в реальному Claude Code host.
@@ -116,7 +146,7 @@ Keep FFmpeg Toolkit V1 intact. Integrate this as a separate optional scene-rende
 ## Status per effect
 Use SPECIFIED → TEMPLATE_IMPORTED → RENDERABLE → QC_PASSED → PRODUCTION_READY. Each status requires evidence. Copying documentation or importing a skill is not a successful render.
 
-Current evidence (Motion Effects V1): `digital-zoom`, `zoom-through-cut`, `checklist` — RENDERABLE as local FFmpeg approximations (synthetic-video render tests in `VIDEO-EDITING-TOOLKIT/tests/test_motion_effects.py`; upstream templates not imported). All other 14 — SPECIFIED. The "prove one matte scene (paper-cut)" milestone above is still open.
+Current evidence: `digital-zoom`, `zoom-through-cut`, `checklist` — RENDERABLE as local FFmpeg approximations (synthetic-video render tests in `VIDEO-EDITING-TOOLKIT/tests/test_motion_effects.py`; upstream templates not imported). `text-behind-head`, `headline-wall`, `couch-wall`, `green-screen`, `chart-grow`, `frame-break`, `cover-story`, `doodle-boil`, `paper-cut` — RENDERABLE with the MODNet person matte (unit tests with synthetic frames/masks in `VIDEO-EDITING-TOOLKIT/tests/test_person_matte.py`; CLI previews reviewed by eye on CC-BY-SA AI-generated portrait clips, not on real participant footage). `orbit`, `vertigo`, `glass-type` — tried and rejected for quality; `ui-world`, `phone-mockup`, `pull-back-reveal` — SPECIFIED.
 
 ## Privacy and safety
 Never send private user video through GitHub Actions. Keep extracted frames, matte files, scene folders, contact sheets and rendered clips in ignored private job/temp storage only.
