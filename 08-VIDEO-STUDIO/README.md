@@ -15,6 +15,7 @@
 - [EDITING-BLUEPRINT-TEMPLATE.md](templates/EDITING-BLUEPRINT-TEMPLATE.md) — структурований план монтажу, графіки, тексту й звуку.
 - [VIDEO-STUDIO-QUALITY-CHECKLIST.md](VIDEO-STUDIO-QUALITY-CHECKLIST.md) — Visual, Audio та Technical QA.
 - [VIDEO_BRIEF_TEMPLATE.md](templates/VIDEO_BRIEF_TEMPLATE.md) — бриф на окремий ролик.
+- [VOICEOVER-REEL-INTERVIEW-PROMPT_UA.md](VOICEOVER-REEL-INTERVIEW-PROMPT_UA.md) — промпт-інтерв'ю: рілс із власних нарізок і окремої озвучки (поза межами V1, ручне складання FFmpeg).
 
 ## Workflow
 
