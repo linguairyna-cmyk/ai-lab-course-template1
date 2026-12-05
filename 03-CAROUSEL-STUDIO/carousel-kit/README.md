@@ -31,6 +31,17 @@ node 03-CAROUSEL-STUDIO/carousel-kit/carousel_kit.mjs PROJECTS/<slug>/instagram/
 
 Код виходу: `0` — немає помилок; `1` — є FAIL (виправ і запусти знову); `2` — помилка у вхідних файлах або середовищі.
 
+## Перевірка каруселі з полотна Design
+
+Каруселі створюються одразу в Design (`03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md`). Щоб перевірити їх тим самим набором і отримати PNG:
+
+```bash
+node 03-CAROUSEL-STUDIO/carousel-kit/from_design.mjs <папка-полотна> --tokens <design-tokens.json> --out <папка-перевірки>
+node 03-CAROUSEL-STUDIO/carousel-kit/carousel_kit.mjs <папка-перевірки>/carousel.json --tokens <design-tokens.json>
+```
+
+`from_design.mjs` бере макети в порядку `canvas.json`, перетворює їх на звичайні HTML-слайди (тип `custom`) і підключає шрифти з tokens локальними файлами. Українські літери і ї є ґ перевіряються лише в шрифтах, якими справді набрано кирилицю: декоративний латинський шрифт для англійських слів не дає FAIL.
+
 ## Що перевіряється автоматично
 
 | Перевірка | Що означає FAIL |

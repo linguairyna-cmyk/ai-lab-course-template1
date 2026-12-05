@@ -166,3 +166,25 @@ test("low-resolution raster photo gets a warning", async () => {
   const { report } = await run({ spec, out: path.join(dir, "out") });
   assert.ok(report.slides[0].issues.some((i) => i.code === "image_lowres" && i.level === "WARN"), JSON.stringify(report.slides[0].issues));
 });
+
+test("from_design converts Design canvas artboards into checkable custom slides", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const dir = tmp();
+  const proj = path.join(dir, "project");
+  fs.mkdirSync(proj);
+  fs.writeFileSync(path.join(proj, "canvas.json"), JSON.stringify({ v: 3, title: "Тест", boards: { "Main.dc.html": { x: 0, y: 0, w: 1080, h: 1350 } }, order: ["Main.dc.html"] }));
+  fs.writeFileSync(path.join(proj, "Main.dc.html"), `<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>Т</title><script src="./support.js"></script></head><body><x-dc>
+<helmet><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=X"><style>body{margin:0}</style></helmet>
+<div style="width:1080px;height:1350px;box-sizing:border-box;padding:120px;background:${tokens.colors.background};color:${tokens.colors.text};font-family:'${tokens.fonts.body.family}'"><h1 style="margin:0;font-size:72px;font-family:'${tokens.fonts.heading.family}'">Заголовок і ї є ґ</h1></div>
+</x-dc><script type="text/x-dc" data-dc-script data-props='{}'>class Component extends DCLogic { renderVals() { return {}; } }</script></body></html>`);
+  const out = path.join(dir, "check");
+  execFileSync(process.execPath, [path.join(KIT, "from_design.mjs"), dir, "--tokens", path.join(KIT, "tokens.example.json"), "--out", out]);
+  const spec = JSON.parse(fs.readFileSync(path.join(out, "carousel.json"), "utf8"));
+  assert.equal(spec.slides.length, 1);
+  assert.equal(spec.slides[0].type, "custom");
+  const html = fs.readFileSync(path.join(out, spec.slides[0].html), "utf8");
+  assert.match(html, /class="slide"/);
+  assert.doesNotMatch(html, /<helmet>|googleapis|x-dc/);
+  const { report } = await run({ spec: path.join(out, "carousel.json"), out: path.join(out, "result") });
+  assert.notEqual(report.status, "FAIL", JSON.stringify(report.slides.flatMap((s) => s.issues), null, 2));
+});
