@@ -18,8 +18,11 @@
   - файл змінено людиною, а в шаблоні — ні    → залишається як є;
   - змінено і там, і там                      → КОНФЛІКТ: не перезаписується без --force;
   - файл видалено з шаблону, людина не міняла → видаляється; міняла → залишається.
-Без маніфесту (стара копія) скрипт не може відрізнити правки людини, тому:
-  оновлює всі відмінні системні файли лише з --force і нічого не видаляє.
+Маніфест шаблону може містити також history — відбитки (sha256) усіх колишніх версій кожного
+файлу з історії AI LAB. Якщо файл людини збігається з будь-якою колишньою версією, людина його
+не правила, і він оновлюється без --force. Так оновлюються й старі копії без маніфесту.
+Без маніфесту (стара копія) скрипт нічого не видаляє; відмінні файли, яких немає в history,
+вважаються конфліктами й оновлюються лише з --force.
 
 Код виходу: 0 — успіх; 1 — є конфлікти або потрібен --force; 2 — помилка вхідних даних.
 """
@@ -114,6 +117,7 @@ def plan_update(local_root: Path, source_root: Path) -> dict:
     src_files = {r: p for r, p in list_files(source_root).items() if not is_protected(r)}
     loc_files = {r: p for r, p in list_files(local_root).items() if not is_protected(r)}
     old_hashes = old["files"] if old else {}
+    history = (new or {}).get("history") or {}
 
     plan = {"add": [], "update": [], "keep_local": [], "conflict": [], "delete": [], "keep_deleted": [],
             "unchanged": 0, "has_manifest": old is not None,
@@ -130,10 +134,13 @@ def plan_update(local_root: Path, source_root: Path) -> dict:
             plan["unchanged"] += 1
             continue
         base_h = old_hashes.get(rel)
-        if old is None:
-            plan["conflict"].append(rel)          # без маніфесту правки людини не відрізнити
-        elif base_h == loc_h:
+        known = loc_h in history.get(rel, ())     # файл = одна з колишніх версій AI LAB
+        if base_h is not None and base_h == loc_h:
             plan["update"].append(rel)            # людина не міняла — оновлюємо
+        elif known and base_h != src_h:
+            plan["update"].append(rel)            # стара версія AI LAB без правок людини
+        elif old is None:
+            plan["conflict"].append(rel)          # без маніфесту й history правки людини не відрізнити
         elif base_h == src_h:
             plan["keep_local"].append(rel)        # змінила лише людина
         else:
@@ -159,6 +166,7 @@ def apply_plan(plan: dict, local_root: Path, source_root: Path, force: bool) -> 
         (local_root / rel).unlink()
     # Маніфест нової версії: хеші файлів шаблону — база для наступного оновлення.
     new = load_manifest(source_root) or build_manifest(source_root, "unknown")
+    new.pop("history", None)  # history потрібна лише під час оновлення, у копії людини її не зберігаємо
     if not force:
         # Неперезаписані конфлікти лишаються без бази: наступне оновлення знову покаже їх як конфлікт,
         # а не перезапише мовчки правки людини.
@@ -184,7 +192,7 @@ def print_plan(plan: dict, applied: bool, force: bool) -> None:
     block("Видалені з AI LAB (ти їх не змінювала/не змінював)", plan["delete"])
     block("Змінено тобою — залишено як є", plan["keep_local"])
     block("Видалено з AI LAB, але ти їх змінювала/змінював — залишено", plan["keep_deleted"])
-    title = ("Відмінні системні файли (стара копія без маніфесту: невідомо, хто їх змінив)"
+    title = ("Відмінні системні файли (стара копія: схоже, змінені тобою або невідомої версії)"
              if not plan["has_manifest"] else "КОНФЛІКТИ: змінено і в AI LAB, і тобою")
     block(title, plan["conflict"])
     print(f"\nБез змін: {plan['unchanged']} файлів. Особисті дані, проєкти й особисті правила не перевірялись і не змінюються.")
