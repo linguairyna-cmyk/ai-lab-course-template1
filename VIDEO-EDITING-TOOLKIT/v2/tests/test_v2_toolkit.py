@@ -272,6 +272,46 @@ class LookTests(unittest.TestCase):
             v2.read_look({"look": {"word_styles": {"0:2": {"size": 5}}}})
 
 
+class CoverPageTests(unittest.TestCase):
+    TL = [{"start": 0.0, "end": 2.0}, {"start": 3.0, "end": 6.0}]
+
+    def test_output_time_maps_through_cuts(self):
+        self.assertAlmostEqual(v2.cover.output_to_source(1.0, self.TL), 1.0)
+        self.assertAlmostEqual(v2.cover.output_to_source(2.5, self.TL), 3.5)
+        self.assertAlmostEqual(v2.cover.output_to_source(99, self.TL), 6.0)
+
+    def test_frame_spec(self):
+        page = {"bg": "frame", "at": 2.5, "darken": 0.3, "gradient": "bottom",
+                "texts": [{"id": "title", "text": "Три вирази", "font": "sans", "weight": 850, "size": 999,
+                           "color": "#ffcc00", "y": 500, "box": {"on": True, "color": "#000000", "opacity": 0.5}},
+                          {"id": "sub", "text": "  ", "font": "script"},
+                          {"id": "evil", "text": "x"}]}
+        spec = v2.cover.page_to_spec(page, Path("/v.mp4"), self.TL)
+        self.assertEqual(spec["background"], {"type": "video_frame", "video": "/v.mp4", "at": 3.5})
+        self.assertEqual(spec["grid_crop"], "3:4")
+        self.assertEqual(spec["gradient"], "bottom")
+        self.assertEqual(len(spec["texts"]), 1)  # empty and unknown blocks are dropped
+        t = spec["texts"][0]
+        self.assertTrue(t["font"].endswith("Inter-Black.otf"))
+        self.assertEqual((t["size"], t["color"], t["x"]), (240, "#FFCC00", 540))
+        self.assertEqual(t["box"]["opacity"], 0.5)
+
+    def test_refusals(self):
+        with self.assertRaises(v2.cover.CoverPageError):
+            v2.cover.page_to_spec({"bg": "frame", "texts": []}, Path("/v.mp4"), self.TL)
+        with self.assertRaises(v2.cover.CoverPageError):
+            v2.cover.page_to_spec({"bg": "photo", "texts": [{"id": "title", "text": "a"}]}, Path("/v.mp4"), self.TL)
+        with self.assertRaises(v2.cover.CoverPageError):
+            v2.cover.page_to_spec({"bg": "url", "texts": [{"id": "title", "text": "a"}]}, Path("/v.mp4"), self.TL)
+        with self.assertRaises(v2.cover.CoverPageError):
+            v2.cover.page_texts([{"id": "title", "text": "a" * 161}])
+
+    def test_reel_cover(self):
+        self.assertIsNone(v2.cover.reel_cover({"in_reel": False}, Path("/c.png")))
+        self.assertEqual(v2.cover.reel_cover({"in_reel": True, "duration": 9}, Path("/c.png")),
+                         {"image": "/c.png", "duration": 3.0})
+
+
 @unittest.skipUnless(HAS_FFMPEG, "ffmpeg is required")
 class RenderTests(unittest.TestCase):
     def test_render_with_all_insert_modes(self):
@@ -341,6 +381,60 @@ class RenderTests(unittest.TestCase):
                  f"crop=1080:120:0:{y},signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-"],
                 capture_output=True, text=True).stderr.split("YAVG=")[1].split()[0])
             self.assertLess(luma(1800), luma(1000) - 20)  # the bottom gradient darkens the bright test pattern
+
+    def test_render_with_approved_cover(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *a], check=True)
+            run("-f", "lavfi", "-i", "color=c=black:s=720x1280:r=30:d=4", "-f", "lavfi", "-i", "sine=duration=4",
+                "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "source.mp4"))
+            subs = {"version": 1, "language": "uk", "segments": [
+                {"start": 1.0, "end": 2.5, "parts": [{"text": "Перший", "style": "normal"}]}]}
+            (t / "subs.json").write_text(json.dumps(subs, ensure_ascii=False), encoding="utf-8")
+            v1 = [sys.executable, str(v2.V1_SCRIPT)]
+            subprocess.run([*v1, "approve", "--source", str(t / "source.mp4"), "--subtitles", str(t / "subs.json"),
+                            "--approval", str(t / "approval.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            page = {"bg": "color", "color": "#FFFFFF", "in_reel": True, "duration": 0.6,
+                    "texts": [{"id": "title", "text": "Обкладинка", "font": "sans", "weight": 900, "color": "#111111", "y": 800}]}
+            (t / "page.json").write_text(json.dumps(page, ensure_ascii=False), encoding="utf-8")
+            res = subprocess.run([sys.executable, str(SCRIPT), "cover-spec", "--page", str(t / "page.json"),
+                                  "--source", str(t / "source.mp4"), "--out", str(t / "cover.json")], capture_output=True, text=True)
+            if res.returncode and "fonts are not installed" in res.stderr:
+                self.skipTest("cover fonts are not installed")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            subprocess.run([*v1, "cover", "--spec", str(t / "cover.json"), "--output", str(t / "cover.png"),
+                            "--guides", str(t / "guides.png"), "--report", str(t / "report.md")], check=True, capture_output=True)
+            # test fixture: in real use this file is written only after the person approves this exact PNG
+            subprocess.run([*v1, "cover-approve", "--cover", str(t / "cover.png"), "--approval", str(t / "cover-approval.json"),
+                            "--confirm-user-approval"], check=True, capture_output=True)
+            plan = {"version": 1, "fps": 30, "cuts": [], "zoom_events": [], "titles": [],
+                    "cover": v2.cover.reel_cover(page, t / "cover.png")}
+            (t / "plan.json").write_text(json.dumps(plan))
+            render = lambda out: subprocess.run(
+                [sys.executable, str(SCRIPT), "render", "--input", str(t / "source.mp4"), "--plan", str(t / "plan.json"),
+                 "--approval", str(t / "approval.json"), "--subtitles", str(t / "subs.json"),
+                 "--cover-approval", str(t / "cover-approval.json"), "--output", str(t / out)], capture_output=True, text=True)
+            result = render("out.mp4")
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+            luma = lambda at: float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", str(at), "-i", str(t / "out.mp4"), "-frames:v", "1", "-vf",
+                 "crop=1080:200:0:100,signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-"],
+                capture_output=True, text=True).stderr.split("YAVG=")[1].split()[0])
+            self.assertGreater(luma(0.2), 200)  # white cover first
+            self.assertLess(luma(1.5), 40)      # then the black video
+            self.assertAlmostEqual(v2.vt.probe_video(t / "out.mp4")["duration_seconds"], 4.0, delta=0.15)
+            # a changed PNG is refused
+            with open(t / "cover.png", "ab") as fh:
+                fh.write(b"0")
+            result = render("o2.mp4")
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("changed after approval", result.stderr)
+            # without the approval file: refused
+            result = subprocess.run([sys.executable, str(SCRIPT), "render", "--input", str(t / "source.mp4"), "--plan", str(t / "plan.json"),
+                                     "--approval", str(t / "approval.json"), "--subtitles", str(t / "subs.json"),
+                                     "--output", str(t / "o3.mp4")], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("not approved", result.stderr)
 
     def test_render_refuses_without_approval(self):
         with tempfile.TemporaryDirectory() as tmp:

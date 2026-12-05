@@ -34,6 +34,18 @@ The swipe file is the user's own evidence from `/ig-viral` about which formulas
 are landing in their niche right now, and it outranks anything in this file.
 The log stops the plan repeating a theme from the last fortnight.
 
+**Topic repetition check (AI LAB, mandatory).** Also read `.user-profile/topics-log.md`,
+the log of every topic already approved, across all platforms. Give every planned
+post a topic *and* an angle (mistakes, myth vs truth, story, how-to…). Before
+showing the plan, run `python3 scripts/topic_check.py --plan <draft-plan.md>`
+(draft kept outside the repo) and check meaning yourself, because the script does
+not see synonyms. Mark a topic that already ran with the same angle or main idea
+as `⚠ ТА САМА`, and the same topic under a new angle as `≈ СХОЖА`, each with the
+date of the earlier post, in Ukrainian. A ТА САМА topic stays out of the plan
+unless the user explicitly says the repeat is deliberate. After approval, append
+the approved topics to `.user-profile/topics-log.md`. Full rules:
+`07-INSTAGRAM-CONTENT-STUDIO/TOPIC-REPETITION-CHECK_UA.md`.
+
 If these files or details are missing, gather the information conversationally, **one question at a time**. Do not send a four-part questionnaire. Find out:
 
 - What the user offers and whom they serve.
@@ -96,7 +108,7 @@ Hand the list to `/ig-comment`.
 WEEK OF SEP 15
 
 MON  engage only  (20 min, list below)
-TUE  7:30pm  REEL      PROOF    #5  Time Collapse   - 5hr proposal to 20 min
+TUE  7:30pm  REEL      PROOF    #5  Time Collapse   - 5hr proposal to 20 min   ≈ СХОЖА: Nov 2, new angle (case)
 WED  stories only + engage
 THU  7:00pm  CAROUSEL  TEACH    Job B caption       - the 4-slide clause breakdown
 FRI  7:30pm  REEL      OPINION  #2  Negative Command - stop doing discovery calls
