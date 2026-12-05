@@ -1,5 +1,5 @@
 {
- "version": "2026-12-05-e4c9991",
+ "version": "2026-12-05-c91cf7e",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "33430fc4c7b398250fbcea0f84304ede46a3a636dfdda0003caa7d8f2d7517fd",
   ".claude/settings.json": "617dfd942bf3f0af9ec0f95c462e4331127519fd5db6ba3fc464d19bd72876d9",
@@ -137,13 +137,13 @@
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/custom-unsafe.html": "27554d17c26c2ed3602b86476823329090fe8f1994e6794dc611dd7e623c34a8",
   "03-CAROUSEL-STUDIO/carousel-kit/tokens.example.json": "bf262f39c6f6e20118476f0b6fc166140296fd5eb80303259d2d412059921b90",
   "03-CAROUSEL-STUDIO/layout-templates/gallery.html": "c6422af72eaaa57410f4508e80c2bd307cc4b237bb3ec18a77ecc99680b0647a",
-  "04-REEL-AI-STUDIO/01_Master_Prompt/REEL_AI_STUDIO_Claude_GitHub_Chat_Build_Prompt_v12.md": "38676fa14f8f4f849eb54fbe1368a0c58c5a22378a9679b11c0f748bafe69b55",
+  "04-REEL-AI-STUDIO/01_Master_Prompt/REEL_AI_STUDIO_Claude_GitHub_Chat_Build_Prompt_v12.md": "4db96572cbaa6ea7a2e0a3657bd7fb25e1e5b915dc16f71c59fbad969a3f271b",
   "04-REEL-AI-STUDIO/01_Master_Prompt/_archive/README.md": "6803f2366e9b0154795432c6c95ca1575c3861ccdb1edae6893f1ab97eed5fd6",
   "04-REEL-AI-STUDIO/01_Master_Prompt/_archive/REEL_AI_STUDIO_Claude_GitHub_Chat_Build_Prompt_v10.md": "01480d1cb263aa80aa31133a737b560bcd79b2c593ad49cd946f800422ac3923",
   "04-REEL-AI-STUDIO/01_Master_Prompt/_archive/REEL_AI_STUDIO_Claude_GitHub_Chat_Build_Prompt_v11.md": "e86530180400166746cbdc6988175517a6ba9be2e708261b017502d22a47a0c7",
   "04-REEL-AI-STUDIO/02_Animation_and_Motion/ANIMATION-LOGIC-PROMPT.pdf": "b775280ecbe8ef82786f59489f46a5be7f93e0d7723cab7d31e1b9198255e2cb",
   "04-REEL-AI-STUDIO/02_Animation_and_Motion/motion-effects-pack.tsx": "beb49c165305b9ac986bc20a8a0c38b5436fa190f613cda3eb203673a1f0b1b9",
-  "04-REEL-AI-STUDIO/README.md": "7e722465a5d9293e9b3ed606a9fb0ede6c2c2f9e3cdb841da5d45af6680d326f",
+  "04-REEL-AI-STUDIO/README.md": "e2ca9bac1ce36bba999d18e6318e2143b02c68eea5cf267d961941385d147bd0",
   "05-TEACHER-APP-BUILDER/README.md": "a713eb3bd67adb01c6442041f632cd0a8c5846c55ff7ae3676d5bb21f21a66de",
   "05-TEACHER-APP-BUILDER/production-starter/.env.example": "efe0d1e02e9caa22e1d9dfcc93dc5184dc9a855ba48dd606eb3a70f26671a422",
   "05-TEACHER-APP-BUILDER/production-starter/.gitignore": "a459038af144bb649dd32c98f20e160838ec500ed5580fb1669ed0860196e140",
