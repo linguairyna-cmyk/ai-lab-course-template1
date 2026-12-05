@@ -155,12 +155,15 @@ function inPageChecks({ safe, minFont, glyphs, cropRect, upscaleWarn }) {
   const textEls = [...slide.querySelectorAll("*")].filter((el) =>
     [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && getComputedStyle(el).visibility !== "hidden");
   const families = new Set();
+  const cyrFamilies = new Set(); // шрифти, якими набрано кирилицю: лише від них вимагаємо і ї є ґ
   const texts = [];
   for (const el of textEls) {
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
-    families.add(cs.fontFamily.split(",")[0].trim().replace(/^["']|["']$/g, ""));
+    const fam0 = cs.fontFamily.split(",")[0].trim().replace(/^["']|["']$/g, "");
+    families.add(fam0);
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && /[\u0400-\u04FF]/.test(n.textContent))) cyrFamilies.add(fam0);
     const x = r.left - sr.left, y = r.top - sr.top;
     if (x < -0.5 || y < -0.5 || x + r.width > sr.width + 0.5 || y + r.height > sr.height + 0.5) {
       issues.push({ level: "FAIL", code: "out_of_canvas", message: `Текст виходить за межі слайда: «${snippet(el)}»` });
@@ -199,7 +202,7 @@ function inPageChecks({ safe, minFont, glyphs, cropRect, upscaleWarn }) {
     if (!fam) continue;
     const latin = "AaBbQqWw123";
     const missing = ["monospace", "serif"].every((fb) => Math.abs(measure(fam, fb, latin) - measure("", fb, latin)) < 0.5);
-    const noGlyphs = ["monospace", "serif"].every((fb) => Math.abs(measure(fam, fb, glyphs) - measure("", fb, glyphs)) < 0.5);
+    const noGlyphs = cyrFamilies.has(fam) && ["monospace", "serif"].every((fb) => Math.abs(measure(fam, fb, glyphs) - measure("", fb, glyphs)) < 0.5);
     if (missing) {
       issues.push({ level: "FAIL", code: "font_missing", message: `Шрифт «${fam}» не знайдено — браузер підставив запасний. Додай файл шрифту в tokens (fonts.*.file).` });
     } else if (noGlyphs) {
