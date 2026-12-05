@@ -59,7 +59,7 @@ AI LAB — простір, де викладачі, експерти й авто
 ## Персональні дані та передавання
 
 - Цей репозиторій є шаблоном для учасників AI LAB. Щоб отримати власну копію, натисни **Use this template → Create a new repository** і обери **Private**.
-- Покрокова інструкція: `00-START-HERE/UPLOAD-TO-YOUR-GITHUB_UA.md`. Як отримувати нові версії: `00-START-HERE/UPDATE-AI-LAB_UA.md`. Як AI LAB пам'ятає тебе між чатами: `00-START-HERE/MEMORY-BETWEEN-CHATS_UA.md`.
+- Покрокова інструкція: `00-START-HERE/UPLOAD-TO-YOUR-GITHUB_UA.md`. Як отримувати нові версії: `00-START-HERE/UPDATE-AI-LAB_UA.md`. Як AI LAB пам'ятає тебе між чатами: `00-START-HERE/MEMORY-BETWEEN-CHATS_UA.md`. Що працює саме в цій сесії: `00-START-HERE/SESSION-CHECK_UA.md`.
 - Реальні профілі користувача зберігаються локально в `.user-profile/` і не комітяться в Git.
 - `PERSONAL-PROFILES/` містить лише нейтральні порожні шаблони.
 - У цьому шаблоні немає архівної папки з дубльованими матеріалами чи персонального профілю автора курсу.

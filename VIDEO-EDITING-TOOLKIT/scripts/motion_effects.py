@@ -3,7 +3,8 @@
 
 Specification: 08-VIDEO-STUDIO/MOTION-EFFECTS-ENGINE-INTEGRATION.md
 
-V1 (FFmpeg only): digital-zoom, zoom-through-cut, checklist.
+V1 (FFmpeg only): digital-zoom, zoom-through-cut, checklist. Their front-layer graphics (checklist
+panel, zoom caption) are placed off the speaker's face by face_detect.py (YuNet; `face-setup` once).
 Person matte (person_matte.py + matte_effects.py, optional deps in requirements-matte.txt):
 text-behind-head, headline-wall, couch-wall, green-screen, chart-grow, frame-break, cover-story,
 doodle-boil, paper-cut. A matte effect needs `motion_effects.py matte --input <source>` first
@@ -40,6 +41,11 @@ DEFAULT_LEAD = 0.08        # trigger ~2-3 frames before the spoken word
 ENTRANCE = 0.25            # within the 0.2-0.35 s guidance
 EXIT = 0.2
 PREVIEW_PAD = 1.0          # plain footage before/after the effect in a preview
+# Subtitles are bottom-anchored with margin_v 500 (config/default-style.json): two lines reach up to
+# about y=1250, so front-layer graphics must end above this line.
+GRAPHICS_BOTTOM = 1230
+# V1 effects that draw front-layer graphics; their position is chosen by the face check.
+FACE_CHECKED = ("checklist", "digital-zoom")
 
 # (id, name, matte required, typical use) — the 17 upstream scene templates + text-behind-head.
 EFFECTS: list[tuple[str, str, bool, str]] = [
@@ -81,7 +87,8 @@ NOT_IMPLEMENTED_REASONS = {
 REQUIRED_FILTERS = ("zoompan", "drawtext", "drawbox", "gblur", "ass", "concat", "scale", "crop")
 
 MANUAL_QA = [
-    "Front-layer graphics do not cover the face (V1 has no face detection; check every preview by eye).",
+    "Front-layer graphics do not cover the face: the face check samples the window and moves checklist/caption "
+    "off the face, but it samples frames (no frame-by-frame tracking) — still look at every preview.",
     "Text is legible and inside the safe zones in the real platform preview.",
     "The trigger lands on the intended word; adjust --lead or --start if not.",
     "No two heavy effects back to back; leave ~1.5 s of plain talking between them.",
@@ -243,7 +250,7 @@ def build_effect_filters(effect: str, *, t0: float, t_end: float, params: dict[s
             filters.append(
                 f"drawtext=fontfile='{font}':textfile='{text_file(temp, 'zoom-caption.txt', params['text'])}':"
                 f"fontsize=60:fontcolor=white:borderw=5:bordercolor=black@0.8:"
-                f"x='max(40,({usable_w}-text_w)/2)':y={SAFE_TOP + 40}:alpha='{fade}':"
+                f"x='max(40,({usable_w}-text_w)/2)':y={int(params.get('caption_y', SAFE_TOP + 40))}:alpha='{fade}':"
                 f"enable='between(t,{_ff_num(t0)},{_ff_num(t_end)})'"
             )
         return filters
@@ -258,9 +265,9 @@ def build_effect_filters(effect: str, *, t0: float, t_end: float, params: dict[s
         items: list[str] = params["items"]
         step: float = params["step"]
         row_h, pad = 100, 30
-        panel_x, panel_y = 60, SAFE_TOP + 40
+        panel_x, panel_y = 60, int(params.get("panel_y", SAFE_TOP + 40))
         panel_w = usable_w - 2 * panel_x
-        panel_h = pad * 2 + row_h * len(items) - (row_h - 64)
+        panel_h = checklist_height(len(items))
         window = f"between(t,{_ff_num(t0)},{_ff_num(t_end)})"
         out_fade = f"clip(({_ff_num(t_end)}-t)/{EXIT},0,1)"
         filters = [f"drawbox=x={panel_x}:y={panel_y}:w={panel_w}:h={panel_h}:color=black@0.55:t=fill:enable='{window}'"]
@@ -284,6 +291,105 @@ def build_effect_filters(effect: str, *, t0: float, t_end: float, params: dict[s
             )
         return filters
     raise ToolkitError(f"No V1 renderer for effect '{effect}'")
+
+
+# ---------------------------------------------------------------------------
+# Face check: keep front-layer graphics off the speaker's face
+# ---------------------------------------------------------------------------
+
+CHECKLIST_ROW_H, CHECKLIST_PAD = 100, 30
+CAPTION_H = 90             # 60 px DejaVu Bold with a 5 px border, one line
+
+
+def checklist_height(count: int) -> int:
+    return CHECKLIST_PAD * 2 + CHECKLIST_ROW_H * count - (CHECKLIST_ROW_H - 64)
+
+
+def front_layer_slots(effect: str, params: dict[str, Any]) -> list[tuple[str, dict[str, float]]]:
+    """Candidate positions (in order of preference) of the effect's front-layer graphic on the canvas."""
+    usable_w = WIDTH - SAFE_RIGHT
+    if effect == "checklist":
+        h = checklist_height(len(params["items"]))
+        x, w = 60, usable_w - 120
+        return [("top", {"x": x, "y": SAFE_TOP + 40, "w": w, "h": h}),
+                ("lower", {"x": x, "y": GRAPHICS_BOTTOM - h, "w": w, "h": h})]
+    if effect == "digital-zoom" and params.get("text"):
+        x, w = 40, usable_w - 80
+        return [("top", {"x": x, "y": SAFE_TOP + 40, "w": w, "h": CAPTION_H}),
+                ("lower", {"x": x, "y": GRAPHICS_BOTTOM - CAPTION_H, "w": w, "h": CAPTION_H})]
+    return []
+
+
+def _face_module():
+    try:
+        import face_detect as fd
+    except ImportError as exc:   # numpy/opencv missing: the check is unavailable, rendering still works
+        return None, str(exc)
+    return fd, ""
+
+
+def face_check(scene: dict[str, Any], source: Path, args: argparse.Namespace, sampler=None) -> dict[str, Any]:
+    """Sample the effect window for faces and move the front-layer graphic to a slot that covers none.
+
+    Updates scene["params"] (panel_y / caption_y) and returns the record stored in the manifest.
+    `sampler(source, start, end)` is injectable for tests.
+    """
+    effect = scene["effect"]
+    if effect in MATTE_IMPLEMENTED:
+        return {"status": "not_applicable", "reason": "matte effect: layout follows the person matte; check by eye"}
+    slots = front_layer_slots(effect, scene["params"])
+    if not slots:
+        return {"status": "not_applicable", "reason": "no front-layer graphic"}
+    if getattr(args, "no_face_check", False):
+        return {"status": "skipped_by_user", "slot": slots[0][0]}
+    fd, why = _face_module()
+    if fd is None:
+        return {"status": "unavailable", "reason": f"face detection packages missing: {why}", "slot": slots[0][0]}
+    result = (sampler or fd.sample_faces)(source, scene["start"], scene["end"])
+    record: dict[str, Any] = {k: result[k] for k in ("status", "reason", "samples", "frames_with_face", "model")
+                              if k in result}
+    if result["status"] != "ok":
+        record["slot"] = slots[0][0]
+        return record
+    faces = [fd.pad_face(f) for f in result["faces"]]
+    if effect == "digital-zoom":
+        # Caption is drawn after the punch-in: check where the face is at full zoom (and before it).
+        faces = faces + [fd.zoom_box(f, scene["params"]["zoom"]) for f in faces]
+    record["face_area"] = fd.rounded(fd.union(faces))
+    chosen = fd.choose_slot(faces, slots)
+    if chosen is None:
+        name, rect = min(slots, key=lambda slot: fd.worst_overlap(faces, slot[1]))
+        share = fd.worst_overlap(faces, rect)
+        if not getattr(args, "allow_face_overlap", False):
+            raise ToolkitError(
+                f"{effect}: every position of the graphic would cover the face (best: '{name}', "
+                f"{share:.0%} of the face area). Графіка закриє обличчя в будь-якому положенні. "
+                "Shorten the list/caption, pick another moment, or pass --allow-face-overlap only after the user "
+                "saw this and agreed.")
+        record.update({"status": "overlap_accepted", "slot": name, "covered_share": round(share, 3)})
+    else:
+        name, rect = chosen
+        record.update({"status": "clear", "slot": name})
+    key = "panel_y" if effect == "checklist" else "caption_y"
+    scene["params"][key] = int(rect["y"])
+    record["graphic"] = fd.rounded(rect)
+    return record
+
+
+def face_line(record: dict[str, Any]) -> str:
+    status = record.get("status")
+    if status == "clear":
+        moved = " (moved below the face)" if record.get("slot") != "top" else ""
+        return f"Face check: graphic does not cover the face in {record.get('samples')} sampled frames{moved}. Still look at the preview."
+    if status == "overlap_accepted":
+        return f"Face check: WARNING graphic covers ~{record['covered_share']:.0%} of the face (accepted with --allow-face-overlap)."
+    if status == "no_face_found":
+        return "Face check: no face found in the sampled frames — check by eye."
+    if status == "unavailable":
+        return f"Face check: NOT RUN ({record.get('reason')}) — check by eye that the face is not covered."
+    if status == "skipped_by_user":
+        return "Face check: skipped (--no-face-check) — check by eye."
+    return "Face check: not applicable for this effect; check by eye."
 
 
 # ---------------------------------------------------------------------------
@@ -616,11 +722,14 @@ def preview_window(scene: dict[str, Any], video_duration: float) -> tuple[float,
     return max(0.0, scene["start"] - PREVIEW_PAD), min(video_duration, scene["end"] + PREVIEW_PAD)
 
 
-def _report(kind: str, output: Path, scene: dict[str, Any], timing: dict[str, Any], manifest: Path) -> None:
+def _report(kind: str, output: Path, scene: dict[str, Any], timing: dict[str, Any], manifest: Path,
+            faces: dict[str, Any] | None = None) -> None:
     where = f"phrase {timing['phrase']!r} at {timing['word_time']:.2f}s" if timing["phrase"] else f"--start {timing['word_time']:.2f}s"
     print(f"{kind}: {output}")
     print(f"Effect: {scene['effect']} ({where}; effect window {scene['start']:.2f}-{scene['end']:.2f}s on the source timeline)")
     print(f"Scene record: {manifest}")
+    if faces is not None:
+        print(face_line(faces))
     print("Manual QA still required: face not covered, legibility, safe zones in the real platform preview.")
 
 
@@ -632,12 +741,14 @@ def command_preview(args: argparse.Namespace) -> None:
     output = _output(args, TOOLKIT_ROOT / "job" / "motion-effects" / f"preview-{effect}.mp4")
     ensure_private_output(output, source)
     _check_matte_ready([effect], source, args)
+    faces = face_check(scene, source, args)
     window = preview_window(scene, duration)
     extra = render_any(source=source, scene=scene, window=window, subtitles=subtitles, output=output, quality="preview",
                        workspace=_workspace(args))
     manifest = write_manifest(output, {"kind": "preview", "source_file": source.name, "timing": timing, "scene": scene,
-                                       "window_on_source": list(window), "subtitles_burned": subtitles is not None, **extra})
-    _report("Preview", output, scene, timing, manifest)
+                                       "window_on_source": list(window), "subtitles_burned": subtitles is not None,
+                                       "face_check": faces, **extra})
+    _report("Preview", output, scene, timing, manifest, faces)
 
 
 def command_apply(args: argparse.Namespace) -> None:
@@ -650,11 +761,12 @@ def command_apply(args: argparse.Namespace) -> None:
     output = _output(args, TOOLKIT_ROOT / "dist" / f"motion-{effect}.mp4")
     ensure_private_output(output, source)
     _check_matte_ready([effect], source, args)
+    faces = face_check(scene, source, args)
     extra = render_any(source=source, scene=scene, window=(0.0, duration), subtitles=subtitles, output=output,
                        quality="final", workspace=_workspace(args))
     manifest = write_manifest(output, {"kind": "apply", "source_file": source.name, "timing": timing, "scene": scene,
-                                       "subtitles_burned": subtitles is not None, **extra})
-    _report("Applied", output, scene, timing, manifest)
+                                       "subtitles_burned": subtitles is not None, "face_check": faces, **extra})
+    _report("Applied", output, scene, timing, manifest, faces)
     print("Next: video_toolkit.py validate --input <this file>, then manual review before delivery.")
 
 
@@ -665,6 +777,7 @@ def _compare(args: argparse.Namespace, effects: list[str], default_name: str) ->
     output = _output(args, TOOLKIT_ROOT / "job" / "motion-effects" / default_name)
     ensure_private_output(output, source)
     _check_matte_ready(effects, source, args)
+    face_checks = [face_check(scene, source, args) for scene in scenes]
     with tempfile.TemporaryDirectory(prefix="motion-compare-") as temp_name:
         parts = []
         for index, scene in enumerate(scenes):
@@ -681,9 +794,11 @@ def _compare(args: argparse.Namespace, effects: list[str], default_name: str) ->
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p",
                 "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(output)])
     manifest = write_manifest(output, {"kind": "compare", "source_file": source.name, "timing": timing, "scenes": scenes,
-                                       "subtitles_burned": subtitles is not None})
+                                       "subtitles_burned": subtitles is not None, "face_checks": face_checks})
     print(f"Compare (sequential previews, labelled 1..{len(scenes)}): {output}")
     print(f"Effects: {', '.join(effects)}; scene record: {manifest}")
+    for scene, record in zip(scenes, face_checks):
+        print(f"  {scene['effect']}: {face_line(record)}")
     print("Manual QA still required: face not covered, legibility, safe zones in the real platform preview.")
 
 
@@ -740,6 +855,8 @@ def command_check(args: argparse.Namespace) -> int:
             report["available_effects"] += list(MATTE_IMPLEMENTED)
     except ToolkitError as exc:
         report["matte"] = {"status": "optional packages missing", "detail": str(exc)}
+    fd, why = _face_module()
+    report["face_check"] = fd.status() if fd else {"ready": False, "detail": why}
     report["status"] = "READY_FOR_V1_EFFECTS" if ready else "BLOCKED"
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if ready else 1
@@ -773,6 +890,39 @@ def command_matte(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_face_setup(args: argparse.Namespace) -> int:
+    fd, why = _face_module()
+    if fd is None:
+        raise ToolkitError(f"Face check needs the packages from requirements-matte.txt: {why}")
+    path = fd.ensure_model(download=True)
+    print(json.dumps({"model": str(path), "sha256_verified": True, "licence": fd.MODEL["licence"], **fd.status()},
+                     ensure_ascii=False, indent=2))
+    return 0
+
+
+def command_face_check(args: argparse.Namespace) -> int:
+    """Find faces in a window of the source and write a QA sheet. No video is rendered."""
+    fd, why = _face_module()
+    if fd is None:
+        raise ToolkitError(f"Face check needs the packages from requirements-matte.txt: {why}")
+    vt.require_tool("ffmpeg")
+    source = Path(args.input).expanduser().resolve()
+    info = vt.probe_video(source)
+    end = float(args.end) if args.end is not None else float(info["duration_seconds"])
+    if not 0 <= args.start < end:
+        raise ToolkitError("--start must be before --end")
+    result = fd.sample_faces(source, args.start, end, samples=args.samples)
+    if result["status"] == "unavailable":
+        raise ToolkitError(result["reason"])
+    sheet = Path(args.qa).expanduser().resolve() if args.qa else TOOLKIT_ROOT / "job" / "motion-effects" / "face-qa.png"
+    ensure_private_output(sheet, source)
+    result["qa_sheet"] = fd.qa_sheet(source, args.start, end, sheet)["sheet"]
+    result.pop("faces", None)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print("Green boxes = face area kept free of front-layer graphics. Show the sheet in the chat if in doubt.")
+    return 0
+
+
 def add_render_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--input", required=True, help="Private source video inside the job workspace")
     p.add_argument("--at", help="Spoken word or phrase; resolved through --transcript word timestamps")
@@ -796,6 +946,9 @@ def add_render_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--approval", default="job/subtitle-approval.json")
     p.add_argument("--subtitles", help="Approved subtitles JSON (required when the approval is SUBTITLES_APPROVED)")
     p.add_argument("--output")
+    p.add_argument("--no-face-check", action="store_true", help="Do not run the face check (then check by eye)")
+    p.add_argument("--allow-face-overlap", action="store_true",
+                   help="Render even if the graphic covers the face — only after the user saw and agreed")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -811,6 +964,15 @@ def build_parser() -> argparse.ArgumentParser:
     matte.add_argument("--qa", help="Where to write the QA contact sheet PNG (default inside the matte cache)")
     matte.add_argument("--force", action="store_true", help="Recompute even if a cached matte exists")
     matte.set_defaults(func=command_matte)
+    fsetup = sub.add_parser("face-setup", help="Download and verify the face detector weights (SHA-256 pinned, ~0.2 MB)")
+    fsetup.set_defaults(func=command_face_setup)
+    fcheck = sub.add_parser("face-check", help="Find faces in a window and write a QA sheet (no video)")
+    fcheck.add_argument("--input", required=True)
+    fcheck.add_argument("--start", type=float, default=0.0)
+    fcheck.add_argument("--end", type=float)
+    fcheck.add_argument("--samples", type=int, default=8)
+    fcheck.add_argument("--qa", help="Where to write the QA sheet PNG (default job/motion-effects/face-qa.png)")
+    fcheck.set_defaults(func=command_face_check)
     lst = sub.add_parser("list", help="All effect IDs with their status")
     lst.add_argument("--json", action="store_true")
     lst.set_defaults(func=command_list)

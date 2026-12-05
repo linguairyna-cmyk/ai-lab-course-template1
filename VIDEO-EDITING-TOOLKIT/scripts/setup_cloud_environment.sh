@@ -52,6 +52,9 @@ fc-cache -f "$FONT_DIR" || true
 # MODNet weights (Apache-2.0), pinned URL + SHA-256, cached in ~/.cache/ai-lab-video/models.
 "$TOOLKIT_DIR/.venv/bin/python" "$TOOLKIT_DIR/scripts/motion_effects.py" matte-setup >/dev/null \
   || echo "WARNING: person-matte model not downloaded; matte effects stay unavailable until 'motion_effects.py matte-setup' succeeds." >&2
+# YuNet face detector weights (MIT, ~0.2 MB), pinned URL + SHA-256: keeps checklist/captions off the face.
+"$TOOLKIT_DIR/.venv/bin/python" "$TOOLKIT_DIR/scripts/motion_effects.py" face-setup >/dev/null \
+  || echo "WARNING: face model not downloaded; the face check is skipped (check previews by eye) until 'motion_effects.py face-setup' succeeds." >&2
 
 ffmpeg -version | head -n 1
 ffprobe -version | head -n 1

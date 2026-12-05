@@ -4,9 +4,9 @@
 
 ## 01 — Instagram AI Manager
 Документи для розробки Instagram-маркетингової системи:
-- 01-INSTAGRAM-AI-MANAGER/documents/Instagram_AI_Manager_Prompts_UA.docx
-- 01-INSTAGRAM-AI-MANAGER/documents/Instagram_AI_Manager_Roadmap_UA.docx
-- 01-INSTAGRAM-AI-MANAGER/documents/Instagram_AI_Manager_How_To_UA.docx
+- 01-INSTAGRAM-AI-MANAGER/guides/PROMPTS_UA.md
+- 01-INSTAGRAM-AI-MANAGER/guides/ROADMAP_UA.md
+- 01-INSTAGRAM-AI-MANAGER/guides/HOW-TO_UA.md
 
 ## 02 — Internal Instagram Skills
 Внутрішній набір спеціалізованих Instagram Skills:
