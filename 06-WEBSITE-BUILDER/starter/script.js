@@ -35,7 +35,9 @@ if (form) {
       return;
     }
     status.classList.remove("error");
-    status.textContent = "Демо: заявку не надіслано. Після погодження тут буде справжній прийом заявок.";
+    status.textContent = "Демо: заявку не надіслано. Відкриваю сторінку «дякуємо»…";
     form.reset();
+    // Демо-перехід. У production сторінку «дякуємо» показують лише після успішного прийому заявки сервером.
+    setTimeout(() => { window.location.href = "thank-you.html"; }, 600);
   });
 }

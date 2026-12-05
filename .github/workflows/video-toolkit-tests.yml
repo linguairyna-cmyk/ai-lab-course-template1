@@ -35,5 +35,10 @@ jobs:
       - name: Run unit tests
         run: python -m unittest discover -s VIDEO-EDITING-TOOLKIT/tests -v
 
+      - name: Run V2 insert tests
+        # V2 is experimental and exists only in the owner's working repo (not in the participant template).
+        if: hashFiles('VIDEO-EDITING-TOOLKIT/v2/tests/*.py') != ''
+        run: python -m unittest discover -s VIDEO-EDITING-TOOLKIT/v2/tests -v
+
       - name: Run synthetic render smoke test
         run: bash VIDEO-EDITING-TOOLKIT/tests/smoke_render.sh

@@ -79,6 +79,9 @@ class StatusTest(unittest.TestCase):
         log = self.root / "PROJECTS" / "my-site" / "01-discovery" / "PROJECT_DECISION_LOG.md"
         log.parent.mkdir(parents=True)
         log.write_text("### DEC-1\n- Status: PROPOSED\n### DEC-2\n- Status: APPROVED\n### DEC-3\n- Status: PROPOSED\n", encoding="utf-8")
+        app_log = self.root / "PROJECTS" / "my-school" / "app" / "01-discovery" / "PROJECT_DECISION_LOG.md"
+        app_log.parent.mkdir(parents=True)
+        app_log.write_text("### DEC-1\n- Status: PROPOSED\n", encoding="utf-8")
         report = self.root / "PROJECTS" / "x" / "instagram" / "carousel-a" / "carousel-output" / "report.json"
         report.parent.mkdir(parents=True)
         report.write_text(json.dumps({"title": "Демо", "status": "FAIL", "counts": {"FAIL": 2, "WARN": 0}}), encoding="utf-8")
@@ -90,6 +93,7 @@ class StatusTest(unittest.TestCase):
         texts = " ".join(s["text"] for s in data["suggestions"])
         self.assertIn("Субтитри чекають", texts)
         self.assertIn("«my-site»: 2 рішення чекають", texts)
+        self.assertIn("«my-school (застосунок)»: 1 рішення чекає", texts)
         self.assertIn("«Демо»: перевірка знайшла 2 помилки", texts)
         self.assertIn("1 запропоноване правило", texts)
         self.assertIn("2026-10-01", texts)

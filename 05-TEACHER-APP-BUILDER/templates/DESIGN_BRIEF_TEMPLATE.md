@@ -1,14 +1,18 @@
-# Design Brief
+# Дизайн-бриф застосунку
 
-## Brand / product personality
-## User and context
-## UX principles
-## Navigation model
-## Screen inventory
-## Main user journeys
-## Color tokens (HEX)
-## Typography (font, weights, language coverage)
-## Grid, spacing and responsive breakpoints
-## Components and states
-## Accessibility
-## References and rejected directions
+Якщо є затверджена `.user-profile/design-system.md` — посилайся на неї й записуй лише доповнення для інтерфейсу.
+
+## Характер продукту
+## Користувач і контекст (де й коли відкриває застосунок)
+## Принципи зручності (UX)
+## Навігація
+## Перелік екранів
+## Головні сценарії (з `USER_JOURNEYS.md`)
+## Кольори (HEX)
+## Шрифти (назва, накреслення, підтримка кирилиці)
+## Сітка, відступи й адаптивність (breakpoints)
+## Компоненти та їхні стани (порожньо, завантаження, помилка, успіх)
+## Доступність (контраст, клавіатура, фокус, підписи полів)
+## Референси й відхилені напрямки
+| Референс (посилання / джерело) | Що беремо | Чого не беремо |
+|---|---|---|

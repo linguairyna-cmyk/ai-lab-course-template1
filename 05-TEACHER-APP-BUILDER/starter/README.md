@@ -21,6 +21,8 @@
 node scripts/prototype_check.mjs PROJECTS/<slug>/app/02-prototype --type app
 ```
 
+Якщо є затверджена дизайн-система в `.user-profile/design-tokens.json`, додай до команди `--tokens .user-profile/design-tokens.json`: перевірка порівняє шрифти й кольори прототипу з нею. Банер «це прототип» позначено `data-prototype-only` і не перевіряється на відповідність дизайн-системі.
+
 Перевірка відкриває всі знайдені маршрути на телефоні (375 px) і desktop (1280 px), робить скриншоти й записує звіт у `prototype-check-output/`.
 
 ## Перехід до production

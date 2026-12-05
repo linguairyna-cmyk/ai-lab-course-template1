@@ -1,16 +1,18 @@
-# Website Release Checklist
+# Чекліст перед запуском сайту
 
-- [ ] Approved sitemap, copy and design
-- [ ] All pages and navigation work
-- [ ] Responsive mobile/tablet/desktop views checked
-- [ ] Forms validate and deliver to the intended destination
-- [ ] Privacy notice and consent requirements considered
-- [ ] SEO titles, descriptions, canonical URLs, sitemap and robots checked
-- [ ] Open Graph and favicon configured
-- [ ] Accessibility basics checked
-- [ ] Build, lint and tests run where available
-- [ ] Environment variables documented with no secret values in Git
-- [ ] Netlify preview deployment checked
-- [ ] Custom domain and SSL checked if configured
-- [ ] Final production deployment explicitly approved
-- [ ] Rollback/update instructions documented
+Познач лише те, що реально перевірено.
+
+- [ ] Структуру, тексти й дизайн погоджено
+- [ ] Усі сторінки й меню працюють
+- [ ] Перевірено вигляд на телефоні, планшеті й комп'ютері
+- [ ] Форми перевіряють дані й надсилають їх туди, куди погоджено
+- [ ] Є політика конфіденційності й згода на обробку даних (якщо сайт збирає дані)
+- [ ] SEO: заголовки сторінок (title), описи (description), canonical, sitemap.xml і robots.txt
+- [ ] Налаштовано прев'ю для соцмереж (Open Graph) і значок сайту (favicon)
+- [ ] Базову доступність перевірено
+- [ ] Запущено build, lint і тести (де налаштовано)
+- [ ] Змінні середовища описано, секретів у Git немає
+- [ ] Перевірено тестову версію на Netlify (preview deploy)
+- [ ] Власний домен і SSL перевірено (якщо налаштовано)
+- [ ] Запуск production-версії окремо погоджено
+- [ ] Записано, як оновлювати сайт і як повернути попередню версію

@@ -1,43 +1,48 @@
-# PROJECT DECISION LOG
+# ЖУРНАЛ РІШЕНЬ ПРОЄКТУ
 
-Project: [name]
-Type: website / app
-Status: active / paused / completed
-Last updated: [date]
+Проєкт: [назва]
+Тип: сайт / застосунок
+Стан: у роботі / на паузі / завершено
+Оновлено: [дата]
 
-## Status definitions
-- PROPOSED — suggestion only; not approved and not a committed build requirement.
-- APPROVED — explicitly approved by the owner.
-- REJECTED — considered and declined.
-- DEFERRED — intentionally outside current scope/MVP.
-- SUPERSEDED — replaced by a later decision; preserve history.
+## Статуси рішень
+Слова статусів і поле `- Status:` залишаються англійською: за ними `/status` («що далі») знаходить рішення, які чекають погодження.
 
-Never delete old decisions. Add a new record that supersedes the earlier one.
+- PROPOSED — лише пропозиція; ще не погоджено, будувати за нею не можна.
+- APPROVED — людина явно погодила.
+- REJECTED — розглянули й відхилили.
+- DEFERRED — свідомо відкладено за межі поточного етапу чи MVP.
+- SUPERSEDED — замінено пізнішим рішенням; запис зберігається для історії.
 
-## Decision record
-### DEC-[number] — [title]
+Старі рішення ніколи не видаляються. Щоб змінити рішення, додай новий запис, який замінює попередній (SUPERSEDED).
+
+## Запис рішення
+### DEC-[номер] — [назва]
 - Status:
-- Date created / decided:
-- Approval source:
-- Area:
-- Context / problem:
-- Options considered:
-- Chosen decision:
-- Rationale / trade-offs:
-- MVP impact:
-- Dependencies:
-- Affected docs/code/migrations:
-- Supersedes / superseded by:
-- Revisit trigger/date:
+- Дата створення / рішення:
+- Хто і де погодив (повідомлення, дата):
+- Сфера (дизайн, структура, функції, дані, інтеграції, хостинг):
+- Контекст / проблема:
+- Розглянуті варіанти:
+- Обране рішення:
+- Чому саме так / компроміси:
+- Вплив на MVP:
+- Від чого залежить:
+- Які документи / код / міграції зачіпає:
+- Замінює / замінене записом:
+- Коли переглянути:
 
-## Current approved decisions
-[Only explicitly approved items.]
+## Чинні погоджені рішення
+[Лише явно погоджене (APPROVED).]
 
-## Open proposals
-[Suggestions awaiting owner decision.]
+## Відкриті пропозиції
+[Пропозиції, які чекають рішення людини (PROPOSED).]
 
-## Deferred decisions
-[Items intentionally postponed and target milestone.]
+## Відкладені рішення
+[Що свідомо відкладено і до якого етапу (DEFERRED).]
 
-## Resume protocol
-Read this log first at every resumed session. Do not repeat completed discovery. If code, schema, documentation and this log disagree, report DECISION_DRIFT. Show the proposed delta and wait for approval before changing an APPROVED decision.
+## Як продовжувати роботу
+- На початку кожної нової сесії спершу прочитай цей журнал. Не повторюй інтерв'ю про вже вирішене.
+- PROPOSED — не те саме, що APPROVED: не будуй за пропозицією, доки її не погоджено.
+- Погоджене рішення не змінюється мовчки. Покажи, що саме пропонуєш змінити, і дочекайся погодження.
+- Якщо код, схема бази, документи й цей журнал розходяться — прямо скажи людині про розбіжність (DECISION_DRIFT) і запропонуй, що виправити.

@@ -1,5 +1,5 @@
 {
-  "$comment": "Єдиний реєстр Skills AI LAB. Кожна папка в .claude/skills/ має бути тут. Перевіряється scripts/check_repo.py.",
+  "$comment": "Єдиний реєстр Skills AI LAB. Кожна папка в .claude/skills/ має бути тут. Перевіряється scripts/check_repo.py. Skills зі status=experimental (разом з extra_paths) лишаються лише в робочому репозиторії: scripts/sync_template.sh не переносить їх у шаблон для учасників.",
   "groups": {
     "core": "Основні модулі; user_facing_command=true — показуються в меню та вітанні",
     "instagram-internal": "Внутрішні Instagram Skills; не показуються в меню, запускаються через /instagram-content або за змістом",
@@ -408,15 +408,6 @@
       "purpose": "Редагування текстів",
       "triggers": [],
       "route_via": "instagram-content"
-    },
-    {
-      "name": "video-studio-v2",
-      "group": "experimental",
-      "status": "experimental",
-      "user_facing_command": false,
-      "source": "AI LAB",
-      "purpose": "Експериментальний пакетний монтаж; лише за явним запитом власника, не показувати в меню",
-      "triggers": []
     }
   ]
 }

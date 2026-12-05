@@ -51,6 +51,8 @@ Do not load all nine skills for every request. Use the user's intent to choose t
 | Launch a course/intensive/club intake | `launch` + `content-strategy` + `social`; add `offers` if the offer itself needs work | `ig-plan`, `ig-story`, `ig-reel`, `ig-caption`, `carousel-studio` as required |
 | Draft a sales page/course description | `offers` when offer design is in scope, then `copywriting` | Use existing website/content workflow if needed |
 | Edit an existing draft | `copy-editing` | Preserve already approved structure/content |
+| Website or landing page copy (inside `/website-builder`) | `customer-research` if audience is unclear, `offers` if the offer is vague, then `copywriting` + `copy-editing` | `/website-builder` owns structure, prototype and approvals |
+| App screens, onboarding or tariff copy (inside `/app-builder`) | `copywriting` / `copy-editing`; `offers` for tariffs if needed | `/app-builder` owns the product spec and approvals |
 
 These are routing defaults, not mandatory chains. Skip any step whose work has already been completed or whose output is not needed. Do not re-research a topic when sufficient verified context already exists.
 
