@@ -420,6 +420,24 @@
       "purpose": "Редагування текстів",
       "triggers": [],
       "route_via": "instagram-content"
+    },
+    {
+      "name": "video-studio-v2",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "AI LAB",
+      "purpose": "Основний монтаж REEL AI STUDIO: сторінка «Перегляд ролика» для коментарів, вигляду субтитрів і вставок; запускається через /video-studio",
+      "triggers": [
+        "продовж монтаж",
+        "сторінка перегляду ролика",
+        "Перегляд ролика",
+        "фінальна версія ролика"
+      ],
+      "extra_paths": [
+        "VIDEO-EDITING-TOOLKIT/v2/"
+      ],
+      "route_via": "video-studio"
     }
   ]
 }

@@ -1,0 +1,594 @@
+#!/usr/bin/env python3
+"""REEL AI STUDIO V2 — inserts (B-roll, memes, pictures from the user's files and links).
+
+Main REEL AI STUDIO workflow (V2). V1 is not modified: this module imports the V1
+toolkit and reuses its stable helpers (render lock, timeline, subtitles), then adds
+one extra layer between the edited picture and the subtitles.
+
+Commands:
+  fetch   download one image/GIF/video from a link the user gave (direct file,
+          a web page's preview image/video, or a social post via yt-dlp)
+  meme    add top/bottom caption text to an image
+  render  V1-equivalent render plus "inserts" from the edit plan, subtitles on top,
+          and the "look" layer (subtitle style, smooth zoom, colour, voice, whoosh/pop,
+          Instagram safe-zone check) from look.py
+"""
+from __future__ import annotations
+
+import argparse
+import html.parser
+import importlib.util
+import json
+import mimetypes
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+V1_SCRIPT = HERE.parent / "scripts" / "video_toolkit.py"
+_spec = importlib.util.spec_from_file_location("video_toolkit", V1_SCRIPT)
+vt = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(vt)  # type: ignore[union-attr]
+_lspec = importlib.util.spec_from_file_location("reel_look", HERE / "look.py")
+look = importlib.util.module_from_spec(_lspec)
+_lspec.loader.exec_module(look)  # type: ignore[union-attr]
+
+ToolkitError = vt.ToolkitError
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) reel-ai-studio-v2"
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+VIDEO_EXT = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".gif"}
+SOCIAL_HOSTS = ("instagram.com", "tiktok.com", "youtube.com", "youtu.be", "x.com", "twitter.com",
+                "facebook.com", "fb.watch", "vimeo.com", "reddit.com", "threads.net")
+MAX_BYTES = 200 * 1024 * 1024
+MODES = {"card", "full", "pip"}
+
+# Layout on the 1080x1920 canvas. Subtitles sit around the lower quarter, so the
+# card and the pip stay in the upper part of the frame.
+CARD_BOX = (960, 620, 230)   # max width, max height, top y
+PIP_BOX = (400, 520, 230)    # max width, max height, top y (right aligned)
+CARD_RADIUS, PIP_RADIUS = 36, 28
+FADE = 0.2
+
+
+# ---------------------------------------------------------------- fetch
+
+class _MetaParser(html.parser.HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.meta: dict[str, str] = {}
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag != "meta":
+            return
+        a = {k.lower(): (v or "") for k, v in attrs}
+        key = (a.get("property") or a.get("name") or "").lower()
+        if key and a.get("content") and key not in self.meta:
+            self.meta[key] = a["content"]
+
+
+def page_media(html_text: str, base_url: str) -> tuple[str, str] | None:
+    """Return (kind, absolute url) of a page's preview video or image, if declared."""
+    parser = _MetaParser()
+    parser.feed(html_text)
+    for key, kind in (("og:video:secure_url", "video"), ("og:video:url", "video"), ("og:video", "video"),
+                      ("twitter:player:stream", "video"), ("og:image:secure_url", "image"),
+                      ("og:image", "image"), ("twitter:image", "image")):
+        value = parser.meta.get(key)
+        if value:
+            return kind, urllib.parse.urljoin(base_url, value)
+    return None
+
+
+def is_social(url: str) -> bool:
+    host = urllib.parse.urlparse(url).hostname or ""
+    return any(host == h or host.endswith("." + h) for h in SOCIAL_HOSTS)
+
+
+def safe_name(name: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "-", name).strip("-")[:40]
+    if not cleaned:
+        raise ToolkitError("Asset name must contain letters or digits")
+    return cleaned
+
+
+def _download(url: str, dest_stem: Path) -> tuple[Path, str]:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            ctype = (response.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            body = response.read(MAX_BYTES + 1)
+    except urllib.error.HTTPError as error:
+        raise ToolkitError(f"The site refused the download (HTTP {error.code}); send another link or the file itself") from None
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise ToolkitError(f"Could not reach the link: {getattr(error, 'reason', error)}") from None
+    if len(body) > MAX_BYTES:
+        raise ToolkitError("Linked file is larger than 200 MB")
+    ext = Path(urllib.parse.urlparse(url).path).suffix.lower()
+    if ctype.startswith(("image/", "video/")):
+        ext = mimetypes.guess_extension(ctype) or ext
+        if ctype == "image/jpeg":
+            ext = ".jpg"
+    path = dest_stem.with_suffix(ext or ".bin")
+    path.write_bytes(body)
+    return path, ctype
+
+
+def _yt_dlp(url: str, dest_stem: Path) -> Path:
+    exe = shutil.which("yt-dlp") or str(Path(sys.executable).with_name("yt-dlp"))
+    if not Path(exe).exists() and not shutil.which(exe):
+        raise ToolkitError("yt-dlp is not installed in this session (pip install yt-dlp)")
+    template = str(dest_stem) + ".%(ext)s"
+    result = subprocess.run([exe, "--no-playlist", "--no-progress", "-f", "mp4/bestvideo*+bestaudio/best",
+                             "--max-filesize", "200M", "-o", template, url],
+                            text=True, capture_output=True)
+    if result.returncode != 0:
+        tail = (result.stderr or result.stdout).strip().splitlines()[-1:] or ["unknown error"]
+        raise ToolkitError(f"Social download failed: {tail[0]}")
+    found = sorted(dest_stem.parent.glob(dest_stem.name + ".*"))
+    if not found:
+        raise ToolkitError("Social download produced no file")
+    return found[0]
+
+
+def classify(path: Path) -> str:
+    info = vt.probe_video(path) if path.suffix.lower() in VIDEO_EXT else None
+    if path.suffix.lower() in IMAGE_EXT:
+        return "image"
+    if info is not None:
+        return "video"
+    raise ToolkitError(f"Unsupported media type: {path.suffix or 'unknown'}")
+
+
+def fetch(url: str, out_dir: Path, name: str) -> dict[str, Any]:
+    if urllib.parse.urlparse(url).scheme not in {"http", "https"}:
+        raise ToolkitError("Only http(s) links are supported")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = out_dir / safe_name(name)
+    for old in out_dir.glob(stem.name + ".*"):
+        old.unlink()
+    method = "direct"
+    if is_social(url):
+        path, method = _yt_dlp(url, stem), "yt-dlp"
+    else:
+        path, ctype = _download(url, stem)
+        if ctype in {"text/html", "application/xhtml+xml"}:
+            found = page_media(path.read_text(encoding="utf-8", errors="replace"), url)
+            path.unlink()
+            if not found:
+                raise ToolkitError("The page declares no preview image or video; send a direct file link")
+            path, _ = _download(found[1], stem)
+            method = f"page-{found[0]}"
+    kind = classify(path)
+    meta = {"name": stem.name, "path": str(path), "kind": kind, "source_url": url, "method": method,
+            "rights": "provided by the user; rights not verified by Claude"}
+    if kind == "video":
+        info = vt.probe_video(path)
+        meta.update(duration=info["duration_seconds"], width=info["video"].get("width"), height=info["video"].get("height"))
+    (out_dir / f"{stem.name}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    return meta
+
+
+# ---------------------------------------------------------------- meme
+
+def meme(image: Path, output: Path, top: str, bottom: str, font: Path) -> Path:
+    vt.require_tool("ffmpeg")
+    if not font.is_file():
+        raise ToolkitError(f"Font file is missing: {font}")
+    with tempfile.TemporaryDirectory(prefix="v2-meme-") as tmp:
+        filters = ["scale='min(1080,iw)':-2"]
+        for index, (text, y) in enumerate(((top, "h*0.04"), (bottom, "h-text_h-h*0.04"))):
+            if not text.strip():
+                continue
+            text_file = Path(tmp) / f"t{index}.txt"
+            text_file.write_text(text.upper(), encoding="utf-8")
+            filters.append(f"drawtext=textfile='{vt.ffmpeg_escape_path(text_file)}':fontfile='{vt.ffmpeg_escape_path(font)}':"
+                           f"fontsize=h/11:fontcolor=white:borderw=5:bordercolor=black:x=(w-text_w)/2:y={y}")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        vt.run(["ffmpeg", "-hide_banner", "-y", "-i", str(image), "-vf", ",".join(filters), "-frames:v", "1", "-update", "1", str(output)])
+    return output
+
+
+# ---------------------------------------------------------------- render
+
+def validate_inserts(inserts: list[dict[str, Any]], output_duration: float) -> list[dict[str, Any]]:
+    checked = []
+    spans: list[tuple[float, float]] = []
+    for index, item in enumerate(inserts, start=1):
+        start, end = float(item.get("start", -1)), float(item.get("end", -1))
+        if start < 0 or end <= start or end > output_duration + 1e-6:
+            raise ToolkitError(f"Insert {index} has invalid final-timeline times")
+        if end - start < 0.5:
+            raise ToolkitError(f"Insert {index} is shorter than 0.5 s")
+        mode = item.get("mode", "card")
+        if mode not in MODES:
+            raise ToolkitError(f"Insert {index} has unsupported mode '{mode}' (use card, full or pip)")
+        path = Path(str(item.get("path", ""))).expanduser().resolve()
+        if not path.is_file():
+            raise ToolkitError(f"Insert {index} file not found: {path}")
+        if any(start < e and s < end for s, e in spans):
+            raise ToolkitError(f"Insert {index} overlaps another insert")
+        spans.append((start, end))
+        kind = "image" if path.suffix.lower() in IMAGE_EXT else "video"
+        box = item.get("box")
+        if box is not None:
+            if mode == "full":
+                raise ToolkitError(f"Insert {index}: a box is only for card or pip")
+            try:
+                bx, by, bw, bh = (float(box[k]) for k in ("x", "y", "w", "h"))
+            except (KeyError, TypeError, ValueError):
+                raise ToolkitError(f"Insert {index}: box needs numeric x, y, w, h (fractions of the frame)") from None
+            if not (0 <= bx and 0 <= by and bw >= 0.1 and bh >= 0.06 and bx + bw <= 1.001 and by + bh <= 1.001):
+                raise ToolkitError(f"Insert {index}: box must lie inside the frame and be at least 10% wide")
+            box = {"x": bx, "y": by, "w": bw, "h": bh}
+        checked.append({**item, "start": start, "end": end, "mode": mode, "path": path, "kind": kind,
+                        "box": box, "clip_start": float(item.get("clip_start", 0.0))})
+    return checked
+
+
+def rounded_alpha(radius: int) -> str:
+    r = radius
+    inside = f"lte(hypot(abs(X-W/2)-(W/2-{r}),abs(Y-H/2)-(H/2-{r})),{r})"
+    corner = f"gt(abs(X-W/2),W/2-{r})*gt(abs(Y-H/2),H/2-{r})"
+    return f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if({corner},if({inside},255,0),255)'"
+
+
+def insert_filters(item: dict[str, Any], input_index: int, label: str, width: int, height: int, fps: int) -> tuple[list[str], str]:
+    """Filters that turn one insert input into a positioned, faded RGBA layer.
+
+    Returns (filter chains, overlay position expression "x:y")."""
+    dur = item["end"] - item["start"]
+    frames = max(1, round(dur * fps))
+    parts: list[str] = []
+    src = f"[{input_index}:v]"
+    if item["kind"] == "video":
+        base = (f"{src}trim=start={item['clip_start']:.3f}:duration={dur:.3f},setpts=PTS-STARTPTS,fps={fps},")
+    else:
+        base = f"{src}fps={fps},"
+    mode = item["mode"]
+    if mode == "full":
+        chain = base + f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}"
+        if item["kind"] == "image":
+            chain += (f",scale=ceil(iw*1.08/2)*2:-2,zoompan=z='min(1+0.06*on/{frames},1.06)':"
+                      f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}")
+        chain += ",format=rgba"
+        position = "0:0"
+    else:
+        max_w, max_h, top = CARD_BOX if mode == "card" else PIP_BOX
+        radius = CARD_RADIUS if mode == "card" else PIP_RADIUS
+        box = item.get("box")
+        if box:
+            bx, by = round(box["x"] * width), round(box["y"] * height)
+            max_w, max_h = max(2, round(box["w"] * width) // 2 * 2), max(2, round(box["h"] * height) // 2 * 2)
+            radius = max(8, min(radius, max_w // 8, max_h // 8))
+        chain = (base + f"scale={max_w}:{max_h}:force_original_aspect_ratio=decrease,"
+                 f"scale=ceil(iw/2)*2:ceil(ih/2)*2,format=rgba,{rounded_alpha(radius)}")
+        if box:
+            position = f"{bx}+({max_w}-w)/2:{by}+({max_h}-h)/2"
+        else:
+            x = "(W-w)/2" if mode == "card" else "W-w-48"
+            position = f"{x}:{top}"
+    chain += (f",fade=t=in:st=0:d={FADE}:alpha=1,fade=t=out:st={max(0.0, dur - FADE):.3f}:d={FADE}:alpha=1,"
+              f"trim=duration={dur:.3f},setpts=PTS-STARTPTS+{item['start']:.3f}/TB[{label}]")
+    parts.append(chain)
+    return parts, position
+
+
+def command_fetch(args: argparse.Namespace) -> None:
+    meta = fetch(args.url, Path(args.out_dir).expanduser().resolve(), args.name)
+    print(json.dumps(meta, ensure_ascii=False, indent=2))
+
+
+def command_meme(args: argparse.Namespace) -> None:
+    out = meme(Path(args.image).expanduser().resolve(), Path(args.output).expanduser().resolve(),
+               args.top or "", args.bottom or "", Path(args.font))
+    print(f"Meme: {out}")
+
+
+def _clamped_out(cuts: list[dict[str, Any]]):
+    """Map a source time to output time; times inside a cut snap to the cut edge."""
+    spans = sorted((float(c["start"]), float(c["end"])) for c in cuts)
+
+    def to_out(t: float, prefer_end: bool) -> float:
+        for a, b in spans:
+            if a < t < b:
+                t = a if prefer_end else b
+        return vt.map_time_to_output(t, cuts)
+    return to_out
+
+
+def read_look(plan: dict[str, Any]) -> dict[str, Any]:
+    raw = plan.get("look") or {}
+    preset = str(raw.get("subtitle_preset", look.DEFAULT_PRESET))
+    if preset not in look.PRESETS:
+        raise ToolkitError(f"Unknown subtitle style: {preset}. Use one of {', '.join(look.PRESETS)}")
+    accent = str(raw.get("accent", "gold"))
+    try:
+        look.accent_colors(accent)
+    except ValueError as exc:
+        raise ToolkitError(str(exc)) from exc
+    text_case = str(raw.get("text_case", "as_approved"))
+    if text_case not in look.TEXT_CASES:
+        raise ToolkitError(f"look.text_case must be one of {', '.join(look.TEXT_CASES)}")
+    size = float(raw.get("subtitle_scale", 1.0))
+    if not look.SCALE_RANGE[0] <= size <= look.SCALE_RANGE[1]:
+        raise ToolkitError(f"look.subtitle_scale must be between {look.SCALE_RANGE[0]} and {look.SCALE_RANGE[1]}")
+    shade = str(raw.get("shade", "none"))
+    shade_strength = float(raw.get("shade_strength", 0.5))
+    try:
+        look.shade_alpha_expr(shade, shade_strength)
+    except ValueError as exc:
+        raise ToolkitError(f"look.shade: {exc}") from exc
+    try:
+        custom = look.custom_style(raw.get("custom")) if preset == "custom" else None
+        words = look.word_styles(raw.get("word_styles"))
+    except ValueError as exc:
+        raise ToolkitError(f"look: {exc}") from exc
+    b, c = float(raw.get("brightness", 1.0)), float(raw.get("contrast", 1.0))
+    if not (0.5 <= b <= 1.5 and 0.5 <= c <= 1.5):
+        raise ToolkitError("look.brightness and look.contrast must be between 0.5 and 1.5")
+    return {"subtitle_preset": preset, "text_case": text_case, "subtitle_scale": size, "accent": accent, "shade": shade, "shade_strength": shade_strength, "brightness": b, "contrast": c,
+            "voice_clean": bool(raw.get("voice_clean", False)), "sfx": bool(raw.get("sfx", False)),
+            "smooth_zoom": bool(raw.get("smooth_zoom", True)), "custom": custom, "word_styles": words}
+
+
+def loudnorm_two_pass(path: Path) -> None:
+    probe = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af",
+                            "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
+                           capture_output=True, text=True)
+    match = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", probe.stderr)
+    if probe.returncode != 0 or not match:
+        raise ToolkitError("Loudness measurement failed")
+    m = json.loads(match.group(0))
+    af = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+          f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    tmp = path.with_name(path.stem + ".loud" + path.suffix)
+    vt.run(["ffmpeg", "-hide_banner", "-y", "-i", str(path), "-c:v", "copy", "-af", af + ",aresample=48000",
+            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp)])
+    tmp.replace(path)
+
+
+def command_render(args: argparse.Namespace) -> None:
+    vt.require_tool("ffmpeg")
+    source = Path(args.input).expanduser().resolve()
+    source_info = vt.probe_video(source)
+    if not source_info["has_audio"]:
+        raise ToolkitError("An original audio stream is required so that speech is preserved")
+    plan = vt.load_json(Path(args.plan).expanduser().resolve())
+    if plan.get("version") != 1:
+        raise ToolkitError("edit_plan.json must have version: 1")
+    subtitle_path = Path(args.subtitles).expanduser().resolve() if args.subtitles else None
+    subtitles = vt.check_render_lock(source, Path(args.approval).expanduser().resolve(), subtitle_path)
+    if getattr(args, "clean_preview", False):
+        # same lock as a normal render (the approved subtitles must be given and match); they are only left unburned so
+        # the review page can draw its live subtitle preview on a clean copy of the same cut
+        if subtitles is None:
+            raise ToolkitError("--clean-preview needs the approved subtitles (--subtitles)")
+        subtitles = None
+        print("Clean preview copy: approved subtitles checked, not burned in (for the review page only, not a delivery)")
+    transcript = vt.load_json(Path(args.transcript).expanduser().resolve()) if args.transcript else None
+    style = read_look(plan)
+    if subtitles is not None:
+        missing = look.missing_fonts(look.required_fonts(style["subtitle_preset"], style["custom"], style["word_styles"]))
+        if missing:
+            raise ToolkitError("Fonts for this subtitle style are not installed: " + ", ".join(missing)
+                               + ". Run: bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh")
+
+    cuts, zoom_events = plan.get("cuts", []), plan.get("zoom_events", [])
+    if style["smooth_zoom"]:
+        timeline = vt.make_timeline(float(source_info["duration_seconds"]), cuts, [])
+        to_out = _clamped_out(cuts)
+        smooth = []
+        for z in zoom_events:
+            a, b = to_out(float(z["start"]), False), to_out(float(z["end"]), True)
+            if b > a:
+                smooth.append((a, b, float(z.get("zoom", 1.0))))
+        zoom_chain = look.zoom_filter(look.smooth_zoom_expr(smooth))
+    else:
+        timeline = vt.make_timeline(float(source_info["duration_seconds"]), cuts, zoom_events)
+        zoom_chain = "null"
+    output_duration = sum(s["end"] - s["start"] for s in timeline)
+    inserts = validate_inserts(plan.get("inserts", []), output_duration)
+    titles = plan.get("titles", [])
+    for index, title in enumerate(titles, start=1):
+        start, end = float(title.get("start", -1)), float(title.get("end", -1))
+        if start < 0 or end <= start or end > output_duration:
+            raise ToolkitError(f"Title event {index} has invalid output-timeline times")
+    if plan.get("sfx"):
+        raise ToolkitError("V2 render does not mix licensed SFX files; use look.sfx for generated whoosh/pop, "
+                           "or render file-based SFX jobs with V1")
+    fps = int(plan.get("fps", 30))
+    config = vt.load_json(Path(args.config).expanduser().resolve()) if args.config else vt.load_json(vt.DEFAULT_CONFIG)
+    width, height = 1080, 1920
+
+    output = Path(args.output).expanduser().resolve()
+    if output == source:
+        raise ToolkitError("Output path must not overwrite the source video")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    warnings: list[str] = []
+    safe_issues = look.safe_zone_report(style["subtitle_preset"], config, inserts, titles, style["subtitle_scale"], style["custom"])
+    if subtitles is None:
+        safe_issues = [i for i in safe_issues if not i.startswith("Субтитри")]
+    with tempfile.TemporaryDirectory(prefix="v2-render-") as temp_name:
+        temp = Path(temp_name)
+        parts, labels = [], []
+        for index, seg in enumerate(timeline):
+            parts.append(
+                f"[0:v]trim=start={seg['start']:.3f}:end={seg['end']:.3f},setpts=PTS-STARTPTS,"
+                f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
+                f"scale=ceil(iw*{seg['zoom']:.4f}/2)*2:ceil(ih*{seg['zoom']:.4f}/2)*2,crop={width}:{height},"
+                f"fps={fps},setsar=1[v{index}]")
+            parts.append(f"[0:a]atrim=start={seg['start']:.3f}:end={seg['end']:.3f},asetpts=PTS-STARTPTS[a{index}]")
+            labels += [f"[v{index}]", f"[a{index}]"]
+        parts.append("".join(labels) + f"concat=n={len(timeline)}:v=1:a=1[vcat][acat]")
+        base = [zoom_chain]
+        color = look.color_filter(style["brightness"], style["contrast"])
+        if color:
+            base.append(color)
+        base.append("format=yuv420p,setsar=1")
+        parts.append(f"[vcat]{','.join(base)}[vbase]")
+        video = "vbase"
+
+        inputs = ["-i", str(source)]
+        alpha = look.shade_alpha_expr(style["shade"], style["shade_strength"])
+        if alpha:  # one gradient frame, made once, overlaid under inserts, titles and subtitles
+            shade_png = temp / "shade.png"
+            vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                    f"color=c=black:s={width}x{height}:d=1,format=rgba", "-vf",
+                    f"geq=r=0:g=0:b=0:a='{alpha}'", "-frames:v", "1", "-update", "1", str(shade_png)])
+            inputs += ["-loop", "1", "-t", f"{output_duration + 0.5:.3f}", "-i", str(shade_png)]
+            parts.append(f"[1:v]format=rgba[shade];[{video}][shade]overlay=0:0:shortest=1,format=yuv420p[vshade]")
+            video = "vshade"
+        offset = 1 if alpha else 0  # input numbers of inserts shift past the shade frame
+        for index, item in enumerate(inserts, start=1):
+            if item["kind"] == "image" and item["mode"] == "full":
+                inputs += ["-i", str(item["path"])]  # one frame; zoompan makes the motion
+            elif item["kind"] == "image":
+                inputs += ["-loop", "1", "-t", f"{item['end'] - item['start'] + 0.5:.3f}", "-i", str(item["path"])]
+            else:
+                inputs += ["-stream_loop", "-1", "-i", str(item["path"])]
+            chains, position = insert_filters(item, index + offset, f"ins{index}", width, height, fps)
+            parts += chains
+            parts.append(f"[{video}][ins{index}]overlay={position}:eof_action=pass:"
+                         f"enable='between(t,{item['start']:.3f},{item['end']:.3f})'[vi{index}]")
+            video = f"vi{index}"
+            for title in titles:
+                if item["mode"] != "full" and float(title["start"]) < item["end"] and item["start"] < float(title["end"]):
+                    warnings.append(f"Insert at {item['start']:.2f}s overlaps title '{title.get('text', '')}'")
+
+        font = Path(config.get("graphics", {}).get("font_file", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"))
+        for index, title in enumerate(titles):
+            text_path = temp / f"title-{index}.txt"
+            text_path.write_text(str(title.get("text", "")), encoding="utf-8")
+            if not str(title.get("text", "")).strip():
+                continue
+            y_expr = {"top": "220", "center": "(h-text_h)/2", "bottom": "h-text_h-560"}.get(title.get("position", "top"))
+            if y_expr is None:
+                raise ToolkitError("Unsupported title position")
+            color_value = str(title.get("color", "white"))
+            if not all(ch.isalnum() or ch in "#@" for ch in color_value):
+                raise ToolkitError(f"Unsafe title color value: {color_value}")
+            parts.append(
+                f"[{video}]drawtext=textfile='{vt.ffmpeg_escape_path(text_path)}':fontfile='{vt.ffmpeg_escape_path(font)}':"
+                f"fontsize={int(title.get('font_size', 70))}:fontcolor={color_value}:borderw=4:bordercolor=black@0.75:"
+                f"x=(w-text_w)/2:y={y_expr}:enable='between(t,{float(title['start']):.3f},{float(title['end']):.3f})'[vt{index}]")
+            video = f"vt{index}"
+
+        if subtitles is not None:
+            ass_path = temp / "captions.ass"
+            subtitles = look.apply_case(subtitles, style["text_case"])  # display only; lock already checked
+            vt.map_subtitles(subtitles, cuts)  # same validation as V1 (times inside cuts, overlaps)
+            ass_text = look.subtitle_preset_ass(style["subtitle_preset"], subtitles, transcript, config,
+                                                lambda t: vt.map_time_to_output(t, cuts), vt.ass_time, vt.ass_escape,
+                                                accent=style["accent"], scale=style["subtitle_scale"],
+                                                auto_caps=style["text_case"] != "lower",
+                                                custom=style["custom"], words=style["word_styles"])
+            ass_path.write_text(look.scale_ass(ass_text, style["subtitle_scale"]), encoding="utf-8")
+            parts.append(f"[{video}]ass='{vt.ffmpeg_escape_path(ass_path)}'[vsub]")
+            video = "vsub"
+
+        voice = (look.VOICE_CLEAN + ",") if style["voice_clean"] else ""
+        sfx = look.sfx_events(inserts, titles) if style["sfx"] else []
+        if sfx:
+            parts.append(f"[acat]{voice}aresample=48000,aformat=channel_layouts=stereo[avoice]")
+            mix = ["[avoice]"]
+            first_extra = 1 + offset + len(inserts)
+            for n, (kind, at) in enumerate(sfx):
+                inputs += ["-f", "lavfi", "-i", look.WHOOSH_SRC if kind == "whoosh" else look.POP_SRC]
+                ms = int(round(at * 1000))
+                vol = 0.30 if kind == "whoosh" else 0.40
+                parts.append(f"[{first_extra + n}:a]volume={vol},adelay={ms}|{ms}[sfx{n}]")
+                mix.append(f"[sfx{n}]")
+            parts.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0[aout]")
+        else:
+            parts.append(f"[acat]{voice}aresample=48000[aout]")
+
+        vt.run(["ffmpeg", "-hide_banner", "-y", *inputs, "-filter_complex", ";".join(parts),
+                "-map", f"[{video}]", "-map", "[aout]", "-t", f"{output_duration:.3f}",
+                "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(output)])
+    if args.loudnorm:
+        loudnorm_two_pass(output)
+    for warning in warnings:
+        print(f"WARNING: {warning}")
+    for issue in safe_issues:
+        print(f"SAFE ZONE: {issue}")
+    if args.safe_zone_report:
+        Path(args.safe_zone_report).expanduser().write_text(
+            json.dumps({"ok": not safe_issues, "issues": safe_issues}, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Rendered: {output}")
+    if style["word_styles"]:
+        print(f"Word styles: {len(style['word_styles'])} word(s) restyled (display only)")
+    print(f"Look: subtitles={style['subtitle_preset']}/{style['accent']}@{style['subtitle_scale']:.2f}/{style['text_case']} shade={style['shade']}:{style['shade_strength']} brightness={style['brightness']} contrast={style['contrast']} "
+          f"voice_clean={style['voice_clean']} sfx={len(sfx)} smooth_zoom={style['smooth_zoom']}")
+    print(f"Inserts: {len(inserts)}; duration after cuts: {output_duration:.2f}s")
+
+
+def command_preview_data(args: argparse.Namespace) -> None:
+    """Write approved subtitles on the output timeline (with word times) for the page's live preview."""
+    subtitles = vt.load_json(Path(args.subtitles).expanduser().resolve())
+    plan = vt.load_json(Path(args.plan).expanduser().resolve()) if args.plan else {}
+    cuts = plan.get("cuts", [])
+    vt.map_subtitles(subtitles, cuts)
+    transcript = vt.load_json(Path(args.transcript).expanduser().resolve()) if args.transcript else None
+    segments = look.preview_segments(subtitles, transcript, lambda t: vt.map_time_to_output(t, cuts))
+    out = Path(args.output).expanduser().resolve()
+    out.write_text(json.dumps({"segments": segments}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Preview data: {out} ({len(segments)} segments)")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="REEL AI STUDIO V2: inserts, look layer and review-page renders")
+    sub = parser.add_subparsers(dest="command", required=True)
+    f = sub.add_parser("fetch", help="Download an image/GIF/video from the user's link")
+    f.add_argument("--url", required=True)
+    f.add_argument("--out-dir", required=True)
+    f.add_argument("--name", required=True)
+    f.set_defaults(func=command_fetch)
+    m = sub.add_parser("meme", help="Add top/bottom caption text to an image")
+    m.add_argument("--image", required=True)
+    m.add_argument("--output", required=True)
+    m.add_argument("--top")
+    m.add_argument("--bottom")
+    m.add_argument("--font", default="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+    m.set_defaults(func=command_meme)
+    r = sub.add_parser("render", help="Render with inserts; same approval lock as V1")
+    r.add_argument("--input", required=True)
+    r.add_argument("--plan", required=True)
+    r.add_argument("--approval", required=True)
+    r.add_argument("--subtitles")
+    r.add_argument("--config")
+    r.add_argument("--output", required=True)
+    r.add_argument("--transcript", help="Word-timed transcript for karaoke/pop/box subtitle styles")
+    r.add_argument("--loudnorm", action="store_true", help="Two-pass loudness normalisation to -14 LUFS")
+    r.add_argument("--safe-zone-report", help="Write the Instagram safe-zone check as JSON")
+    r.add_argument("--clean-preview", action="store_true",
+                   help="Review-page copy: check the subtitle lock as usual but do not burn the subtitles in")
+    r.set_defaults(func=command_render)
+    pv = sub.add_parser("preview-data", help="Subtitle data for the review page's live preview")
+    pv.add_argument("--subtitles", required=True)
+    pv.add_argument("--plan")
+    pv.add_argument("--transcript")
+    pv.add_argument("--output", required=True)
+    pv.set_defaults(func=command_preview_data)
+    return parser
+
+
+def main() -> int:
+    args = build_parser().parse_args()
+    try:
+        args.func(args)
+    except ToolkitError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,1262 @@
+<title>REEL AI STUDIO</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@500&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&family=Great+Vibes&display=swap">
+<style>
+/* Layout: review console — 9:16 stage with transport and the "final version" card on the left; comment composer, comment feed and fix action on the right; stacks on phones. Light «Чистий» look: light-grey page, white cards, graphite buttons, gold accents. */
+:root{
+  color-scheme:light;
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#f4f5f7; --line:#e3e5ea; --fg:#14161c; --muted:#5f6472; --faint:#8a8f9c;
+  --ink:#1f2937; --ink-fg:#ffffff; --gold:#b8860b; --play:#e0b44c; --gold-bg:#f6eedb; --gold-line:#e6d3a3;
+  --ok:#16834a; --ok-bg:#e9f6ef; --warn:#a86b00; --warn-bg:#fdf3dc; --err:#c0392b; --err-bg:#fbeae8;
+  --f-ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --shadow:0 1px 2px rgba(20,22,28,.04),0 4px 16px rgba(20,22,28,.05);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+form{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-ui)}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding-block:16px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:grid;gap:18px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font:700 18px/1.1 var(--f-ui);letter-spacing:-.01em}
+.logo .mk{flex:none;display:block}
+.chip{font:600 11px/1 var(--f-ui);letter-spacing:.05em;text-transform:uppercase;padding:6px 9px;border-radius:999px;background:#e9ebef;color:var(--muted)}
+.ver{margin-left:auto;font:500 12px var(--f-mono);color:var(--gold);background:var(--gold-bg);padding:6px 10px;border-radius:999px}
+.ver:empty{display:none}
+.lead{margin:0;color:var(--muted);font-size:13.5px;max-width:70ch}
+.howto{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+.howto summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:10px 0;font-weight:600;font-size:14px}
+.howto summary::-webkit-details-marker{display:none}
+.howto summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none}
+.howto[open] summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+.howto .steps{padding:2px 0 14px}
+.steps{display:grid;gap:6px;max-width:75ch}
+.steps p{margin:0;display:flex;gap:10px;align-items:baseline}
+.steps b{flex:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--ink-fg);font:600 11px/20px var(--f-ui);text-align:center;transform:translateY(-1px)}
+.grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:820px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}}
+.player{display:grid;gap:12px;justify-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px;padding:14px;min-width:0}
+/* the player always stays on screen while the page scrolls, so every change is visible right away */
+.player{position:sticky;top:calc(12px + env(safe-area-inset-top,0px));z-index:20}
+@media (max-width:819px){
+  .player{top:0;border-radius:0 0 16px 16px;padding:8px;gap:6px;margin-inline:-4px}
+  .player .stage{width:min(100%,calc(36vh*9/16))}
+  .player .final{padding:8px 10px;gap:6px}
+  .player .final h2{display:none}
+  .player .final .btn{min-height:38px;padding-block:6px}
+  .player .ibtn{height:30px}
+  .player .zoneToggle,.player .pvOffBtn{font-size:12.5px}
+}
+.stage{container-type:size;position:relative;width:min(100%,340px,calc((100vh - 345px)*9/16));aspect-ratio:9/16;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(20,22,28,.18);background:#111}
+video,.novideo{width:100%;height:100%;object-fit:contain;background:#111;display:block}
+.shadeOv{position:absolute;inset:0;pointer-events:none}
+.zones{position:absolute;inset:0;pointer-events:none}
+.zones[hidden]{display:none}
+.zone{position:absolute;background:repeating-linear-gradient(135deg,rgba(214,69,69,.30) 0 6px,rgba(214,69,69,.14) 6px 12px);border:1px dashed rgba(255,255,255,.75);color:#fff;font:600 10px/1.15 var(--f-ui);display:grid;place-items:center;text-align:center;padding:2px;text-shadow:0 1px 2px #000}
+.zone.top{left:0;top:0;width:100%;height:11%}
+.zone.bottom{left:0;top:79%;width:100%;height:21%;place-items:start center;padding-top:6px}
+.zone.right{left:88%;top:45%;width:12%;height:34%;writing-mode:vertical-rl}
+.zoneToggle{justify-self:center}
+.novideo{display:grid;place-items:center;color:#c9ccd3;text-align:center;padding:16px;font-size:13px}
+.transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.ibtn{height:36px;min-width:52px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:13px;cursor:pointer}
+.ibtn:hover{border-color:var(--faint)}
+.stamp{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+#now{font-size:15px;padding:0 6px;min-width:64px;text-align:center}
+.side{display:grid;gap:18px;min-width:0;align-content:start}
+/* room under the last card so the sticky player is never pushed up at the very bottom of the page */
+@media (min-width:820px){.side{padding-bottom:64px}}
+.card{background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:16px;padding:16px;display:grid;gap:12px;min-width:0}
+.card h2{margin:0;font:600 13px/1.2 var(--f-ui);color:var(--muted);display:flex;align-items:center;gap:8px}
+.card h2 .n{font:500 11px var(--f-mono);background:var(--panel2);color:var(--fg);padding:3px 7px;border-radius:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--faint)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--ink-fg)}
+.btn.primary:hover{background:#111827}
+.btn:disabled{opacity:.4;cursor:default}
+.tc{font:500 13px var(--f-mono);color:var(--gold);background:var(--gold-bg);padding:6px 10px;border-radius:8px}
+textarea{width:100%;min-height:84px;resize:vertical;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea:focus{border-color:var(--gold-line)}
+textarea::placeholder{color:var(--faint)}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;cursor:pointer}
+label.chk input{accent-color:var(--ink);width:16px;height:16px}
+.status{font-size:13px;color:var(--muted);min-height:1.2em}
+#fixBtn{width:100%;padding:13px 16px;font-size:15px;border-radius:12px}
+.player .final .hint{display:none}
+.card.final{justify-self:stretch;padding:12px 14px;gap:8px;background:var(--panel2);border-color:var(--gold-line);box-shadow:none;display:grid;gap:10px}
+.card.final h2{color:var(--fg)}
+#finalBtn{width:100%;min-width:0;white-space:normal;text-wrap:balance;line-height:1.3;padding:12px 14px;border-radius:12px;background:var(--panel);border:1.5px solid var(--gold);color:#8a6408}
+#finalBtn:hover{background:var(--gold-bg)}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.msg{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;min-height:1.3em}
+.msg::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.msg:empty::before{display:none}
+.msg.working{color:var(--warn)} .msg.working::before{background:var(--warn);animation:pulse 1.2s ease-in-out infinite}
+.msg.done{color:var(--ok)} .msg.done::before{background:var(--ok)}
+.msg.blocked{color:var(--err)} .msg.blocked::before{background:var(--err)}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.msg.working::before{animation:none}}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+li .t{font:500 12px var(--f-mono);color:var(--gold);background:var(--gold-bg);border:0;padding:4px 8px;border-radius:6px;cursor:pointer}
+li .t:disabled{color:var(--muted);background:var(--panel2);cursor:default}
+li .txt{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:1px}
+li .del{border:0;background:none;color:var(--faint);padding:2px 4px;font-size:12px;cursor:pointer}
+li .del:hover{color:var(--err)}
+li .st{grid-column:2/-1;justify-self:start;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:5px;background:var(--panel2);color:var(--muted)}
+li .st.new{color:var(--muted)} li .st.sent{color:var(--warn);background:var(--warn-bg)} li .st.done{color:var(--ok);background:var(--ok-bg)} li .st.blocked{color:var(--err);background:var(--err-bg)}
+li .reply{grid-column:2/-1;font-size:13px;background:var(--panel2);border-radius:10px;padding:8px 12px;border-left:3px solid var(--ok);white-space:pre-wrap;overflow-wrap:anywhere}
+li .reply::before{content:"Claude";display:block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ok);margin-bottom:2px}
+.ins{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--panel2)}
+.ins summary{cursor:pointer;padding:10px 0;font-size:14px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+.ins summary::-webkit-details-marker{display:none}
+.ins summary::before{content:"+";display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--gold-bg);color:var(--gold);font-weight:700}
+.ins[open] summary::before{content:"−"}
+.insBody{display:grid;gap:10px;padding-bottom:12px}
+#insUrl{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--panel);font-size:16px}
+#insUrl:focus{border-color:var(--gold-line);outline:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{cursor:pointer;position:relative}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:inline-block;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:13px;font-weight:600;color:var(--muted)}
+.seg input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--ink-fg)}
+.seg input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.pickWrap{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.picker{position:relative;width:180px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#2a2d33;flex:none;touch-action:none;user-select:none}
+.picker canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.85}
+.picker .zone{font-size:8px}
+.subzone{position:absolute;left:13%;right:13%;top:65.4%;height:8.5%;border:1px dashed rgba(255,255,255,.7);border-radius:6px;color:#fff;font-size:10px;display:grid;place-items:center;text-shadow:0 1px 2px #000;pointer-events:none}
+.rect{position:absolute;border:2px solid var(--play);background:rgba(224,180,76,.28);border-radius:8px;cursor:move;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.rect:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.grip{position:absolute;right:-7px;bottom:-7px;width:16px;height:16px;border-radius:50%;background:var(--play);border:2px solid #fff;cursor:nwse-resize}
+.pickSide{flex:1 1 160px;display:grid;gap:10px;justify-items:start}
+.pickWrap[hidden]{display:none!important}
+.fileRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.fileBtn{position:relative;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-weight:600;font-size:13.5px;cursor:pointer}
+.fileBtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.fileBtn:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.fileName{overflow-wrap:anywhere}
+.fileX{border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;cursor:pointer;padding:4px}
+.insPrev{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;border-radius:6px}
+.fullPrev{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.picker.full .rect,.picker.full .subzone{display:none}
+.prevNote{font-size:12.5px;color:var(--muted)}
+.prevNote:empty{display:none}
+#prevAsk[hidden]{display:none}
+li .insert img{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+li .insert{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}
+li .insert b{font-weight:700;color:var(--gold);background:var(--gold-bg);padding:2px 8px;border-radius:6px}
+li .insert a{color:var(--muted);overflow-wrap:anywhere}
+.empty{color:var(--muted);font-size:14px;margin:0}
+.past{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:0 12px}
+.past[hidden]{display:none}
+.past>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:11px 0;font-weight:600;font-size:14px}
+.past>summary::-webkit-details-marker{display:none}
+.past>summary .n{font:500 11px var(--f-mono);background:var(--panel);padding:3px 7px;border-radius:6px}
+.past>summary .hint{font-weight:400}
+.past>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;flex:none}
+.past[open]>summary::after{transform:rotate(-135deg)}
+.past ol{padding-bottom:12px}
+.past li{opacity:.92}
+.pickWarn{font-size:12.5px;color:var(--err);margin:0}
+.pickWarn:empty{display:none}
+.look h3{margin:0;font:600 13px/1.2 var(--f-ui);color:var(--fg)}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.styles label{cursor:pointer;position:relative;display:grid;gap:6px}
+.styles input{position:absolute;opacity:0;pointer-events:none}
+.sty{height:74px;border-radius:10px;background:linear-gradient(160deg,#4b4f57,#25282e);display:grid;place-items:end center;padding:8px 6px;border:2px solid transparent;color:#fff;font-family:"DejaVu Sans",Verdana,sans-serif;text-align:center;line-height:1.15;overflow:hidden}
+.styles input:checked+.sty{border-color:var(--play);box-shadow:0 0 0 2px var(--gold-bg)}
+.styles input:focus-visible+.sty{outline:2px solid var(--gold);outline-offset:2px}
+.styles small{font-size:11.5px;color:var(--muted);line-height:1.25}
+.styles input:checked~small{color:var(--fg);font-weight:600}
+.sty .g{color:var(--acc,#ffc95c)}
+.s-karaoke{font-size:12.5px;font-weight:700;text-shadow:0 0 3px #000}.s-karaoke .g{font-size:14.5px}
+.card.look{padding:0}
+.card.fold{padding:0;display:block}
+.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:16px;border-radius:16px}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary h2{margin:0}
+.fold>summary .cur{flex:0 1 auto;min-width:0;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fold>summary .cur.new{color:var(--warn)}
+.fold>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;flex:none}
+.fold[open]>summary::after{transform:rotate(-135deg)}
+.fold>summary:hover h2,.lookTop>summary:hover h2{color:var(--fg)}
+.fold[open]>summary .cur.hideOpen{display:none}
+.foldBody{display:grid;gap:12px;padding:0 16px 16px;min-width:0}
+.lookTop>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:16px}
+.lookTop>summary::-webkit-details-marker{display:none}
+.lookTop>summary h2{margin:0}
+.lookTop>summary .cur{flex:0 1 auto;min-width:0;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lookTop>summary .cur.new{color:var(--warn)}
+.lookTop>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;flex:none}
+.lookTop[open]>summary::after{transform:rotate(-135deg)}
+.lookInner{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0 16px 16px}
+.accents input[type=color]{position:static;opacity:1;pointer-events:auto;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;vertical-align:middle}
+.mine{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mine input[type=text]{flex:1 1 150px;min-width:0;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--panel);font-size:15px}
+.myTile{position:relative}
+.myTile button.pick{all:unset;cursor:pointer;display:grid;gap:6px;width:100%}
+.myTile button.pick:focus-visible .sty{outline:2px solid var(--gold);outline-offset:2px}
+.myTile.on .sty{border-color:var(--play);box-shadow:0 0 0 2px var(--gold-bg)}
+.myTile.on small{color:var(--fg);font-weight:600}
+.myTile .x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:22px;cursor:pointer}
+.subBox{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:0 12px}
+.subBox>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:11px 0;font-weight:600;font-size:14px}
+.subBox>summary::-webkit-details-marker{display:none}
+.subBox>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s;flex:none}
+.subBox[open]>summary::after{transform:rotate(-135deg)}
+.subBox>summary .cur{flex:0 1 auto;min-width:0;font-weight:500;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subBody{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:12px}
+.subTop{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.pv{position:relative;width:150px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#2a2d33;flex:none;container-type:size}
+.pvLayer{position:absolute;inset:0;pointer-events:none}
+.pvLayer[hidden]{display:none}
+.pvTag{position:absolute;left:8px;top:8px;background:rgba(20,22,28,.72);color:#fff;font:600 10px/1 var(--f-ui);padding:5px 8px;border-radius:999px;letter-spacing:.02em}
+.pvOffBtn{justify-self:center}
+.pvt{position:absolute;left:12.96%;right:12.96%;bottom:26.04%;text-align:center;color:#fff;line-height:1.12;font-family:"DejaVu Sans",Verdana,sans-serif;overflow-wrap:anywhere}
+.pvt.left{text-align:left}.pvt.mid{bottom:auto;top:62%;transform:translateY(-50%)}
+.pvt .ln{display:block}
+.pvt.pos-mid{bottom:auto;top:50%;transform:translateY(-50%)}.pvt.pos-high{bottom:auto;top:15.6%}
+.s-custom{font:600 13px/1.2 "PT Serif",serif;color:#fff}.s-custom .g{color:var(--acc,#ffc95c)}
+.inner{background:var(--panel)}
+.crow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center}
+.crow>span{font-size:13px;color:var(--muted)}
+.crow .seg span{padding:6px 10px;font-size:12.5px}
+.crow input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;vertical-align:middle}
+.crow .inl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.crow input[type=range]{flex:1 1 120px}
+@media(max-width:520px){.crow{grid-template-columns:minmax(0,1fr);gap:4px}}
+.wbar{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.wbar[aria-disabled=true]{opacity:.55}
+.wsel{font-size:13px}.wsel b{overflow-wrap:anywhere}
+.wlines{display:grid;gap:2px;max-height:340px;overflow:auto;padding-right:4px}
+.wl{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.wl .tm{font:500 11px var(--f-mono);color:var(--muted);width:40px;flex:none}
+.wl button{font:inherit;font-size:13.5px;padding:3px 7px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;min-height:30px}
+.wl button.em{font-weight:700;color:var(--gold)}
+.wl button.has{border-color:var(--gold);background:var(--gold-bg)}
+.wl button.sel{outline:2px solid var(--play);outline-offset:1px}
+.pvSide{flex:1 1 160px;display:grid;gap:8px;align-content:start}
+.accents{display:flex;gap:6px;flex-wrap:wrap}
+.accents label{cursor:pointer;position:relative}
+.accents input{position:absolute;opacity:0;pointer-events:none}
+.accents span{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:13px;font-weight:600;color:var(--muted)}
+.accents span i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
+.accents input:checked+span{border-color:var(--ink);color:var(--fg);box-shadow:inset 0 0 0 1px var(--ink)}
+.accents input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+.s-editorial{place-items:end start;text-align:left;font-family:Inter,sans-serif;font-weight:300;font-size:9px}.s-editorial b{display:block;font-weight:900;font-size:17px;line-height:1}
+.s-label{place-items:end start;text-align:left}.s-label b{display:block;font:900 14px/1 Inter,sans-serif}.s-label span.bar{background:var(--acc,#ffc95c);color:var(--acc-bar,#141414);font:600 9px Inter,sans-serif;padding:2px 4px}
+.slider[hidden]{display:none}
+.slider{display:grid;grid-template-columns:96px minmax(0,1fr) 46px;gap:10px;align-items:center;font-size:13.5px}
+.slider input{width:100%;accent-color:var(--gold)}
+.slider output{font:500 12.5px var(--f-mono);text-align:right;color:var(--muted)}
+.lookFoot{display:flex;min-width:0;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><svg class="mk" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="var(--ink)"/><path d="M11 8.5v11l9-5.5z" fill="var(--play)"/></svg>Перегляд ролика</div>
+    <span class="chip">REEL AI STUDIO</span>
+    <span class="ver" id="ver"></span>
+  </header>
+  <details class="howto" id="howto" open>
+    <summary>Як користуватися</summary>
+    <div class="lead steps">
+    <p><b>1</b>Програйте відео й натисніть «Коментар у цей момент», якщо хочете внести зміни.</p>
+    <p><b>2</b>Напишіть, що змінити, і натисніть «Зберегти». Коментарів можна додати скільки завгодно.</p>
+    <p><b>3</b>Коли все зібрали, натисніть «Виправ». Claude внесе всі правки разом, і нова версія з'явиться в цьому плеєрі.</p>
+    <p><b>4</b>Коли все подобається, натисніть «Фінальна версія в чат» під відео. Готовий файл прийде в чат.</p>
+  </div>
+  </details>
+  <div class="grid">
+    <section class="player" aria-label="Відео">
+      <div class="stage">
+        <video id="vid" controls playsinline preload="metadata" hidden></video>
+        <div id="novideo" class="novideo">Відео ще не підключене до сторінки.</div>
+        <div class="shadeOv" id="shadeOv" aria-hidden="true"></div>
+        <div class="pvLayer" id="pvLayer" hidden aria-hidden="true"><div class="pvt" id="pvt"></div><span class="pvTag">прев'ю нового вигляду</span></div>
+        <div class="zones" id="zones" hidden aria-hidden="true">
+          <div class="zone top">верхня панель</div>
+          <div class="zone right">кнопки</div>
+          <div class="zone bottom">підпис і кнопки</div>
+        </div>
+      </div>
+      <label class="chk zoneToggle"><input type="checkbox" id="zonesOn"> Показати безпечні зони Instagram</label>
+      <label class="chk pvOffBtn" id="pvOnRow" hidden><input type="checkbox" id="pvOnChk" checked> Показувати новий вигляд субтитрів на відео</label>
+      <div class="transport">
+        <button class="ibtn" id="back" type="button" aria-label="Назад на 1 секунду">−1 с</button>
+        <span class="stamp" id="now">0:00.0</span>
+        <button class="ibtn" id="fwd" type="button" aria-label="Вперед на 1 секунду">+1 с</button>
+      </div>
+      <section class="card final">
+        <h2>Усе подобається?</h2>
+        <p class="hint">Коли правок більше немає, натисніть кнопку, і Claude надішле готовий MP4 у чат.</p>
+        <button class="btn" id="finalBtn" type="button" disabled title="Коли правок більше немає: Claude надішле готовий MP4 у чат">Фінальна версія в чат</button>
+        <div class="msg" id="finalMsg"></div>
+      </section>
+    </section>
+    <div class="side">
+      <details class="card fold" id="foldNew" data-def="open">
+        <summary><h2>Новий коментар</h2><span class="cur hideOpen" id="newCur">· натисніть, щоб написати</span></summary>
+      <form class="foldBody" id="form">
+        <div class="row">
+          <button class="btn primary" id="mark" type="button">Коментар у цей момент</button>
+          <span class="tc" id="stampv">—</span>
+        </div>
+        <label class="chk"><input type="checkbox" id="general"> Загальний коментар, без таймкоду</label>
+        <textarea id="text" placeholder="Наприклад: прибрати наближення, слово «bolt» білим"></textarea>
+        <details class="ins" id="insBox">
+          <summary>Додати вставку: картинка, мем або відео</summary>
+          <div class="insBody">
+            <input type="url" id="insUrl" inputmode="url" placeholder="Посилання на картинку, відео, мем або пост" autocomplete="off">
+            <div class="fileRow" id="fileRow">
+              <span>або</span>
+              <label class="fileBtn">Додати файл з телефона чи комп'ютера<input type="file" id="insFile" accept="image/*,video/*"></label>
+              <span class="fileName" id="fileName"></span><button type="button" class="fileX" id="fileX" hidden>прибрати</button>
+            </div>
+            <div class="seg" role="radiogroup" aria-label="Як показати">
+              <label><input type="radio" name="insMode" value="card" checked><span>Картка</span></label>
+              <label><input type="radio" name="insMode" value="full"><span>На весь екран</span></label>
+            </div>
+            <div class="pickWrap" id="pickWrap">
+              <div class="picker" id="picker">
+                <canvas id="pickBg" width="360" height="640" aria-hidden="true"></canvas>
+                <div class="zones" aria-hidden="true"><div class="zone top"></div><div class="zone right"></div><div class="zone bottom"></div></div>
+                <div class="subzone" id="subzone">субтитри</div>
+                <div class="fullPrev" id="fullPrev" hidden></div>
+                <div class="rect" id="pickRect" role="slider" aria-label="Місце вставки" tabindex="0"><span id="rectPrev"></span><span class="grip" id="pickGrip" aria-hidden="true"></span></div>
+              </div>
+              <div class="pickSide">
+                <p class="hint">Перетягніть рамку туди, де має бути вставка. Потягніть за кут, щоб змінити розмір. Картинка вміститься в рамку без обрізання. Червоні зони закривають кнопки Instagram.</p>
+                <p class="pickWarn" id="pickWarn" role="status"></p>
+                <p class="prevNote" id="prevNote" role="status"></p>
+                <button class="btn" id="prevAsk" type="button" hidden>Показати прев'ю</button>
+                <button class="btn" id="pickReset" type="button">Скинути місце</button>
+              </div>
+            </div>
+            <p class="hint">Вставка з'явиться з цього моменту приблизно на 2 секунди. Інший час чи підпис для мему напишіть у коментарі. Права на чужі матеріали перевіряєте ви.</p>
+          </div>
+        </details>
+        <div class="row"><button class="btn" id="save" type="submit">Зберегти</button><span class="status" id="status"></span></div>
+      </form>
+      </details>
+      <details class="card fold" id="foldList" data-def="open">
+        <summary><h2>Коментарі <span class="n" id="count">0</span></h2></summary>
+        <div class="foldBody">
+        <ol id="list"></ol>
+        <p class="empty" id="empty">Коментарів ще немає. Перший з’явиться тут одразу після збереження.</p>
+        <details class="past" id="pastBox" hidden>
+          <summary>Попередні коментарі <span class="n" id="pastCount">0</span><span class="hint">уже внесені в попередні версії</span></summary>
+          <ol id="pastList"></ol>
+        </details>
+        </div>
+      </details>
+      <details class="card fold" id="foldFix" data-def="open">
+        <summary><h2>Виправлення</h2><span class="cur" id="fixCur"></span></summary>
+        <div class="foldBody">
+        <button class="btn primary" id="fixBtn" type="button" disabled>Виправ</button>
+        <div class="msg" id="fixMsg">Перевіряю, чи можна зв'язатися з Claude…</div>
+        </div>
+      </details>
+      <section class="card look" id="lookCard">
+        <details class="lookTop" id="lookBox">
+          <summary><h2>Вигляд</h2><span class="cur" id="lookCur"></span></summary>
+          <div class="lookInner">
+        <details class="subBox" id="subBox">
+          <summary>Субтитри <span class="cur" id="subCur"></span></summary>
+          <div class="subBody">
+            <div class="subTop">
+              <div class="pvSide">
+                <p class="hint" id="pvNote">Попередній перегляд. Програйте відео: субтитри йдуть у такт.</p>
+                <h3>Колір наголосу</h3>
+                <div class="accents" role="radiogroup" aria-label="Колір наголосу">
+                  <label><input type="radio" name="accent" value="gold"><span><i style="background:#ffc95c"></i>Золото</span></label>
+                  <label><input type="radio" name="accent" value="red"><span><i style="background:#e0313f"></i>Червоний</span></label>
+                  <label><input type="radio" name="accent" value="white"><span><i style="background:#fff"></i>Білий</span></label>
+                  <label><input type="radio" name="accent" value="custom"><span><i id="customDot" style="background:#3366ff"></i>Свій</span></label>
+                  <input type="color" id="customColor" value="#3366ff" aria-label="Свій колір наголосу">
+                </div>
+              </div>
+            </div>
+            <div class="slider"><label for="subSize">Розмір</label><input type="range" id="subSize" min="70" max="140" step="5" value="100"><output id="subSizeV" for="subSize">100%</output></div>
+            <label class="chk"><input type="checkbox" id="lowerOn"> Усі слова малими літерами, крім наголошених (їх лишаю як ви написали)</label>
+            <h3>Стиль</h3>
+            <div class="styles" role="radiogroup" aria-label="Стиль субтитрів">
+              <label><input type="radio" name="subStyle" value="karaoke"><span class="sty s-karaoke">Як <span class="g">сказати</span> англійською?</span><small>Слово за словом</small></label>
+              <label><input type="radio" name="subStyle" value="editorial"><span class="sty s-editorial">як<b class="g">СКАЗАТИ</b></span><small>Журнал</small></label>
+              <label><input type="radio" name="subStyle" value="label"><span class="sty s-label"><span><b>СКАЗАТИ</b><span class="bar">англійською просто</span></span></span><small>Заголовок на плашці</small></label>
+              <label><input type="radio" name="subStyle" value="custom"><span class="sty s-custom" id="customTile">як <span class="g">сказати</span></span><small>Свій вигляд</small></label>
+            </div>
+            <details class="subBox inner" id="ctorBox">
+              <summary>Конструктор «Свій вигляд» <span class="cur" id="ctorCur"></span></summary>
+              <div class="subBody">
+                <p class="hint">Змініть будь-що тут, і субтитри перейдуть на «Свій вигляд». Прев'ю вгорі показує результат одразу.</p>
+                <div class="crow"><span>Шрифт</span><div class="seg" role="radiogroup" aria-label="Шрифт">
+                  <label><input type="radio" name="ctFont" value="sans"><span>Без засічок</span></label>
+                  <label><input type="radio" name="ctFont" value="serif"><span>З засічками</span></label>
+                  <label><input type="radio" name="ctFont" value="script"><span>Рукописний</span></label></div></div>
+                <div class="crow" id="ctWeightRow"><span>Товщина</span><div class="seg" role="radiogroup" aria-label="Товщина">
+                  <label><input type="radio" name="ctWeight" value="300"><span>Тонкий</span></label>
+                  <label><input type="radio" name="ctWeight" value="600"><span>Середній</span></label>
+                  <label><input type="radio" name="ctWeight" value="900"><span>Жирний</span></label></div></div>
+                <div class="crow"><label for="ctColor">Колір тексту</label><div class="inl"><input type="color" id="ctColor" value="#ffffff"></div></div>
+                <div class="crow"><span>Наголошені слова</span><div class="seg" role="radiogroup" aria-label="Наголошені слова">
+                  <label><input type="radio" name="ctAccent" value="color"><span>Лише колір</span></label>
+                  <label><input type="radio" name="ctAccent" value="bigger"><span>Більші</span></label>
+                  <label><input type="radio" name="ctAccent" value="caps"><span>ВЕЛИКІ</span></label>
+                  <label><input type="radio" name="ctAccent" value="serif"><span>Курсив</span></label></div></div>
+                <div class="crow"><span>Обведення</span><div class="inl"><div class="seg" role="radiogroup" aria-label="Обведення">
+                  <label><input type="radio" name="ctOutline" value="0"><span>Немає</span></label>
+                  <label><input type="radio" name="ctOutline" value="1"><span>Тонке</span></label>
+                  <label><input type="radio" name="ctOutline" value="2"><span>Товсте</span></label></div>
+                  <label class="chk"><input type="checkbox" id="ctShadow"> Тінь</label></div></div>
+                <div class="crow"><span>Плашка</span><div class="inl"><div class="seg" role="radiogroup" aria-label="Плашка">
+                  <label><input type="radio" name="ctPlate" value="none"><span>Без плашки</span></label>
+                  <label><input type="radio" name="ctPlate" value="line"><span>Під текстом</span></label></div>
+                  <input type="color" id="ctPlateColor" value="#000000" aria-label="Колір плашки"></div></div>
+                <div class="crow" id="ctPlateOpRow"><label for="ctPlateOp">Щільність плашки</label><div class="inl"><input type="range" id="ctPlateOp" min="20" max="100" step="5" value="60"><output id="ctPlateOpV" for="ctPlateOp">60%</output></div></div>
+                <div class="crow"><span>Де в кадрі</span><div class="seg" role="radiogroup" aria-label="Положення субтитрів">
+                  <label><input type="radio" name="ctPos" value="low"><span>Нижче</span></label>
+                  <label><input type="radio" name="ctPos" value="middle"><span>По центру</span></label>
+                  <label><input type="radio" name="ctPos" value="high"><span>Вище</span></label></div></div>
+                <div class="crow"><span>Вирівнювання</span><div class="seg" role="radiogroup" aria-label="Вирівнювання">
+                  <label><input type="radio" name="ctAlign" value="center"><span>По центру</span></label>
+                  <label><input type="radio" name="ctAlign" value="left"><span>Зліва</span></label></div></div>
+                <label class="chk"><input type="checkbox" id="ctHl"> Підсвічувати слово, яке зараз звучить, кольором наголосу</label>
+              </div>
+            </details>
+            <details class="subBox inner" id="wordBox">
+              <summary>Окремі слова <span class="cur" id="wordCur"></span></summary>
+              <div class="subBody">
+                <p class="hint">Натисніть слово, щоб вибрати його. Щоб вибрати вираз, натисніть ще одне слово в тому ж рядку. Змінюється лише вигляд, текст субтитрів лишається погодженим.</p>
+                <div class="wbar" id="wbar" aria-disabled="true">
+                  <div class="wsel">Вибрано: <b id="wSel">нічого</b></div>
+                  <div class="crow"><span>Колір</span><div class="inl"><div class="seg" role="radiogroup" aria-label="Колір слова">
+                    <label><input type="radio" name="wColor" value=""><span>Як у стилі</span></label>
+                    <label><input type="radio" name="wColor" value="accent"><span>Наголосу</span></label>
+                    <label><input type="radio" name="wColor" value="text"><span>Як текст</span></label>
+                    <label><input type="radio" name="wColor" value="own"><span>Свій</span></label></div>
+                    <input type="color" id="wOwn" value="#7cd4ff" aria-label="Свій колір слова"></div></div>
+                  <div class="crow"><span>Розмір</span><div class="seg" role="radiogroup" aria-label="Розмір слова">
+                    <label><input type="radio" name="wSize" value="1"><span>Звичайний</span></label>
+                    <label><input type="radio" name="wSize" value="1.3"><span>Більший</span></label>
+                    <label><input type="radio" name="wSize" value="1.6"><span>Великий</span></label></div></div>
+                  <div class="crow"><span>Шрифт</span><div class="seg" role="radiogroup" aria-label="Шрифт слова">
+                    <label><input type="radio" name="wFont" value=""><span>Як у стилі</span></label>
+                    <label><input type="radio" name="wFont" value="sans"><span>Без засічок</span></label>
+                    <label><input type="radio" name="wFont" value="serif"><span>З засічками</span></label>
+                    <label><input type="radio" name="wFont" value="script"><span>Рукописний</span></label></div></div>
+                  <div class="inl" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+                    <label class="chk"><input type="checkbox" id="wUpper"> ВЕЛИКІ літери</label>
+                    <label class="chk"><input type="checkbox" id="wBold"> Жирний</label>
+                    <button class="btn" type="button" id="wClear">Скинути вибране</button>
+                    <button class="btn" type="button" id="wClearAll">Скинути всі слова</button>
+                  </div>
+                </div>
+                <div class="wlines" id="wLines"></div>
+              </div>
+            </details>
+            <h3 id="myHead" hidden>Мої стилі</h3>
+            <div class="styles" id="myStyles"></div>
+            <div class="mine"><input type="text" id="myName" maxlength="30" placeholder="Назва, наприклад «Мій журнал»" aria-label="Назва свого стилю"><button class="btn" id="mySave" type="button">Зберегти як мій стиль</button></div>
+            <p class="hint" id="myMsg">Збереже поточне поєднання: стиль (разом із налаштуваннями «Свого вигляду»), колір, розмір і літери. Вигляд окремих слів стосується лише цього відео й у стиль не входить.</p>
+          </div>
+        </details>
+        <details class="subBox" id="picBox">
+          <summary>Картинка <span class="cur" id="picCur"></span></summary>
+          <div class="subBody">
+        <div class="slider"><label for="bri">Яскравість</label><input type="range" id="bri" min="50" max="150" step="1" value="100"><output id="briV" for="bri">100%</output></div>
+        <div class="slider"><label for="con">Контраст</label><input type="range" id="con" min="50" max="150" step="1" value="100"><output id="conV" for="con">100%</output></div>
+        <div class="slider" style="grid-template-columns:96px minmax(0,1fr)"><span>Затемнення</span>
+          <div class="seg" role="radiogroup" aria-label="Затемнення градієнтом">
+            <label><input type="radio" name="shade" value="none"><span>Немає</span></label>
+            <label><input type="radio" name="shade" value="bottom"><span>Знизу</span></label>
+            <label><input type="radio" name="shade" value="both"><span>Зверху й знизу</span></label>
+          </div></div>
+        <div class="slider" id="shadeRow"><label for="shadeK">Сила</label><input type="range" id="shadeK" min="15" max="85" step="1" value="50"><output id="shadeV" for="shadeK">50%</output></div>
+        <p class="hint">Плавний темний градієнт під субтитрами й текстом: їх легше читати на світлому фоні. Відео в плеєрі одразу показує приблизний результат, точний вигляд буде в новій версії.</p>
+          </div>
+        </details>
+        <details class="subBox" id="sndBox">
+          <summary>Звук <span class="cur" id="sndCur"></span></summary>
+          <div class="subBody">
+            <label class="chk"><input type="checkbox" id="voiceOn"> Очистити голос від шуму й гулу кімнати</label>
+            <label class="chk"><input type="checkbox" id="sfxOn"> Звуки: «вжух» на перебивках, «поп» на тексті й вставках</label>
+          </div>
+        </details>
+        <div class="lookFoot"><button class="btn" id="lookReset" type="button">Скинути вигляд</button><span class="status" id="lookMsg"></span></div>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+{ const h = document.getElementById("howto");
+  try { if (localStorage.getItem("howto") === "closed") h.open = false; } catch(_){}
+  h.addEventListener("toggle", () => { try { localStorage.setItem("howto", h.open ? "open" : "closed"); } catch(_){} }); }
+const INS = { card: "картка", full: "на весь екран", pip: "маленьке вікно" };
+const BOX_DEFAULT = { card: { x: .056, y: .12, w: .889, h: .323 }, pip: { x: .585, y: .12, w: .37, h: .271 } };
+const ZONES = { "верхня панель": [0, 0, 1, .11], "підпис і кнопки внизу": [0, .79, 1, .21], "кнопки справа": [.88, .45, .12, .34] };
+const SUB_BOTTOM = (1920 - 500) / 1920;
+function subArea(lk){   // same as look.subtitle_area in the renderer
+  const l = lk || (typeof look !== "undefined" ? look : null), k = (l && +l.subtitle_scale) || 1;
+  if (l && l.subtitle_preset === "custom") { const c = cleanCustom(l.custom), h = .12 * k; return [.13, c.position === "middle" ? .5 - h / 2 : c.position === "high" ? 300 / 1920 : SUB_BOTTOM - h, .74, h]; }
+  const h = (l && l.subtitle_preset === "karaoke" ? .085 : .19) * k;
+  return [.13, SUB_BOTTOM - h, .74, h];
+}
+const hits = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+function zoneIssues(r){ const out = []; for (const [n, z] of Object.entries(ZONES)) if (hits(r, z)) out.push(n); return out; }
+let box = { ...BOX_DEFAULT.card };
+function curMode(){ return (document.querySelector('input[name="insMode"]:checked') || {}).value || "card"; }
+function placeRect(){
+  const r = document.getElementById("pickRect");
+  r.style.left = box.x * 100 + "%"; r.style.top = box.y * 100 + "%"; r.style.width = box.w * 100 + "%"; r.style.height = box.h * 100 + "%";
+  const z = zoneIssues([box.x, box.y, box.w, box.h]);
+  const sub = subArea();
+  const warn = [];
+  if (z.length) warn.push("Рамка заходить у зону «" + z.join("», «") + "»: там її закриють кнопки Instagram.");
+  if (hits([box.x, box.y, box.w, box.h], sub)) warn.push("Рамка перекриває субтитри.");
+  document.getElementById("pickWarn").textContent = warn.join(" ");
+}
+function placeSubzone(){
+  const a = subArea(), el = document.getElementById("subzone");
+  el.style.top = a[1] * 100 + "%"; el.style.height = a[3] * 100 + "%";
+}
+function resetBox(){ const m = curMode(); document.getElementById("picker").classList.toggle("full", m === "full"); document.getElementById("pickReset").hidden = m === "full"; if (m !== "full") box = { ...BOX_DEFAULT[m] }; placeRect(); showPrev(); }
+// ---- insert preview: a picked file shows at once; a link shows only if the viewer lets it load
+let insFile = null, insFileUrl = null, prevSrc = null, prevKind = null, prevTried = "";
+function mediaEl(cls){
+  if (!prevSrc) return null;
+  const el = document.createElement(prevKind === "video" ? "video" : "img");
+  el.className = cls; el.src = prevSrc; el.alt = "";
+  if (prevKind === "video") { el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; }
+  el.onerror = () => { if (prevSrc && !insFile && linkPrev(curLink())) return;
+    if (prevSrc && insFile) { document.getElementById("prevNote").textContent = "Браузер не показує цей формат у прев'ю. Файл однаково можна зберегти, Claude вставить його під час «Виправ»."; return; }
+    if (prevSrc && !insFile) { prevSrc = null; showPrev(); askState(); } };
+  return el;
+}
+function showPrev(){
+  const rp = document.getElementById("rectPrev"), fp = document.getElementById("fullPrev"), full = curMode() === "full";
+  rp.replaceChildren(); fp.replaceChildren(); fp.hidden = !(full && prevSrc);
+  const el = mediaEl(full ? "fullPrev" : "insPrev");
+  if (el) (full ? fp : rp).append(el);
+}
+// Links: the sandbox blocks other sites, so Claude downloads the clip into the page's own storage (insert_previews/<key>).
+let linkPreviews = {};
+function linkKey(u){ let h = 5381; for (const ch of u) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; return "p" + h.toString(16) + u.length.toString(16); }
+function curLink(){ const v = document.getElementById("insUrl").value.trim(); let u = null; try { u = new URL(v); } catch(_){} return u && /^https?:$/.test(u.protocol) ? u.href : ""; }
+function linkPrev(url){
+  const d = url && linkPreviews[linkKey(url)];
+  if (!d || d.url !== url || d.status !== "done" || !/^[0-9a-f]{32}$/.test(d.asset || "")) return false;
+  const src = "/_blob/" + d.asset; if (prevSrc === src) return true;
+  prevSrc = src; prevKind = /^video\//.test(d.type || "") ? "video" : "image"; showPrev(); return true;
+}
+function askState(){
+  const url = curLink(), note = document.getElementById("prevNote"), ask = document.getElementById("prevAsk");
+  ask.hidden = true; if (!url || insFile) return;
+  if (linkPrev(url)) { note.textContent = "Прев'ю завантажив Claude. Так вставка виглядатиме в кадрі."; return; }
+  const d = linkPreviews[linkKey(url)];
+  if (d && d.url === url && (d.status === "requested" || d.status === "working")) { note.textContent = "Claude завантажує кліп… Зазвичай це до хвилини."; return; }
+  if (d && d.url === url && d.status === "blocked") { note.textContent = "Claude не зміг завантажити: " + String(d.reply || "невідома причина").slice(0, 200); ask.hidden = false; ask.textContent = "Спробувати ще раз"; return; }
+  note.textContent = "Сторінка сама не відкриває файли з інших сайтів (Vlipsy, Giphy, Instagram…). Натисніть «Показати прев'ю», і Claude завантажить кліп сюди.";
+  ask.hidden = false; ask.textContent = "Показати прев'ю";
+}
+function setLinkPrev(){
+  if (insFile) return;
+  const v = document.getElementById("insUrl").value.trim();
+  if (v === prevTried) return; prevTried = v;
+  const url = curLink(); prevSrc = null; showPrev();
+  if (!url) { document.getElementById("prevNote").textContent = ""; document.getElementById("prevAsk").hidden = true; return; }
+  if (linkPrev(url)) { askState(); return; }
+  if (/^https:/.test(url) && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(new URL(url).pathname)) { prevKind = "image"; prevSrc = url; showPrev(); }   // tries; onerror falls back to askState
+  askState();
+}
+function clearFile(){
+  insFile = null; if (insFileUrl) { try { URL.revokeObjectURL(insFileUrl); } catch(_){} } insFileUrl = null;
+  document.getElementById("insFile").value = ""; document.getElementById("fileName").textContent = ""; document.getElementById("fileX").hidden = true;
+  document.getElementById("insUrl").disabled = false; prevSrc = null; prevTried = ""; document.getElementById("prevNote").textContent = ""; showPrev();
+}
+function drawPickBg(){
+  const c = document.getElementById("pickBg"), v = document.getElementById("vid"), g = c.getContext("2d");
+  g.fillStyle = "#2a2d33"; g.fillRect(0, 0, c.width, c.height);
+  try {
+    if (!v || v.hidden || !v.videoWidth) return;
+    const s = Math.max(c.width / v.videoWidth, c.height / v.videoHeight), w = v.videoWidth * s, h = v.videoHeight * s;
+    g.drawImage(v, (c.width - w) / 2, (c.height - h) / 2, w, h);
+  } catch(_) {}
+}
+{
+  const pk = document.getElementById("picker"), rect = document.getElementById("pickRect"), grip = document.getElementById("pickGrip");
+  let drag = null;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const start = (e, kind) => { e.preventDefault(); e.stopPropagation(); const pr = pk.getBoundingClientRect(); drag = { kind, pr, sx: e.clientX, sy: e.clientY, b: { ...box } }; rect.setPointerCapture(e.pointerId); };
+  rect.addEventListener("pointerdown", e => start(e, e.target === grip ? "size" : "move"));
+  rect.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = (e.clientX - drag.sx) / drag.pr.width, dy = (e.clientY - drag.sy) / drag.pr.height, b = drag.b;
+    if (drag.kind === "move") { box.x = clamp(b.x + dx, 0, 1 - b.w); box.y = clamp(b.y + dy, 0, 1 - b.h); }
+    else { box.w = clamp(b.w + dx, .15, 1 - b.x); box.h = clamp(b.h + dy, .08, 1 - b.y); }
+    placeRect();
+  });
+  const end = () => { drag = null; };
+  rect.addEventListener("pointerup", end); rect.addEventListener("pointercancel", end);
+  rect.addEventListener("keydown", e => {
+    const st = e.shiftKey ? .05 : .01, k = e.key;
+    if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(k)) return;
+    e.preventDefault();
+    if (k === "ArrowLeft") box.x = clamp(box.x - st, 0, 1 - box.w);
+    if (k === "ArrowRight") box.x = clamp(box.x + st, 0, 1 - box.w);
+    if (k === "ArrowUp") box.y = clamp(box.y - st, 0, 1 - box.h);
+    if (k === "ArrowDown") box.y = clamp(box.y + st, 0, 1 - box.h);
+    placeRect();
+  });
+  document.querySelectorAll('input[name="insMode"]').forEach(r => r.addEventListener("change", resetBox));
+  document.getElementById("pickReset").addEventListener("click", resetBox);
+  document.getElementById("insUrl").addEventListener("input", setLinkPrev);
+  document.getElementById("prevAsk").addEventListener("click", async () => {
+    const url = curLink(), note = document.getElementById("prevNote"), ask = document.getElementById("prevAsk");
+    if (!url) return;
+    if (!db || !comments) { note.textContent = "З цієї сторінки зараз не можна звернутися до Claude. Додайте мем файлом або напишіть у чаті."; return; }
+    ask.disabled = true;
+    try {
+      const can = await comments.canSendToClaude();
+      if (can !== "available") { note.textContent = can === "no_session" ? "Зараз немає сесії Claude, яка прийме запит. Додайте мем файлом або напишіть у чаті." : "Звернутися до Claude з цієї сторінки не можна. Додайте мем файлом."; ask.disabled = false; return; }
+      const key = linkKey(url);
+      await db.doc("insert_previews/" + key).set({ url, status: "requested", requestedAt: new Date().toISOString(), by: me });
+      const anchor = await comments.anchorFor(ask);
+      await comments.sendToClaude({ anchor, text: "ПРЕВ'Ю ВСТАВКИ. Завантаж медіа за посиланням, поклади файл у сховище сторінки й запиши в insert_previews/" + key + " {status: done, asset, type}. Посилання: " + url });
+    } catch (e) {
+      const c = e && e.code;
+      note.textContent = c === "consent_required" ? "Дозвольте сторінці писати коментарі від вашого імені й натисніть ще раз." : "Не вдалося звернутися до Claude (" + (c || "помилка") + "). Додайте мем файлом.";
+    }
+    ask.disabled = false;
+  });
+  document.getElementById("fileX").addEventListener("click", clearFile);
+  document.getElementById("insFile").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (!/^(image|video)\//.test(f.type)) { document.getElementById("prevNote").textContent = "Потрібна картинка або відео."; return; }
+    if (f.size > 20 * 1024 * 1024) { document.getElementById("prevNote").textContent = "Файл більший за 20 МБ. Стисніть його або додайте посиланням."; e.target.value = ""; return; }
+    clearFile(); insFile = f; prevKind = f.type.startsWith("video/") ? "video" : "image";
+    document.getElementById("fileName").textContent = f.name; document.getElementById("fileX").hidden = false;
+    const iu = document.getElementById("insUrl"); iu.value = ""; iu.disabled = true;
+    const note = document.getElementById("prevNote"); note.textContent = "Готую прев'ю…";
+    // data: URL — the artifact sandbox does not display blob: URLs
+    const rd = new FileReader();
+    rd.onload = () => { if (insFile !== f) return; prevSrc = String(rd.result); note.textContent = "Так вставка виглядатиме в кадрі."; showPrev(); };
+    rd.onerror = () => { note.textContent = "Не вдалося прочитати файл для прев'ю. Його все одно можна зберегти."; };
+    rd.readAsDataURL(f);
+  });
+  document.getElementById("insBox").addEventListener("toggle", () => { if (document.getElementById("insBox").open) drawPickBg(); });
+  document.getElementById("mark").addEventListener("click", () => setTimeout(drawPickBg, 50));
+  resetBox();
+}
+const FALLBACK_VIDEO = "";
+const $ = id => document.getElementById(id);
+const vid = $("vid");
+let stamp = null, db = null, me = null, items = [], comments = null, assets = null, curSrc = "", fixState = null, finalState = null, curVersion = null, pvShown = null;
+const ST = {new:"нова", sent:"передано Claude", done:"виправлено", blocked:"потрібне ваше рішення"};
+// same defaults and limits as look.CUSTOM_DEFAULT / look.custom_style in the renderer
+const CUSTOM_DEFAULT = { font: "sans", weight: 600, color: "#ffffff", accent_mode: "color", outline: 1, shadow: true, plate: "none", plate_color: "#000000", plate_opacity: 0.6, position: "low", align: "center", highlight: false };
+const LOOK_DEFAULT = { subtitle_preset: "editorial", text_case: "as_approved", subtitle_scale: 1, accent: "gold", shade: "none", shade_strength: 0.5, brightness: 1, contrast: 1, voice_clean: false, sfx: false, custom: { ...CUSTOM_DEFAULT }, word_styles: {} };
+const STYLE_NAMES = { editorial: "Журнал", karaoke: "Слово за словом", label: "Заголовок на плашці", custom: "Свій вигляд" };
+const FONT_CSS = { sans: "Inter,sans-serif", serif: "'PT Serif',serif", script: "'Great Vibes',cursive" };
+function cleanCustom(c){
+  c = { ...CUSTOM_DEFAULT, ...(c && typeof c === "object" ? c : {}) };
+  const pick = (v, ok, d) => ok.includes(v) ? v : d;
+  return { font: pick(c.font, ["sans","serif","script"], "sans"), weight: pick(+c.weight, [300,600,900], 600),
+    color: isHex(c.color) ? c.color.toLowerCase() : "#ffffff", accent_mode: pick(c.accent_mode, ["color","bigger","caps","serif"], "color"),
+    outline: pick(+c.outline, [0,1,2], 1), shadow: !!c.shadow, plate: pick(c.plate, ["none","line"], "none"),
+    plate_color: isHex(c.plate_color) ? c.plate_color.toLowerCase() : "#000000", plate_opacity: Math.min(1, Math.max(.2, +(+c.plate_opacity || .6).toFixed(2))),
+    position: pick(c.position, ["low","middle","high"], "low"), align: pick(c.align, ["center","left"], "center"), highlight: !!c.highlight };
+}
+function cleanWords(w){
+  const out = {}; if (!w || typeof w !== "object") return out;
+  for (const k of Object.keys(w).sort()) {
+    const v = w[k]; if (!/^\d{1,4}:\d{1,3}$/.test(k) || !v || typeof v !== "object") continue;
+    const o = {};
+    if (v.color === "accent" || v.color === "text") o.color = v.color; else if (isHex(v.color)) o.color = v.color.toLowerCase();
+    if ([1.3, 1.6].includes(+v.size)) o.size = +v.size;
+    if (["sans","serif","script"].includes(v.font)) o.font = v.font;
+    if (v.upper) o.upper = true; if (v.bold) o.bold = true;
+    if (Object.keys(o).length) out[k] = o;
+    if (Object.keys(out).length >= 400) break;
+  }
+  return out;
+}
+const ACCENTS = { gold: { name: "золото", hex: "#ffc95c", bar: "#141414" }, red: { name: "червоний", hex: "#e0313f", bar: "#ffffff" }, white: { name: "білий", hex: "#ffffff", bar: "#141414" } };
+const isHex = x => /^#[0-9a-f]{6}$/i.test(String(x));
+function accentInfo(acc){
+  if (ACCENTS[acc]) return ACCENTS[acc];
+  if (!isHex(acc)) return ACCENTS.gold;
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(acc.slice(i, i + 2), 16) / 255);
+  return { name: "свій колір", hex: acc, bar: (0.2126 * r + 0.7152 * g + 0.0722 * b) > .55 ? "#141414" : "#ffffff" };
+}
+let myStyles = [];
+var look = { ...LOOK_DEFAULT }, lookDoc = null, lookTimer = null;
+const lookVals = l => ({ custom: cleanCustom(l.custom), word_styles: cleanWords(l.word_styles), subtitle_preset: STYLE_NAMES[l.subtitle_preset] ? l.subtitle_preset : "editorial", text_case: l.text_case === "lower" ? "lower" : "as_approved", subtitle_scale: Math.min(1.4, Math.max(.7, +(+l.subtitle_scale || 1).toFixed(2))), accent: (ACCENTS[l.accent] || isHex(l.accent)) ? l.accent : "gold", shade: ["none","bottom","both"].includes(l.shade) ? l.shade : "none", shade_strength: +(+l.shade_strength).toFixed(2), brightness: +(+l.brightness).toFixed(2), contrast: +(+l.contrast).toFixed(2), voice_clean: !!l.voice_clean, sfx: !!l.sfx });
+const sameLook = (a, b) => JSON.stringify(lookVals({ ...LOOK_DEFAULT, ...a })) === JSON.stringify(lookVals({ ...LOOK_DEFAULT, ...b }));
+function lookPending(){ return !!lookDoc && (lookDoc.status === "new"); }
+function lookSummary(l){
+  const p = ["субтитри «" + (STYLE_NAMES[l.subtitle_preset] || l.subtitle_preset) + "», наголос " + accentInfo(l.accent).name, "яскравість " + Math.round(l.brightness * 100) + "%", "контраст " + Math.round(l.contrast * 100) + "%"];
+  p.push("розмір субтитрів " + Math.round(l.subtitle_scale * 100) + "%"); if (l.text_case === "lower") p.push("малі літери, крім наголосу");
+  p.push(l.shade === "none" ? "без затемнення" : "затемнення " + (l.shade === "both" ? "зверху й знизу" : "знизу") + " " + Math.round(l.shade_strength * 100) + "%");
+  if (l.subtitle_preset === "custom") p.push("свій вигляд: " + customSummary(l.custom));
+  const nW = Object.keys(l.word_styles || {}).length; if (nW) p.push("окремих слів зі своїм виглядом: " + nW);
+  p.push(l.voice_clean ? "очищення голосу увімк." : "очищення голосу вимк."); p.push(l.sfx ? "звуки вжух/поп увімк." : "звуки вимк.");
+  return p.join(", ");
+}
+function customSummary(c){
+  c = cleanCustom(c);
+  return [{ sans: "без засічок", serif: "з засічками", script: "рукописний" }[c.font] + (c.font === "script" ? "" : " " + { 300: "тонкий", 600: "середній", 900: "жирний" }[c.weight]),
+    "текст " + c.color, { color: "наголос кольором", bigger: "наголос більшим", caps: "наголос великими", serif: "наголос курсивом" }[c.accent_mode],
+    c.plate === "line" ? "плашка " + c.plate_color + " " + Math.round(c.plate_opacity * 100) + "%" : ["без обведення", "тонке обведення", "товсте обведення"][c.outline] + (c.shadow ? ", тінь" : ""),
+    { low: "нижче", middle: "по центру", high: "вище" }[c.position], c.align === "left" ? "зліва" : "по центру", c.highlight ? "підсвічування слова" : ""].filter(Boolean).join(", ");
+}
+function sumLine(){
+  const own = myStyles.find(m => sameStyle(m, look));
+  $("subCur").textContent = own ? "· «" + own.name + "»" : "· " + (STYLE_NAMES[look.subtitle_preset] || "") + " · " + accentInfo(look.accent).name
+    + (Math.abs(look.subtitle_scale - 1) > .001 ? " · " + Math.round(look.subtitle_scale * 100) + "%" : "") + (look.text_case === "lower" ? " · малі літери" : "");
+  const pic = [];
+  if (Math.abs(look.brightness - 1) > .001) pic.push("яскравість " + Math.round(look.brightness * 100) + "%");
+  if (Math.abs(look.contrast - 1) > .001) pic.push("контраст " + Math.round(look.contrast * 100) + "%");
+  if (look.shade !== "none") pic.push("затемнення " + (look.shade === "both" ? "зверху й знизу " : "знизу ") + Math.round(look.shade_strength * 100) + "%");
+  $("picCur").textContent = "· " + (pic.length ? pic.join(" · ") : "без змін");
+  const snd = [];
+  if (look.voice_clean) snd.push("очищення голосу");
+  if (look.sfx) snd.push("вжух і поп");
+  $("sndCur").textContent = "· " + (snd.length ? snd.join(" · ") : "як є");
+}
+function tintTiles(){
+  sumLine();
+  const A = accentInfo(look.accent), el = document.querySelector(".styles");
+  el.style.setProperty("--acc", A.hex); el.style.setProperty("--acc-bar", A.bar);
+  renderMine();
+}
+function shadeCSS(kind, k){
+  if (kind === "none" || !k) return "";
+  const a = x => "rgba(0,0,0," + (k * x).toFixed(3) + ")";
+  const bottom = "linear-gradient(to bottom,transparent 55%," + a(.109) + " 66.25%," + a(.33) + " 77.5%," + a(.631) + " 88.75%," + a(1) + " 100%)";
+  const top = "linear-gradient(to top,transparent 78%," + a(.75 * .109) + " 83.5%," + a(.75 * .33) + " 89%," + a(.75 * .631) + " 94.5%," + a(.75) + " 100%)";
+  return kind === "both" ? top + "," + bottom : bottom;
+}
+function previewLook(){
+  tintTiles();
+  const apS = { ...LOOK_DEFAULT, ...((lookDoc && lookDoc.applied) || {}) };
+  const same = apS.shade === look.shade && (look.shade === "none" || Math.abs(apS.shade_strength - look.shade_strength) < .005);
+  $("shadeOv").style.background = same ? "" : shadeCSS(look.shade, look.shade_strength);
+  const ap = (lookDoc && lookDoc.applied) || LOOK_DEFAULT;
+  const b = look.brightness / (ap.brightness || 1), c = look.contrast / (ap.contrast || 1);
+  vid.style.filter = (Math.abs(b - 1) < .005 && Math.abs(c - 1) < .005) ? "" : "brightness(" + b.toFixed(3) + ") contrast(" + c.toFixed(3) + ")";
+}
+function showLook(){
+  const r = document.querySelector('input[name="subStyle"][value="' + look.subtitle_preset + '"]'); if (r) r.checked = true;
+  const ra = document.querySelector('input[name="accent"][value="' + (isHex(look.accent) ? "custom" : look.accent) + '"]'); if (ra) ra.checked = true;
+  if (isHex(look.accent)) { $("customColor").value = look.accent.toLowerCase(); $("customDot").style.background = look.accent; }
+  $("subSize").value = Math.round(look.subtitle_scale * 100); $("subSizeV").textContent = $("subSize").value + "%"; $("lowerOn").checked = look.text_case === "lower";
+  showCtor(); renderWords();
+  $("subCur").textContent = "· " + (STYLE_NAMES[look.subtitle_preset] || "") + " · " + accentInfo(look.accent).name;
+  $("bri").value = Math.round(look.brightness * 100); $("briV").textContent = $("bri").value + "%";
+  $("con").value = Math.round(look.contrast * 100); $("conV").textContent = $("con").value + "%";
+  $("voiceOn").checked = look.voice_clean; $("sfxOn").checked = look.sfx;
+  const rs = document.querySelector('input[name="shade"][value="' + look.shade + '"]'); if (rs) rs.checked = true;
+  $("shadeK").value = Math.round(look.shade_strength * 100); $("shadeV").textContent = $("shadeK").value + "%"; $("shadeRow").hidden = look.shade === "none";
+  previewLook(); placeSubzone(); placeRect();
+}
+function readLookControls(){
+  const accSel = (document.querySelector('input[name="accent"]:checked') || {}).value || "gold";
+  $("customDot").style.background = $("customColor").value;
+  look = { custom: readCtor(), word_styles: look.word_styles || {}, subtitle_preset: (document.querySelector('input[name="subStyle"]:checked') || {}).value || "editorial",
+           accent: accSel === "custom" ? $("customColor").value : accSel,
+           subtitle_scale: $("subSize").value / 100, text_case: $("lowerOn").checked ? "lower" : "as_approved",
+           shade: (document.querySelector('input[name="shade"]:checked') || {}).value || "none", shade_strength: $("shadeK").value / 100,
+           brightness: $("bri").value / 100, contrast: $("con").value / 100, voice_clean: $("voiceOn").checked, sfx: $("sfxOn").checked };
+  $("briV").textContent = $("bri").value + "%"; $("conV").textContent = $("con").value + "%";
+  $("shadeV").textContent = $("shadeK").value + "%"; $("shadeRow").hidden = look.shade === "none";
+  $("subSizeV").textContent = $("subSize").value + "%"; pvKey = "";
+  $("subCur").textContent = "· " + (STYLE_NAMES[look.subtitle_preset] || "") + " · " + accentInfo(look.accent).name;
+  previewLook(); placeSubzone(); placeRect();
+  clearTimeout(lookTimer); lookTimer = setTimeout(saveLook, 450);
+}
+function setLookCur(st){
+  const el = $("lookCur"); el.className = "cur" + (st === "new" ? " new" : "");
+  el.textContent = st === "new" ? "· є зміни, натисніть «Виправ»" : st === "sent" ? "· передано Claude" : "· " + (STYLE_NAMES[look.subtitle_preset] || "") + (look.shade !== "none" ? " · затемнення" : "");
+}
+async function saveLook(){
+  lookTimer = null;
+  if (!db) { $("lookMsg").textContent = "Зберегти не можна: сховище недоступне в цьому перегляді."; return; }
+  const applied = (lookDoc && lookDoc.applied) || LOOK_DEFAULT;
+  const status = sameLook(look, applied) ? "done" : "new";
+  try {
+    await db.doc("state/look").set({ ...lookVals(look), status, applied, updatedAt: new Date().toISOString(), by: me });
+    $("lookMsg").textContent = status === "new" ? "Збережено. Натисніть «Виправ», щоб застосувати." : "Як у поточній версії.";
+  } catch(e){ $("lookMsg").textContent = "Не збережено: " + (e.code || e.message); }
+}
+
+function fmt(t){ if(t==null) return "загальне"; const m=Math.floor(t/60), s=(t%60); return m+":"+(s<10?"0":"")+s.toFixed(1); }
+function setStatus(msg){ $("status").textContent = msg; }
+let mainSrc = "", cleanSrc = "";   // the current version, and the same cut without burned-in subtitles (for the live preview)
+function swapSrc(url){
+  if (!url || url === curSrc) return;
+  const keep = curSrc ? vid.currentTime : 0, play = curSrc && !vid.paused;
+  curSrc = url; vid.src = url; vid.hidden = false; $("novideo").hidden = true;
+  vid.addEventListener("loadedmetadata", () => { if (keep) vid.currentTime = Math.min(keep, vid.duration || keep); if (play) vid.play().catch(() => {}); }, {once:true});
+}
+function wantSrc(){ return pvShown && $("pvOnChk").checked && cleanSrc ? cleanSrc : mainSrc; }
+function setVideo(url, label, clean){
+  if (!url) return;
+  mainSrc = url; cleanSrc = clean || "";
+  swapSrc(wantSrc());
+  $("ver").textContent = label || "";
+}
+setVideo(FALLBACK_VIDEO, "");
+
+vid.addEventListener("timeupdate", () => { $("now").textContent = fmt(vid.currentTime); });
+$("back").onclick = () => { vid.currentTime = Math.max(0, vid.currentTime - 1); };
+$("fwd").onclick = () => { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 1); };
+$("mark").onclick = () => {
+  vid.pause(); stamp = Math.round(vid.currentTime * 10) / 10;
+  $("general").checked = false; $("stampv").textContent = fmt(stamp); $("text").focus();
+};
+document.querySelectorAll('input[name="subStyle"], input[name="accent"], input[name="shade"]').forEach(r => r.addEventListener("change", readLookControls));
+$("customColor").addEventListener("input", () => { document.querySelector('input[name="accent"][value="custom"]').checked = true; readLookControls(); });
+// ---- «Свій вигляд» constructor
+function radioVal(n){ return (document.querySelector('input[name="' + n + '"]:checked') || {}).value; }
+function setRadio(n, v){ const r = document.querySelector('input[name="' + n + '"][value="' + v + '"]'); if (r) r.checked = true; }
+function hexA(h, a){ const n = parseInt(h.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; }
+function customTileCSS(c){
+  c = cleanCustom(c);
+  const plate = c.plate === "line" ? "background:" + hexA(c.plate_color, c.plate_opacity) + ";padding:2px 5px;box-decoration-break:clone;-webkit-box-decoration-break:clone;" : "";
+  return "font-family:" + FONT_CSS[c.font] + ";font-weight:" + (c.font === "serif" ? (c.weight === 900 ? 700 : 400) : c.font === "script" ? 400 : c.weight) + ";font-size:" + (c.font === "script" ? 17 : 13) + "px;color:" + c.color + ";" + plate + (c.plate === "none" && c.outline ? "text-shadow:0 0 2px #141414,0 0 2px #141414;" : "");
+}
+function readCtor(){
+  return cleanCustom({ font: radioVal("ctFont"), weight: +radioVal("ctWeight"), color: $("ctColor").value, accent_mode: radioVal("ctAccent"),
+    outline: +radioVal("ctOutline"), shadow: $("ctShadow").checked, plate: radioVal("ctPlate"), plate_color: $("ctPlateColor").value,
+    plate_opacity: $("ctPlateOp").value / 100, position: radioVal("ctPos"), align: radioVal("ctAlign"), highlight: $("ctHl").checked });
+}
+function showCtor(){
+  const c = cleanCustom(look.custom);
+  setRadio("ctFont", c.font); setRadio("ctWeight", c.weight); $("ctColor").value = c.color; setRadio("ctAccent", c.accent_mode);
+  setRadio("ctOutline", c.outline); $("ctShadow").checked = c.shadow; setRadio("ctPlate", c.plate); $("ctPlateColor").value = c.plate_color;
+  $("ctPlateOp").value = Math.round(c.plate_opacity * 100); setRadio("ctPos", c.position); setRadio("ctAlign", c.align); $("ctHl").checked = c.highlight;
+  ctorUI(c);
+}
+function ctorUI(c){
+  $("ctWeightRow").hidden = c.font === "script"; $("ctPlateOpRow").hidden = c.plate !== "line";
+  $("ctPlateOpV").textContent = $("ctPlateOp").value + "%"; $("ctPlateColor").hidden = c.plate !== "line";
+  document.querySelectorAll('input[name="ctOutline"], #ctShadow').forEach(el => { el.disabled = c.plate === "line"; });
+  $("customTile").setAttribute("style", customTileCSS(c));
+  $("ctorCur").textContent = look.subtitle_preset === "custom" ? "· увімкнено" : "· не вибрано";
+}
+function onCtor(){ setRadio("subStyle", "custom"); readLookControls(); ctorUI(cleanCustom(look.custom)); }
+document.querySelectorAll('#ctorBox input[type=radio], #ctShadow, #ctHl').forEach(el => el.addEventListener("change", onCtor));
+["ctColor", "ctPlateColor", "ctPlateOp"].forEach(id => $(id).addEventListener("input", onCtor));
+// ---- single words: look only, keyed "segment:word" in the approved subtitles
+let wSel = null;   // { n, a, b } word range inside one segment
+function wordSegs(){ return (subData || []).map((sg, i) => ({ ...sg, key: sg.n != null ? sg.n : i })); }
+function selKeys(){ if (!wSel) return []; const out = []; for (let i = Math.min(wSel.a, wSel.b); i <= Math.max(wSel.a, wSel.b); i++) out.push(wSel.n + ":" + i); return out; }
+function saveWordsSoon(){ pvKey = ""; renderWords(); sumLine(); clearTimeout(lookTimer); lookTimer = setTimeout(saveLook, 450); }
+function renderWords(){
+  const box = $("wLines"); if (!box) return;
+  const segs = wordSegs(), W = look.word_styles || {};
+  const nW = Object.keys(W).length; $("wordCur").textContent = nW ? "· змінено слів: " + nW : "· як у стилі";
+  box.textContent = "";
+  if (!segs.length) { const p = document.createElement("p"); p.className = "hint"; p.textContent = "Слова з'являться тут, коли Claude додасть ваші погоджені субтитри."; box.append(p); }
+  const keys = new Set(selKeys());
+  for (const sg of segs) {
+    const row = document.createElement("div"); row.className = "wl";
+    const tm = document.createElement("span"); tm.className = "tm"; tm.textContent = fmt(sg.start); row.append(tm);
+    sg.words.forEach((w, i) => {
+      const k = sg.key + ":" + i, b = document.createElement("button"); b.type = "button"; b.textContent = w.t;
+      b.className = ((w.s && w.s !== "normal" ? "em " : "") + (W[k] ? "has " : "") + (keys.has(k) ? "sel" : "")).trim();
+      b.setAttribute("aria-pressed", keys.has(k) ? "true" : "false");
+      b.onclick = () => {
+        if (wSel && wSel.n === sg.key && wSel.a === wSel.b && wSel.a === i) wSel = null;
+        else if (wSel && wSel.n === sg.key && wSel.a === wSel.b) wSel = { n: sg.key, a: wSel.a, b: i };
+        else wSel = { n: sg.key, a: i, b: i };
+        try { vid.pause(); vid.currentTime = Math.max(0, (w.a != null ? w.a : sg.start) + .02); } catch(_){}
+        renderWords();
+      };
+      row.append(b);
+    });
+    box.append(row);
+  }
+  showWordBar();
+}
+function showWordBar(){
+  const keys = selKeys(), on = keys.length > 0;
+  $("wbar").setAttribute("aria-disabled", on ? "false" : "true");
+  document.querySelectorAll("#wbar input, #wClear").forEach(el => { el.disabled = !on; });
+  $("wClearAll").disabled = !Object.keys(look.word_styles || {}).length;
+  if (!on) { $("wSel").textContent = "нічого"; return; }
+  const sg = wordSegs().find(x => x.key === wSel.n);
+  $("wSel").textContent = "«" + (sg ? sg.words.slice(Math.min(wSel.a, wSel.b), Math.max(wSel.a, wSel.b) + 1).map(w => w.t).join(" ") : "") + "»";
+  const ws = (look.word_styles || {})[keys[0]] || {};
+  setRadio("wColor", ws.color ? (ws.color === "accent" || ws.color === "text" ? ws.color : "own") : ""); if (isHex(ws.color)) $("wOwn").value = ws.color;
+  setRadio("wSize", String(ws.size || 1)); setRadio("wFont", ws.font || ""); $("wUpper").checked = !!ws.upper; $("wBold").checked = !!ws.bold;
+}
+function applyWord(){
+  const keys = selKeys(); if (!keys.length) return;
+  const col = radioVal("wColor"), o = {};
+  if (col === "accent" || col === "text") o.color = col; else if (col === "own") o.color = $("wOwn").value;
+  if (+radioVal("wSize") !== 1) o.size = +radioVal("wSize");
+  if (radioVal("wFont")) o.font = radioVal("wFont");
+  if ($("wUpper").checked) o.upper = true; if ($("wBold").checked) o.bold = true;
+  const W = { ...(look.word_styles || {}) };
+  for (const k of keys) { if (Object.keys(o).length) W[k] = { ...o }; else delete W[k]; }
+  look.word_styles = cleanWords(W); saveWordsSoon();
+}
+document.querySelectorAll('#wbar input[type=radio], #wUpper, #wBold').forEach(el => el.addEventListener("change", applyWord));
+$("wOwn").addEventListener("input", () => { setRadio("wColor", "own"); applyWord(); });
+$("wClear").onclick = () => { const W = { ...(look.word_styles || {}) }; for (const k of selKeys()) delete W[k]; look.word_styles = W; saveWordsSoon(); };
+$("wClearAll").onclick = () => { look.word_styles = {}; wSel = null; saveWordsSoon(); };
+// ---- own saved styles (collection my_styles)
+const STYLE_KEYS = ["subtitle_preset", "accent", "subtitle_scale", "text_case", "custom"];
+const sameStyle = (m, l) => m.subtitle_preset === l.subtitle_preset && String(m.accent).toLowerCase() === String(l.accent).toLowerCase() && Math.abs((+m.subtitle_scale || 1) - (+l.subtitle_scale || 1)) < .001 && (m.text_case || "as_approved") === (l.text_case || "as_approved")
+  && (m.subtitle_preset !== "custom" || JSON.stringify(cleanCustom(m.custom)) === JSON.stringify(cleanCustom(l.custom)));
+function tileHTML(preset, m){
+  if (preset === "custom") return '<span class="sty s-custom"><span style="' + escH(customTileCSS(m && m.custom)) + '">як <span class="g">сказати</span></span></span>';
+  return preset === "karaoke" ? '<span class="sty s-karaoke">Як <span class="g">сказати</span> англійською?</span>'
+    : preset === "label" ? '<span class="sty s-label"><span><b>СКАЗАТИ</b><span class="bar">англійською просто</span></span></span>'
+    : '<span class="sty s-editorial">як<b class="g">СКАЗАТИ</b></span>';
+}
+function renderMine(){
+  const box = $("myStyles"); box.textContent = ""; $("myHead").hidden = !myStyles.length;
+  for (const m of myStyles) {
+    const A = accentInfo(m.accent), wrap = document.createElement("div");
+    wrap.className = "myTile" + (sameStyle(m, look) ? " on" : "");
+    wrap.style.setProperty("--acc", A.hex); wrap.style.setProperty("--acc-bar", A.bar);
+    const b = document.createElement("button"); b.type = "button"; b.className = "pick";
+    b.innerHTML = tileHTML(m.subtitle_preset, m) + "<small></small>"; b.querySelector("small").textContent = m.name;
+    b.onclick = () => { for (const k of STYLE_KEYS) if (m[k] != null) look[k] = k === "custom" ? cleanCustom(m[k]) : m[k]; look = { ...LOOK_DEFAULT, ...lookVals({ ...LOOK_DEFAULT, ...look }) }; showLook(); readLookControls(); };
+    const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "Видалити стиль «" + m.name + "»");
+    x.onclick = async () => { try { await db.collection("my_styles").doc(m.id).delete(); } catch(e){ $("myMsg").textContent = "Не вдалося видалити: " + (e.code || e.message); } };
+    wrap.append(b, x); box.append(wrap);
+  }
+}
+$("mySave").onclick = async () => {
+  const name = $("myName").value.trim();
+  if (!name) { $("myMsg").textContent = "Напишіть назву стилю."; $("myName").focus(); return; }
+  if (!db) { $("myMsg").textContent = "Зберегти не можна: сховище недоступне в цьому перегляді."; return; }
+  if (myStyles.length >= 8) { $("myMsg").textContent = "Можна зберегти до 8 стилів. Видаліть зайвий."; return; }
+  const v = lookVals(look), doc = { name };
+  for (const k of STYLE_KEYS) doc[k] = v[k];
+  if (v.subtitle_preset !== "custom") delete doc.custom;
+  try { await db.collection("my_styles").add({ ...doc, createdAt: new Date().toISOString(), by: me }); $("myName").value = ""; $("myMsg").textContent = "Збережено стиль «" + name + "»."; }
+  catch(e){ $("myMsg").textContent = "Не збережено: " + (e.code || e.message); }
+};
+for (const f of document.querySelectorAll("details.fold")) {
+  try { const v = localStorage.getItem(f.id); f.open = v ? v === "open" : f.dataset.def === "open"; } catch(_){ f.open = f.dataset.def === "open"; }
+  f.addEventListener("toggle", () => { try { localStorage.setItem(f.id, f.open ? "open" : "closed"); } catch(_){} });
+}
+{ const lb = $("lookBox");
+  try { if (localStorage.getItem("lookBox") === "open") lb.open = true; } catch(_){}
+  lb.addEventListener("toggle", () => { try { localStorage.setItem("lookBox", lb.open ? "open" : "closed"); } catch(_){} }); }
+["bri","con","shadeK","subSize"].forEach(id => $(id).addEventListener("input", readLookControls));
+["voiceOn","sfxOn","lowerOn"].forEach(id => $(id).addEventListener("change", readLookControls));
+$("lookReset").onclick = () => { look = { ...LOOK_DEFAULT }; showLook(); readLookControls(); };
+{ const z = $("zonesOn");
+  try { z.checked = localStorage.getItem("zones") === "on"; } catch(_){}
+  $("zones").hidden = !z.checked;
+  z.addEventListener("change", () => { $("zones").hidden = !z.checked; try { localStorage.setItem("zones", z.checked ? "on" : "off"); } catch(_){} }); }
+// ---- live subtitle preview (approximate; the render uses the same rules in look.py)
+let subData = null;
+const SAMPLE = [
+  { start: 0, end: 2.6, words: [["Як","normal"],["сказати","gold"],["англійською?","normal"]] },
+  { start: 2.6, end: 5.4, words: [["Це","normal"],["простіше,","gold"],["ніж","normal"],["здається","script"]] },
+  { start: 5.4, end: 8, words: [["і","normal"],["звучить","normal"],["природно","gold"]] },
+].map(sg => { const n = sg.words.length, d = (sg.end - sg.start) / n; return { start: sg.start, end: sg.end, words: sg.words.map(([t, s], i) => ({ t, s, a: sg.start + i * d, b: sg.start + (i + 1) * d })) }; });
+const cq = px => (px * (look.subtitle_scale || 1) / 10.8).toFixed(2) + "cqw";
+const EMPH = new Set(["gold", "script", "gold_script"]);
+const escH = x => String(x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function runsOf(words){ const k = w => w.s === "gold" ? "strong" : (w.s === "script" || w.s === "gold_script") ? "serif" : "plain"; const out = []; for (const w of words) { const kk = k(w); if (out.length && out[out.length-1].k === kk) out[out.length-1].w.push(w); else out.push({ k: kk, w: [w] }); } return out; }
+function wordCSS(ws, basePx, A, textHex){
+  if (!ws) return "";
+  let c = "";
+  if (ws.color) c += "color:" + (ws.color === "accent" ? A.hex : ws.color === "text" ? textHex : ws.color) + ";";
+  if (ws.font) c += "font-family:" + FONT_CSS[ws.font] + ";font-style:normal;" + (ws.bold ? "" : "font-weight:" + (ws.font === "sans" ? 600 : 400) + ";");
+  if (ws.bold) c += "font-weight:" + (ws.font === "serif" || ws.font === "script" ? 700 : 900) + ";";
+  if (ws.size && ws.size !== 1) c += "font-size:" + cq(basePx * ws.size) + ";";
+  return c;
+}
+function pvHTML(seg, t, st, acc, n){
+  const lower = look.text_case === "lower";
+  const WS = n == null || n < 0 ? {} : (look.word_styles || {});
+  const own = i => WS[n + ":" + i] || null;
+  const A = accentInfo(acc), words = lower ? seg.words.map(w => EMPH.has(w.s) ? w : { ...w, t: w.t.toLowerCase() }) : seg.words;
+  let cur = words.findIndex(w => t >= w.a && t < w.b); if (cur < 0) cur = t >= seg.end ? words.length - 1 : 0;
+  const shadow = "text-shadow:0 0 " + cq(4) + " #000,0 0 " + cq(4) + " #000";
+  const tok = (w, i, o = {}) => {
+    const ws = own(i);
+    let css = "", txt = escH(ws && ws.upper ? w.t.toUpperCase() : w.t);
+    if (w.s === "gold" || w.s === "gold_script" || (o.cur && i === cur)) css += "color:" + A.hex + ";";
+    if (w.s === "script" || w.s === "gold_script") css += "font-family:'Great Vibes',cursive;font-size:" + cq(72) + ";";
+    if (o.cur && i === cur && o.scale) css += "display:inline-block;transform:scale(1.12);margin:0 .07em;";
+    css += wordCSS(ws, 62, A, "#fff");
+    return css ? "<span style=\"" + css + "\">" + txt + "</span>" : txt;
+  };
+  if (st === "custom") {
+    const c = cleanCustom(look.custom), base = 58 * (c.font === "script" ? 1.25 : 1);
+    const outl = c.plate === "none" && c.outline ? Array(4).fill("0 0 " + cq(c.outline === 2 ? 5 : 2.5) + " #141414").join(",") : "";
+    const shd = c.plate === "none" && c.shadow ? "0 " + cq(3) + " " + cq(4) + " rgba(0,0,0,.55)" : "";
+    const shadowCSS = (outl || shd) ? "text-shadow:" + [outl, shd].filter(Boolean).join(",") + ";" : "";
+    const words2 = words.map((w, i) => {
+      const ws = own(i); let css = "", txt = w.t;
+      if (w.s === "script" || w.s === "gold_script") { css += "font-family:'Great Vibes',cursive;font-weight:400;font-size:" + cq(58 * 1.35) + ";"; if (w.s === "gold_script") css += "color:" + A.hex + ";"; }
+      else if (w.s === "gold") { css += "color:" + A.hex + ";"; if (c.accent_mode === "bigger") css += "font-size:" + cq(base * 1.35) + ";"; if (c.accent_mode === "serif") css += "font-family:'PT Serif',serif;font-style:italic;font-weight:700;"; if (c.accent_mode === "caps") txt = txt.toUpperCase(); }
+      if (c.highlight && i === cur) css += "color:" + A.hex + ";";
+      if (ws && ws.upper) txt = txt.toUpperCase();
+      css += wordCSS(ws, base, A, c.color);
+      return css ? "<span style=\"" + css + "\">" + escH(txt) + "</span>" : escH(txt);
+    }).join(" ");
+    const html = c.plate === "line" ? "<span style=\"background:" + hexA(c.plate_color, c.plate_opacity) + ";padding:" + cq(6) + " " + cq(12) + ";box-decoration-break:clone;-webkit-box-decoration-break:clone;line-height:1.5\">" + words2 + "</span>" : words2;
+    return { cls: (c.align === "left" ? "left " : "") + (c.position === "middle" ? "pos-mid" : c.position === "high" ? "pos-high" : ""),
+      css: "font-family:" + FONT_CSS[c.font] + ";font-weight:" + (c.font === "serif" ? (c.weight === 900 ? 700 : 400) : c.font === "script" ? 400 : c.weight) + ";font-size:" + cq(base) + ";color:" + c.color + ";line-height:1.2;" + shadowCSS, html };
+  }
+  if (st === "karaoke") return { cls: "", css: "font-weight:700;font-size:" + cq(62) + ";" + shadow, html: words.map((w, i) => tok(w, i, { cur: true, scale: true })).join(" ") };
+  const words_ = words.map((w, i) => ({ ...w, _i: i }));
+  const runs = runsOf(words_), up = (r, x) => r.k === "strong" && !lower ? x.toUpperCase() : x;
+  const SZ = st === "label" ? { strong: 74, serif: 70, plain: 44 } : { strong: 104, serif: 80, plain: 48 };
+  const rt = r => r.w.map(w => { const ws = own(w._i), t2 = escH(ws && ws.upper ? w.t.toUpperCase() : up(r, w.t)), css = wordCSS(ws, SZ[r.k], A, st === "label" && r.k === "plain" ? A.bar : "#fff"); return css ? "<span style=\"" + css + "\">" + t2 + "</span>" : t2; }).join(" ");
+  if (st === "editorial") return { cls: "left", css: "font:300 " + cq(48) + "/1.1 Inter,sans-serif;text-shadow:0 " + cq(2) + " " + cq(4) + " rgba(0,0,0,.6)", html: runs.map(r =>
+    r.k === "strong" ? "<span class=\"ln\" style=\"font-weight:900;font-size:" + cq(104) + ";line-height:1;color:" + A.hex + "\">" + rt(r) + "</span>"
+    : r.k === "serif" ? "<span class=\"ln\" style=\"font:italic 700 " + cq(80) + "/1.05 'PT Serif',serif;color:" + A.hex + "\">" + rt(r) + "</span>"
+    : "<span class=\"ln\">" + rt(r) + "</span>").join("") };
+  if (st === "label") return { cls: "left", css: "", html: runs.map(r =>
+    r.k === "plain" ? "<span class=\"ln\" style=\"margin-top:" + cq(8) + "\"><span style=\"background:" + A.hex + ";color:" + A.bar + ";font:600 " + cq(44) + "/1.5 Inter,sans-serif;padding:" + cq(6) + " " + cq(12) + ";box-decoration-break:clone;-webkit-box-decoration-break:clone\">" + rt(r) + "</span></span>"
+    : "<span class=\"ln\" style=\"font:" + (r.k === "serif" ? "italic 700 " + cq(70) + " 'PT Serif',serif" : "900 " + cq(74) + "/1.05 Inter,sans-serif") + ";" + shadow + "\">" + rt(r) + "</span>").join("") };
+  return { cls: "", css: "", html: "" };
+}
+let pvKey = "", pvLastDraw = 0;
+function pvFrame(now){
+  const show = $("lookBox").open && $("subBox").open && !vid.hidden;
+  if (show !== pvShown) { pvShown = show; $("pvOnRow").hidden = !show; document.body.classList.toggle("pvOn", show); pvKey = ""; }
+  $("pvLayer").hidden = !(show && $("pvOnChk").checked);
+  if (mainSrc) swapSrc(wantSrc());
+  if (show && $("pvOnChk").checked) {
+    const segs = subData && subData.length ? subData : SAMPLE;
+    const usingVideo = !!(subData && subData.length);
+    const t = usingVideo ? vid.currentTime : (now / 1000) % 8;
+    const si = segs.findIndex(sg => t >= sg.start && t < sg.end), seg = si >= 0 ? segs[si] : null;
+    const st = look.subtitle_preset, acc = look.accent;
+    const out = seg ? pvHTML(seg, t, st, acc, usingVideo ? (seg.n != null ? seg.n : si) : -1) : { cls: "", css: "", html: "" };
+    const key = out.html + "|" + out.css + "|" + out.cls;
+    if (key !== pvKey) {
+      const el = $("pvt"); el.className = "pvt " + out.cls; el.style.cssText = out.css; el.innerHTML = out.html; pvKey = key; }
+  }
+  requestAnimationFrame(pvFrame);
+}
+function setPvNote(){ $("pvNote").textContent = subData && subData.length ? (cleanSrc ? "Прев'ю нового вигляду йде прямо на відео вгорі, у такт вашим погодженим субтитрам. Поки воно ввімкнене, плеєр показує цю саму версію без вшитих субтитрів, тож нічого не накладається." : "Прев'ю нового вигляду йде прямо на відео вгорі. У цієї версії ще немає копії без субтитрів, тому старі субтитри видно під прев'ю.") : "Прев'ю показується на відео вгорі. Ваші субтитри з'являться, щойно Claude їх додасть."; }
+setPvNote(); requestAnimationFrame(pvFrame);
+showLook();
+$("general").onchange = e => { if (e.target.checked) { stamp = null; $("stampv").textContent = "загальне"; } };
+
+function render(){
+  const list = $("list"), past = $("pastList"); list.textContent = ""; past.textContent = "";
+  let nPast = 0;
+  const sorted = items.slice().sort((a,b) => (a.t==null) - (b.t==null) || (a.t??0) - (b.t??0) || String(a.createdAt).localeCompare(String(b.createdAt)));
+  for (const it of sorted) {
+    const li = document.createElement("li");
+    const tb = document.createElement("button"); tb.type="button"; tb.className="t stamp"; tb.textContent = fmt(it.t);
+    if (it.t != null) tb.onclick = () => { vid.currentTime = it.t; vid.pause(); }; else tb.disabled = true;
+    const tx = document.createElement("div"); tx.className = "txt"; tx.textContent = it.text;
+    const del = document.createElement("button"); del.type="button"; del.className="del"; del.textContent="Видалити";
+    del.hidden = it.status && it.status !== "new";
+    del.onclick = async () => { try { await db.collection("review_comments").doc(it.id).delete(); } catch(e){ setStatus("Не вдалося видалити: " + (e.code||e.message)); } };
+    const st = document.createElement("div"); const s = it.status || "new"; st.className = "st " + s; st.textContent = ST[s] || s;
+    li.append(tb, tx, del);
+    if (it.insert && typeof it.insert.url === "string") {
+      const box = document.createElement("div"); box.className = "insert";
+      const aid = typeof it.insert.asset === "string" && /^[0-9a-f]{32}$/.test(it.insert.asset) ? it.insert.asset : null;
+      const b = document.createElement("b"); b.textContent = "Вставка · " + (INS[it.insert.mode] || INS.card) + (it.insert.box ? " · своє місце" : "");
+      const a = document.createElement("a"); a.href = it.insert.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      if (aid && it.insert.name) { a.href = "/_blob/" + aid; a.textContent = it.insert.name ? String(it.insert.name).slice(0, 60) : "файл"; }
+      else if (!/^https:\/\//.test(it.insert.url)) { a.removeAttribute("href"); a.textContent = "посилання"; }
+      else { try { a.textContent = new URL(it.insert.url).hostname.replace(/^www\./, ""); } catch(_) { a.textContent = "посилання"; } }
+      if (aid && /^image\//.test(it.insert.type || "")) { const im = document.createElement("img"); im.src = "/_blob/" + aid; im.alt = ""; box.append(b, im, a); } else box.append(b, a);
+      li.append(box);
+    }
+    li.append(st);
+    if (it.reply) { const r = document.createElement("div"); r.className = "reply"; r.textContent = it.reply; li.append(r); }
+    if (["done","blocked"].includes(it.status)) { past.append(li); nPast++; } else list.append(li);
+  }
+  const nNow = items.length - nPast;
+  $("count").textContent = nNow;
+  { const nNew = items.filter(it => (it.status || "new") === "new").length, fc = $("fixCur"); fc.textContent = nNew ? "· нових правок: " + nNew : "· нових правок немає"; fc.className = "cur" + (nNew ? " new" : ""); } $("pastCount").textContent = nPast; $("pastBox").hidden = nPast === 0;
+  $("empty").hidden = nNow > 0;
+  $("empty").textContent = nPast ? "Нових коментарів немає. Попередні згорнуті нижче." : "Коментарів ще немає. Перший з’явиться тут одразу після збереження.";
+  updateFix(); updateFinal();
+}
+
+function updateFix(){
+  const pending = items.filter(i => (i.status || "new") === "new").length + (lookPending() ? 1 : 0);
+  const msg = $("fixMsg"), btn = $("fixBtn");
+  const fs = fixState && fixState.status;
+  msg.className = "msg";
+  if (fs === "requested" || fs === "working") {
+    btn.disabled = true; msg.classList.add("working");
+    msg.textContent = fixState.message || (fs === "requested" ? "Передано Claude. Чекаю, поки почне." : "Claude вносить правки й рендерить відео…");
+    return;
+  }
+  if (fs === "blocked") { msg.classList.add("blocked"); msg.textContent = fixState.message || "Claude чекає вашого рішення в чаті."; }
+  else if (fs === "done") { msg.classList.add("done"); msg.textContent = fixState.message || "Готово: нове відео вже в плеєрі."; }
+  else msg.textContent = "";
+  if (!comments) { btn.disabled = true; if (!fs) msg.textContent = "Кнопка працює лише для редактора сторінки всередині Claude."; return; }
+  btn.disabled = pending === 0;
+  if (!fs && pending === 0) msg.textContent = "Спершу додайте коментар або змініть вигляд.";
+  if (!fs && pending > 0) msg.textContent = "Нових правок: " + pending + (lookPending() ? " (разом зі зміною вигляду)" : "") + ". Claude внесе їх одним рендером.";
+}
+function updateFinal(){
+  const btn = $("finalBtn"), msg = $("finalMsg");
+  const open = items.filter(i => ["new","sent"].includes(i.status || "new")).length + (lookDoc && ["new","sent"].includes(lookDoc.status) ? 1 : 0);
+  const fs = fixState && fixState.status, ls = finalState && finalState.status;
+  msg.className = "msg";
+  if (ls === "requested") { btn.disabled = true; msg.classList.add("working"); msg.textContent = finalState.message || "Передано Claude: чекаю на фінальний файл у чаті."; return; }
+  if (ls === "done" && finalState.version === curVersion) { msg.classList.add("done"); msg.textContent = finalState.message || ("Версію " + curVersion + " надіслано в чат."); }
+  else if (ls === "blocked") { msg.classList.add("blocked"); msg.textContent = finalState.message || "Claude не зміг надіслати файл. Подробиці в чаті."; }
+  else msg.textContent = "";
+  let why = "";
+  if (!comments) why = "Кнопка працює лише для редактора сторінки всередині Claude.";
+  else if (!curVersion) why = "Ще немає відео для фіналу.";
+  else if (fs === "requested" || fs === "working") why = "Зачекайте, поки Claude завершить виправлення.";
+  else if (open) why = "Спершу натисніть «Виправ»: є невнесені правки (" + open + ").";
+  btn.disabled = !!why;
+  btn.textContent = curVersion ? "Фінальна версія в чат · версія " + curVersion : "Фінальна версія в чат";
+  if (why && !msg.textContent) msg.textContent = why;
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  const insUrl = $("insUrl").value.trim();
+  let insert = null;
+  if (insFile) {
+    if (!assets) { setStatus("Додавати файли може лише власник сторінки. Вставте посилання."); return; }
+  } else if (insUrl) {
+    let u = null; try { u = new URL(insUrl); } catch(_){}
+    if (!u || !/^https?:$/.test(u.protocol)) { setStatus("Посилання для вставки має починатися з http:// або https://"); return; }
+    insert = { url: u.href, mode: curMode() };
+    const pv = linkPreviews[linkKey(u.href)];
+    if (pv && pv.url === u.href && pv.status === "done" && /^[0-9a-f]{32}$/.test(pv.asset || "")) { insert.asset = pv.asset; insert.type = String(pv.type || ""); }
+    if (insert.mode !== "full") insert.box = { x: +box.x.toFixed(3), y: +box.y.toFixed(3), w: +box.w.toFixed(3), h: +box.h.toFixed(3) };
+  }
+  if (!text && !insert && !insFile) { setStatus("Напишіть текст коментаря або додайте посилання чи файл для вставки."); return; }
+  if (!$("general").checked && stamp == null) { setStatus("Спершу натисніть «Коментар у цей момент» або позначте загальний коментар."); return; }
+  if (!db) { setStatus("Сховище коментарів недоступне в цьому перегляді."); return; }
+  $("save").disabled = true; setStatus("Зберігаю…");
+  try {
+    if (insFile) {
+      setStatus("Завантажую файл…");
+      const up = await assets.upload(insFile);
+      insert = { url: "/_blob/" + up.id, asset: up.id, name: insFile.name.slice(0, 80), type: insFile.type, mode: curMode() };
+      if (insert.mode !== "full") insert.box = { x: +box.x.toFixed(3), y: +box.y.toFixed(3), w: +box.w.toFixed(3), h: +box.h.toFixed(3) };
+    }
+    await db.collection("review_comments").add({ t: $("general").checked ? null : stamp, text, ...(insert ? { insert } : {}), status: "new", createdAt: new Date().toISOString(), by: me });
+    $("text").value = ""; $("insUrl").value = ""; clearFile(); $("insBox").open = false; resetBox(); stamp = null; $("stampv").textContent = "—"; $("general").checked = false; setStatus("Збережено.");
+  } catch(err) { setStatus("Не збережено: " + (err.code || err.message) + ". Спробуйте ще раз."); }
+  $("save").disabled = false;
+});
+
+$("fixBtn").addEventListener("click", async () => {
+  const btn = $("fixBtn"), msg = $("fixMsg");
+  const pending = items.filter(i => (i.status || "new") === "new");
+  const lookNew = lookPending();
+  if (!comments || !db || (!pending.length && !lookNew)) return;
+  btn.disabled = true; msg.className = "msg working"; msg.textContent = "Надсилаю Claude…";
+  try {
+    const can = await comments.canSendToClaude();
+    if (can !== "available") {
+      msg.className = "msg blocked";
+      msg.textContent = can === "no_session" ? "Зараз немає сесії Claude, яка може прийняти запит. Напишіть «виправ» у чаті." : "Надіслати Claude з цієї сторінки не можна. Напишіть «виправ» у чаті.";
+      btn.disabled = false; return;
+    }
+    const anchor = await comments.anchorFor(btn);
+    const list = pending.slice().sort((a,b)=>(a.t??1e9)-(b.t??1e9)).map(i => "• " + fmt(i.t) + " — " + i.text).join("\n");
+    const lookLine = lookNew ? "\nВигляд змінено (state/look): " + lookSummary(look) + "." : "";
+    const text = ("ВИПРАВ. Нових коментарів: " + pending.length + ". Прочитай колекцію review_comments (status = new) і документ state/look у сховищі цієї сторінки, внеси всі правки одним рендером, поклади нове відео в state/video і відповідай під кожним коментарем." + lookLine + "\n\n" + list).slice(0, 3900);
+    await comments.sendToClaude({ anchor, text });
+    await db.doc("state/fix").set({ status: "requested", requestedAt: new Date().toISOString(), count: pending.length, message: "Передано Claude. Чекаю, поки почне." });
+    for (const i of pending) { try { await db.collection("review_comments").doc(i.id).update({ status: "sent" }); } catch(_){} }
+    if (lookNew) { try { await db.doc("state/look").update({ status: "sent" }); } catch(_){} }
+  } catch (e) {
+    const c = e && e.code;
+    msg.className = "msg blocked";
+    msg.textContent = c === "consent_required" ? "Дозвольте сторінці писати коментарі від вашого імені й натисніть ще раз."
+      : c === "claude_unavailable" ? "Claude зараз недоступний: нічого не надіслано. Напишіть «виправ» у чаті."
+      : c === "rate_limited" ? "Забагато запитів. Спробуйте за хвилину."
+      : "Не вдалося надіслати (" + (c || "помилка") + "). Напишіть «виправ» у чаті.";
+    btn.disabled = false;
+  }
+});
+
+$("finalBtn").addEventListener("click", async () => {
+  const btn = $("finalBtn"), msg = $("finalMsg");
+  if (!comments || !db || !curVersion) return;
+  btn.disabled = true; msg.className = "msg working"; msg.textContent = "Надсилаю Claude…";
+  try {
+    const can = await comments.canSendToClaude();
+    if (can !== "available") {
+      msg.className = "msg blocked";
+      msg.textContent = can === "no_session" ? "Зараз немає сесії Claude, яка може прийняти запит. Напишіть «фінал» у чаті." : "Надіслати Claude з цієї сторінки не можна. Напишіть «фінал» у чаті.";
+      btn.disabled = false; return;
+    }
+    const anchor = await comments.anchorFor(btn);
+    await comments.sendToClaude({ anchor, text: "ФІНАЛ. Надішли в чат фінальну версію відео (версія " + curVersion + ") як файл разом із Планом графіки й планом звуку. Правок більше немає." });
+    await db.doc("state/final").set({ status: "requested", version: curVersion, requestedAt: new Date().toISOString(), message: "Передано Claude: чекаю на фінальний файл у чаті." });
+  } catch (e) {
+    const c = e && e.code;
+    msg.className = "msg blocked";
+    msg.textContent = c === "consent_required" ? "Дозвольте сторінці писати коментарі від вашого імені й натисніть ще раз."
+      : c === "claude_unavailable" ? "Claude зараз недоступний: нічого не надіслано. Напишіть «фінал» у чаті."
+      : "Не вдалося надіслати (" + (c || "помилка") + "). Напишіть «фінал» у чаті.";
+    btn.disabled = false;
+  }
+});
+
+(async () => {
+  const c = window.claude;
+  if (!c || !c.use) { setStatus("Коментарі працюють лише всередині Claude."); updateFix(); return; }
+  const [d, u, cm, as] = await Promise.all([c.use("db"), c.use("user"), c.use("comments"), c.use("assets")]);
+  comments = cm; assets = as;
+  if (u) { try { me = await u.id(); } catch(_){} }
+  if (!d) { setStatus("Сховище коментарів недоступне: увійдіть у Claude або попросіть доступ."); $("save").disabled = true; updateFix(); return; }
+  db = d;
+  const timer = setTimeout(() => setStatus("Коментарі довго завантажуються. Перевірте з'єднання."), 10000);
+  db.collection("review_comments").onSnapshot(snap => {
+    clearTimeout(timer);
+    items = snap.docs.map(s => ({ id: s.id, ...s.data() }));
+    render();
+  }, err => { clearTimeout(timer); setStatus("Не вдалося прочитати коментарі: " + err.code); });
+  db.collection("insert_previews").onSnapshot(snap => {
+    linkPreviews = {}; snap.docs.forEach(d => { linkPreviews[d.id] = d.data(); });
+    if (document.getElementById("insBox").open) askState();
+  }, () => {});
+  db.doc("state/video").onSnapshot(s => {
+    const v = s.exists ? s.data() : null;
+    if (v && typeof v.url === "string" && v.url.startsWith("/_blob/")) { curVersion = v.version || null; setVideo(v.url, "Версія " + (v.version || "?") + (v.note ? " · " + v.note : ""), typeof v.clean === "string" && v.clean.startsWith("/_blob/") ? v.clean : ""); setPvNote(); }
+    updateFinal();
+  }, () => {});
+  db.doc("state/final").onSnapshot(s => { finalState = s.exists ? s.data() : null; updateFinal(); }, () => {});
+  db.doc("state/subtitles").onSnapshot(s => { const d = s.exists ? s.data() : null; subData = d && Array.isArray(d.segments) ? d.segments : null; pvKey = ""; setPvNote(); renderWords(); }, () => {});
+  db.collection("my_styles").onSnapshot(snap => { myStyles = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => m && typeof m.name === "string").sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))); renderMine(); sumLine(); }, () => {});
+  db.doc("state/look").onSnapshot(s => {
+    lookDoc = s.exists ? s.data() : null;
+    if (lookDoc && !lookTimer) { look = { ...LOOK_DEFAULT, ...lookVals({ ...LOOK_DEFAULT, ...lookDoc }) }; showLook(); }
+    const st = lookDoc && lookDoc.status;
+    setLookCur(st);
+    if (!lookTimer) $("lookMsg").textContent = st === "new" ? "Зміни збережені. Натисніть «Виправ», щоб застосувати." : st === "sent" ? "Передано Claude разом із «Виправ»." : st === "done" && lookDoc.applied ? "Застосовано в поточній версії." : "";
+    updateFix(); updateFinal();
+  }, () => {});
+  db.doc("state/fix").onSnapshot(s => { fixState = s.exists ? s.data() : null; updateFix(); updateFinal(); }, () => {});
+  updateFix(); updateFinal();
+})();
+render();
+</script>
