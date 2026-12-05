@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контент-план</title>
+<meta name="description" content="Інтерактивний контент-план AI LAB: чернетки для Instagram, Telegram і Threads, кожен текст в окремому полі з правками й статусом.">
+<style>
+/* AI LAB · шаблон «Контент» для учасників.
+   ВИГЛЯД: значення нижче — ТИМЧАСОВИЙ нейтральний вигляд. Перед показом учаснику
+   AI LAB підставляє кольори й шрифти з ЙОГО дизайн-системи (див. README_UA.md).
+   Чужі дизайн-системи не використовуються ніколи. */
+:root{
+  --bg:#f4f4f6;          /* фон сторінки */
+  --card:#ffffff;        /* картки й поля */
+  --ink:#1f2330;         /* основний текст */
+  --soft:#555b6e;        /* другорядний текст */
+  --line:#d4d6de;        /* рамки */
+  --brand:#2f3a56;       /* активні кнопки, смуга дня */
+  --brand-ink:#ffffff;   /* текст на --brand */
+  --chip:#e8e9ef;        /* фон позначок типу */
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-head:var(--font);
+  --radius:20px;
+  --shadow:0 8px 24px rgba(31,35,48,.08);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip}
+.band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:800 clamp(28px,4.5vw,44px)/1.1 var(--font-head);margin:0;text-wrap:balance}
+.sub{color:var(--soft);margin:10px 0 0;max-width:70ch}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:15px}
+.facts b{font-weight:700}
+.demo{display:inline-block;margin-top:14px;background:var(--chip);border-radius:10px;padding:6px 12px;font-size:14px}
+.week{display:grid;grid-template-columns:repeat(var(--days,7),minmax(0,1fr));gap:10px;margin-top:24px}
+.day{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:4px;min-height:118px;border:2px solid transparent}
+.day:focus-visible,.tab:focus-visible,.sub-tab:focus-visible,.btn:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.day[aria-selected=true]{background:var(--brand);color:var(--brand-ink)}
+.day .wd{font-size:13px;font-weight:700;text-transform:uppercase}
+.day .num{font:800 clamp(26px,3vw,40px)/1 var(--font-head)}
+.day .st{font-size:13px;line-height:1.3}
+.day .cnt{font-size:12px;margin-top:auto;opacity:.85}
+.panel{background:var(--card);border-radius:calc(var(--radius) + 8px);box-shadow:var(--shadow);padding:clamp(16px,3vw,36px);margin-top:22px}
+.phead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
+.phead h2{font:800 clamp(22px,2.8vw,30px)/1.2 var(--font-head);margin:0;text-wrap:balance}
+.stage{background:var(--brand);color:var(--brand-ink);border-radius:8px;padding:3px 10px;font-size:13px;font-weight:700}
+.goal{color:var(--soft);margin:6px 0 0}
+.tabs,.sub-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tab,.sub-tab{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:10px 18px;border-radius:9999px;border:2px solid var(--line);font-weight:700}
+.tab[aria-selected=true]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.sub-tabs{margin-top:12px}
+.sub-tab{min-height:44px;padding:9px 16px;font-size:15px}
+.sub-tab[aria-selected=true]{border-color:var(--brand);box-shadow:inset 0 -3px 0 var(--brand)}
+.tab small,.sub-tab small{font-weight:400;opacity:.8}
+.fields{display:grid;gap:16px;margin-top:18px}
+.field{border:2px solid var(--line);border-radius:var(--radius);padding:16px}
+.fhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fhead h3{font:700 17px/1.3 var(--font-head);margin:0}
+.type{background:var(--chip);border-radius:9999px;padding:3px 12px;font-size:13px;font-weight:700}
+.fmt{font-size:14px;color:var(--soft);margin:6px 0 10px}
+label{font-size:14px;font-weight:700;display:block;margin-bottom:4px}
+textarea,input,select{font:16px/1.55 var(--font);color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;width:100%}
+textarea{min-height:160px;resize:vertical}
+textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brand);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:12px;margin-top:10px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:10px 18px;border-radius:9999px;font-weight:700;background:var(--brand);color:var(--brand-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn[disabled]{opacity:.5;cursor:default}
+.saved{font-size:14px;color:var(--soft)}
+.empty{color:var(--soft);border:2px dashed var(--line);border-radius:var(--radius);padding:18px}
+.note{margin-top:18px;border-left:4px solid var(--brand);padding:2px 0 2px 14px;max-width:80ch}
+.note summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+.note summary::-webkit-details-marker{display:none}
+.note summary::after{content:"";width:8px;height:8px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);transition:transform .15s;flex:none;margin-top:-4px}
+.note[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.note summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.note ul{margin:4px 0 8px;padding-left:22px}
+.note li{margin:0 0 6px}
+.warn{background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:14px}
+.sum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin-top:12px}
+@media(max-width:860px){.week{grid-template-columns:repeat(var(--days,7),minmax(100px,1fr));overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.day{scroll-snap-align:start}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+.fixall{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.fixall .btn{min-height:44px}#fixmsg{color:var(--soft);font-size:15px}
+</style>
+</head>
+<body>
+<!--
+  ДАНІ ПЛАНУ. AI LAB заповнює лише цей JSON (структура — у README_UA.md).
+  platforms: тільки ті, які людина назвала на першому запитанні.
+  Нижче — нейтральний ПРИКЛАД для тесту шаблону, не факти про людину.
+-->
+<script type="application/json" id="plan-data">
+{
+  "title": "Контент-план",
+  "subtitle": "Приклад для тесту шаблону. Усе тут чернетки: нічого не опубліковано й не заплановано.",
+  "demo": true,
+  "voice": "",
+  "facts": [
+    {"label": "Мета тижня", "value": "[мета з брифу]"},
+    {"label": "Заклик", "value": "[заклик з брифу]"}
+  ],
+  "platforms": ["instagram", "telegram", "threads"],
+  "days": [
+    {
+      "id": "d1", "wd": "Пн", "num": 1, "stage": "Охоплення",
+      "title": "[Тема дня 1]", "goal": "[Що людина має зрозуміти чи відчути]",
+      "instagram": {
+        "stories": [
+          {"fmt": "Кадр-хук", "text": "[Текст першого кадру]"},
+          {"fmt": "Опитування", "text": "[Текст другого кадру]"},
+          {"fmt": "Місток до завтра", "text": "[Текст третього кадру]"}
+        ],
+        "reels": [{"fmt": "Reels 30–40 с, ви в кадрі", "text": "ТЕКСТ НА ЕКРАНІ:\n[...]\n\nЩО ВИ КАЖЕТЕ:\n[...]\n\nПІДПИС:\n[...]"}],
+        "post": []
+      },
+      "telegram": [
+        {"fmt": "Допис", "text": "[Текст допису в Telegram]"}
+      ],
+      "threads": [
+        {"type": "віральний", "fmt": "Короткий, 1–2 речення", "text": "[Тред]"},
+        {"type": "експертний", "fmt": "Список із поясненнями", "text": "[Тред]"},
+        {"type": "особистий", "fmt": "Мікроісторія", "text": "[Тред]"}
+      ]
+    },
+    {
+      "id": "d2", "wd": "Вт", "num": 2, "stage": "Довіра",
+      "title": "[Тема дня 2]", "goal": "[...]",
+      "instagram": {
+        "stories": [
+          {"fmt": "Кадр 1", "text": "[...]"},
+          {"fmt": "Кадр 2", "text": "[...]"}
+        ],
+        "reels": [],
+        "post": [{"fmt": "Карусель, 7 слайдів", "text": "СЛАЙД 1:\n[...]\n\nПІДПИС:\n[...]"}]
+      },
+      "telegram": [
+        {"fmt": "Допис", "text": "[...]"},
+        {"fmt": "Опитування", "text": "[...]"}
+      ],
+      "threads": [
+        {"type": "корисний", "fmt": "Інструкція", "text": "[...]"},
+        {"type": "соцдоказ", "fmt": "Випадок із практики", "text": "[...]"},
+        {"type": "віральний", "fmt": "Непопулярна думка", "text": "[...]"},
+        {"type": "продажний", "fmt": "Заклик окремим постом", "text": "[...]"}
+      ]
+    },
+    {
+      "id": "d3", "wd": "Ср", "num": 3, "stage": "Продаж",
+      "title": "[Тема дня 3]", "goal": "[...]",
+      "instagram": {"stories": [], "reels": [], "post": []},
+      "telegram": [],
+      "threads": []
+    }
+  ]
+}
+</script>
+<header class="band"><div class="wrap">
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
+  <ul class="facts" id="facts"></ul>
+  <p class="demo" id="demo" hidden>Це тестовий приклад шаблону: дужки [ ] позначають місця для справжнього змісту.</p>
+  <details class="note">
+    <summary>Як користуватися</summary>
+    <ul>
+      <li>Кожен текст — окреме поле.</li>
+      <li>Напишіть у коментарі, що змінити («коротше», «надто офіційно»).</li>
+      <li>«Виправити» під полем — Claude виправить лише цей текст. Зручно, коли правите по одному тексту й хочете одразу побачити результат.</li>
+      <li>«Виправити все» над полями — Claude виправить усі тексти з коментарями за всі дні й платформи. Зручно, коли спершу пишете коментарі до багатьох текстів, а виправлення отримуєте наприкінці одним натиском. Потім перегляньте виправлені тексти.</li>
+      <li>Виправлення Claude зберігаються автоматично. Якщо правите текст чи статус самі, натисніть «Зберегти».</li>
+      <li>«Повернути початковий» поверне перший варіант.</li>
+    </ul>
+  </details>
+  <div class="week" id="week" role="tablist" aria-label="Дні"></div>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+  <p class="warn" id="dbwarn" hidden>Збереження зараз недоступне в цьому перегляді. Правки залишаться лише на екрані, доки сторінку не перезавантажено.</p>
+  <div class="fixall" id="fixbar" hidden><button class="btn" type="button" id="fixall">Виправити все</button><span id="fixmsg" role="status"></span></div>
+  <section class="panel" id="panel" aria-live="polite"></section>
+  <div class="sum" id="sum"></div>
+</div></main>
+<script>
+{
+const PLAN=JSON.parse(document.getElementById("plan-data").textContent);
+const PLATFORMS={instagram:"Instagram",telegram:"Telegram",threads:"Threads"};
+const IG_SUBS=[["stories","Сторіз"],["reels","Рілс"],["post","Пост"]];
+const STATUSES=["чернетка","на правках","погоджено"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const platforms=(PLAN.platforms||[]).filter(p=>PLATFORMS[p]);
+
+// Кожен текст = окреме поле з власним id.
+function slotsOf(day,platform,sub){
+  if(platform==="instagram")return (day.instagram?.[sub]||[]).map((x,k)=>({...x,id:`${day.id}-ig-${sub}-${k+1}`,label:sub==="stories"?`Кадр ${k+1}`:sub==="reels"?`Рілс ${k+1}`:`Пост ${k+1}`}));
+  if(platform==="telegram")return (day.telegram||[]).map((x,k)=>({...x,id:`${day.id}-tg-${k+1}`,label:`Пост ${k+1}`}));
+  if(platform==="threads")return (day.threads||[]).map((x,k)=>({...x,id:`${day.id}-th-${k+1}`,label:`Тред ${k+1}`}));
+  return [];
+}
+function allSlots(day){const out=[];for(const p of platforms){if(p==="instagram")for(const [s] of IG_SUBS)out.push(...slotsOf(day,p,s).map(x=>({...x,platform:p,sub:s})));else out.push(...slotsOf(day,p).map(x=>({...x,platform:p})))}return out}
+
+const state={};
+for(const d of PLAN.days)for(const s of allSlots(d))state[s.id]={initial:s.text||"",text:s.text||"",status:"чернетка",comment:"",updated:"",dirty:false};
+let cur=PLAN.days[0]?.id,curP=platforms[0],curSub="stories",db=null,sample=null;const busy=new Set();
+const dayOf=id=>PLAN.days.find(d=>d.id===id);
+
+function renderHead(){
+  document.title=PLAN.title||"Контент-план";$("#title").textContent=PLAN.title||"Контент-план";$("#subtitle").textContent=PLAN.subtitle||"";
+  $("#facts").innerHTML=(PLAN.facts||[]).map(f=>`<li><b>${esc(f.label)}:</b> ${esc(f.value)}</li>`).join("");
+  $("#demo").hidden=!PLAN.demo;
+  $("#week").style.setProperty("--days",Math.max(PLAN.days.length,1));
+}
+function renderWeek(){
+  $("#week").innerHTML=PLAN.days.map(d=>{const sl=allSlots(d),ok=sl.filter(s=>state[s.id].status==="погоджено").length;
+    return `<button class="day" role="tab" id="tab-${d.id}" aria-selected="${d.id===cur}" aria-controls="panel" data-day="${d.id}">
+      <span class="wd">${esc(d.wd)}</span><span class="num">${esc(d.num)}</span><span class="st">${esc(d.stage)}</span>
+      <span class="cnt">погоджено ${ok} з ${sl.length}</span></button>`}).join("");
+}
+function fieldHTML(s){
+  const st=state[s.id];
+  return `<article class="field" data-slot="${s.id}">
+    <div class="fhead"><h3>${esc(s.label)}</h3>${s.type?`<span class="type">${esc(s.type)}</span>`:""}</div>
+    ${s.fmt?`<p class="fmt">${esc(s.fmt)}</p>`:""}
+    <label for="t-${s.id}">Текст</label><textarea id="t-${s.id}" data-k="text" spellcheck="true">${esc(st.text)}</textarea>
+    <div class="row">
+      <div><label for="s-${s.id}">Статус</label><select id="s-${s.id}" data-k="status">${STATUSES.map(x=>`<option${x===st.status?" selected":""}>${x}</option>`).join("")}</select></div>
+      <div><label for="c-${s.id}">Коментар</label><input id="c-${s.id}" data-k="comment" type="text" value="${esc(st.comment)}" placeholder="напр. «коротше», «надто офіційно»"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button" data-act="save">Зберегти</button>
+      <button class="btn ghost" type="button" data-act="fix" hidden>Виправити</button>
+      <button class="btn ghost" type="button" data-act="copy">Скопіювати</button>
+      <button class="btn ghost" type="button" data-act="reset">Повернути початковий</button>
+      <span class="saved" role="status">${savedText(st)}</span>
+    </div></article>`;
+}
+function savedText(st){return st.dirty?"Є незбережені зміни":(st.updated?"Збережено "+new Date(st.updated).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"")}
+function countLabel(d,p,sub){return slotsOf(d,p,sub).length}
+function renderPanel(){
+  const d=dayOf(cur);if(!d){$("#panel").innerHTML=`<p class="empty">У плані ще немає днів.</p>`;return}
+  if(!platforms.includes(curP))curP=platforms[0];
+  const tabs=platforms.map(p=>{const n=p==="instagram"?IG_SUBS.reduce((a,[s])=>a+countLabel(d,p,s),0):countLabel(d,p);
+    return `<button class="tab" role="tab" aria-selected="${p===curP}" data-p="${p}">${PLATFORMS[p]} <small>· ${n}</small></button>`}).join("");
+  let subs="",slots;
+  if(curP==="instagram"){
+    subs=`<div class="sub-tabs" role="tablist" aria-label="Формати Instagram">${IG_SUBS.map(([s,n])=>`<button class="sub-tab" role="tab" aria-selected="${s===curSub}" data-sub="${s}">${n} <small>· ${countLabel(d,"instagram",s)}</small></button>`).join("")}</div>`;
+    slots=slotsOf(d,"instagram",curSub);
+  } else slots=slotsOf(d,curP);
+  $("#panel").innerHTML=`<div class="phead"><h2>${esc(d.wd)}, ${esc(d.num)}: ${esc(d.title)}</h2>${d.stage?`<span class="stage">${esc(d.stage)}</span>`:""}</div>
+    ${d.goal?`<p class="goal">${esc(d.goal)}</p>`:""}
+    <div class="tabs" role="tablist" aria-label="Платформи">${tabs}</div>${subs}
+    <div class="fields">${slots.length?slots.map(fieldHTML).join(""):`<p class="empty">На цей день тут нічого не заплановано.</p>`}</div>`;
+}
+function renderSum(){const all=Object.values(state),c=x=>all.filter(s=>s.status===x).length;
+  $("#sum").innerHTML=`<span>Усього текстів: ${all.length}</span>${STATUSES.map(x=>`<span>${x}: ${c(x)}</span>`).join("")}`}
+function slotMeta(id){for(const d of PLAN.days)for(const s of allSlots(d))if(s.id===id)return {day:d.id,...s};return null}
+async function persist(id){
+  const st=state[id],m=slotMeta(id);st.updated=new Date().toISOString();
+  if(!db){st.dirty=false;renderWeek();renderSum();return "local"}
+  try{await db.collection("drafts").doc(id).set({card:m.day,platform:m.platform,format:m.sub||"",slot:m.label,type:m.type||"",initial:st.initial,text:st.text,status:st.status,comment:st.comment,updated:st.updated});st.dirty=false;return "ok"}
+  catch(e){st.dirty=true;return "fail"}
+  finally{renderWeek();renderSum()}
+}
+async function save(id,box){
+  const b=box.querySelector('[data-act="save"]');b.disabled=true;const r=await persist(id);b.disabled=false;
+  box.querySelector(".saved").textContent=r==="local"?"Збережено лише на екрані":r==="fail"?"Не вдалося зберегти, спробуйте ще раз":savedText(state[id]);
+}
+const boxOf=id=>document.querySelector(`[data-slot="${id}"]`);
+function setMsg(id,t){const bx=boxOf(id);if(bx)bx.querySelector(".saved").textContent=t}
+function setText(id,t){const bx=boxOf(id);if(bx)bx.querySelector("textarea").value=t}
+async function fixSlot(id){
+  const st=state[id],m=slotMeta(id);
+  if(!sample){setMsg(id,"Виправлення зараз недоступне в цьому перегляді");return false}
+  if(!st.comment.trim()){setMsg(id,"Спершу напишіть у коментарі, що змінити");boxOf(id)?.querySelector('[data-k="comment"]').focus();return false}
+  if(busy.has(id))return false;busy.add(id);lock(id,true);setMsg(id,"Claude виправляє текст…");
+  const where=m.platform==="instagram"?`Instagram, ${({stories:"сторіз",reels:"рілс",post:"пост"})[m.sub]}`:m.platform==="telegram"?"Telegram":"Threads";
+  const prompt=[
+    "Ти редактор текстів для соцмереж. Виправ текст за коментарем автора.",
+    "Правила: пиши українською; змінюй лише те, про що коментар; зберігай голос, лексику й структуру автора там, де коментар їх не стосується;",
+    "не вигадуй факти, цифри, кейси, відгуки чи ціни; квадратні дужки [ ] з місцями для автора залишай як є;",
+    "не додавай хештеги, емодзі чи заклик, якщо коментар про це не просить; без тире «—» як прийому і без шаблонних AI-фраз.",
+    PLAN.voice?`Правила голосу автора:\n${PLAN.voice}`:"",
+    `Платформа: ${where}.${m.type?` Тип треду: ${m.type}.`:""}${m.fmt?` Формат: ${m.fmt}.`:""}`,
+    `Коментар автора: ${st.comment}`,
+    `Текст:\n${st.text}`,
+    "Поверни лише виправлений текст, без пояснень і без лапок навколо."
+  ].filter(Boolean).join("\n\n");
+  const before=st.text;let ok=false;
+  try{
+    const r=await sample(prompt,{modelTier:"default",cache:false,onText:({text})=>{if(text&&text!=="Thinking...")setText(id,text)}});
+    const out=(r.text||"").trim();if(!out)throw {message:"порожня відповідь"};
+    st.text=out;setText(id,out);st.fixedFor=st.comment;if(st.status==="погоджено")st.status="на правках";ok=true;
+  }catch(e){st.text=before;setText(id,before);
+    setMsg(id,e&&e.code==="rate_limited"?"Забагато запитів, спробуйте за хвилину":e&&e.code==="not_granted"?"Виправлення не дозволене в цьому перегляді":"Не вдалося виправити, спробуйте ще раз")}
+  finally{busy.delete(id);lock(id,false)}
+  if(ok){await persist(id);setMsg(id,st.dirty?"Виправлено, але не збережено: натисніть «Зберегти»":"Виправлено й збережено. «Повернути початковий» поверне перший варіант")}
+  return ok;
+}
+function lock(id,on){const bx=boxOf(id);if(!bx)return;bx.querySelector("textarea").readOnly=on;bx.querySelectorAll("button").forEach(x=>x.disabled=on)}
+async function fixAll(){
+  const ids=Object.keys(state).filter(id=>state[id].comment.trim()&&state[id].fixedFor!==state[id].comment);
+  const btn=$("#fixall"),msg=$("#fixmsg");
+  if(!ids.length){msg.textContent="Немає нових коментарів. Напишіть у коментарях, що змінити, і натисніть ще раз";return}
+  btn.disabled=true;let done=0,fail=0;
+  for(const [i,id] of ids.entries()){msg.textContent=`Claude виправляє ${i+1} з ${ids.length}…`;(await fixSlot(id))?done++:fail++}
+  btn.disabled=false;renderPanel();showFix();
+  msg.textContent=`Готово: виправлено й збережено ${done} з ${ids.length}`+(fail?`. Не вдалося: ${fail}, натисніть ще раз`:"");
+}
+document.addEventListener("click",async e=>{
+  if(e.target.closest("#fixall")){fixAll();return}
+  const day=e.target.closest("[data-day]");if(day){cur=day.dataset.day;renderWeek();renderPanel();return}
+  const p=e.target.closest("[data-p]");if(p){curP=p.dataset.p;renderPanel();return}
+  const sb=e.target.closest("[data-sub]");if(sb){curSub=sb.dataset.sub;renderPanel();return}
+  const a=e.target.closest("[data-act]");if(!a)return;const box=a.closest("[data-slot]"),id=box.dataset.slot,st=state[id];
+  if(a.dataset.act==="save")save(id,box);
+  if(a.dataset.act==="fix")fixSlot(id);
+  if(a.dataset.act==="copy"){try{await navigator.clipboard.writeText(st.text);box.querySelector(".saved").textContent="Скопійовано"}catch(_){box.querySelector(".saved").textContent="Не вдалося скопіювати: виділіть текст вручну"}}
+  if(a.dataset.act==="reset"){st.text=st.initial;st.dirty=true;box.querySelector("textarea").value=st.initial;box.querySelector(".saved").textContent="Є незбережені зміни"}
+});
+document.addEventListener("input",e=>{const box=e.target.closest("[data-slot]");const k=e.target.dataset?.k;if(!box||!k)return;const st=state[box.dataset.slot];st[k]=e.target.value;st.dirty=true;box.querySelector(".saved").textContent="Є незбережені зміни"});
+document.addEventListener("keydown",e=>{const t=e.target.closest(".day");if(!t||!["ArrowLeft","ArrowRight"].includes(e.key))return;
+  const i=PLAN.days.findIndex(d=>d.id===cur),n=PLAN.days[(i+(e.key==="ArrowRight"?1:PLAN.days.length-1))%PLAN.days.length];cur=n.id;renderWeek();renderPanel();document.getElementById("tab-"+n.id)?.focus()});
+renderHead();renderWeek();renderPanel();renderSum();
+const showFix=()=>{document.querySelectorAll('[data-act="fix"]').forEach(b=>b.hidden=!sample);$("#fixbar").hidden=!sample};
+new MutationObserver(showFix).observe(document.getElementById("panel"),{childList:true});
+(async()=>{try{sample=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){sample=null}showFix()})();
+(async()=>{
+  const timer=setTimeout(()=>{if(!db)$("#dbwarn").hidden=false},10000);
+  try{db=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){db=null}
+  clearTimeout(timer);if(!db){$("#dbwarn").hidden=false;return}
+  db.collection("drafts").onSnapshot(snap=>{
+    for(const doc of (snap.docs||[])){const v=doc.data?doc.data():doc,s=state[doc.id];if(!s||s.dirty)continue;
+      if(typeof v.text==="string")s.text=v.text;if(STATUSES.includes(v.status))s.status=v.status;if(typeof v.comment==="string")s.comment=v.comment;if(typeof v.updated==="string")s.updated=v.updated}
+    renderWeek();renderSum();const a=document.activeElement;if(!a||!a.closest("[data-slot]"))renderPanel();
+  },()=>{$("#dbwarn").hidden=false});
+})();
+}
+</script>
+</body>
+</html>

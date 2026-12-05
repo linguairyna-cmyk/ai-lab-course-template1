@@ -4,7 +4,7 @@
 - No completed profile → first-run onboarding instructions.
 - Completed profile with open items in .user-profile/session-log.md → offer to continue them («що далі»).
 - A bare «контент» / «контент-план» request → the interactive content-plan route
-  (07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md), first question about topics.
+  (07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md), first question about platforms, second about topics.
 
 Read-only: checks only the submitted prompt and local profile files.
 No network calls, telemetry, writes, or external account access.
@@ -55,11 +55,13 @@ CONTENT_PLAN_CONTEXT = (
     "07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md from step 0, in this order:\n"
     "1. Without asking, open every file about this person (.user-profile/, corrections-log, approved examples, "
     "topics-log, session-log, PERSONAL-PROFILES/, approved PROJECTS/) and give a short factual report (3-5 lines).\n"
-    "2. In the same message ask exactly ONE question, the topic approach: one topic rewritten for every platform, "
-    "separate topics per platform, or mixed (the three options from the document). Do not answer it for the user, "
-    "do not pick a default, and do not ask any other interview question before it.\n"
+    "2. In the same message ask exactly ONE question: which platforms the content is for (Instagram, Telegram, "
+    "Threads). Do not answer it for the user and do not ask any other question with it.\n"
+    "3. If two or more platforms: the second question is the topic approach: one topic rewritten for every "
+    "platform, separate topics per platform, or mixed (the three options from the document). Do not pick a default.\n"
     "Only after that: the rest of the interview one question at a time, the topic repetition check, a short brief "
-    "and its approval. The texts go into a private artifact page in the person's own design system "
+    "and its approval. The texts go into a private artifact page built from "
+    "07-INSTAGRAM-CONTENT-STUDIO/content-plan-template/ in the person's own design system "
     "(checked before showing), not into the chat. Never publish or schedule anything. Answer in Ukrainian.\n"
 )
 CONTENT_PLAN_RE = re.compile(
