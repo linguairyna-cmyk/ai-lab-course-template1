@@ -1,7 +1,7 @@
 {
- "version": "2026-12-05-f4db313",
+ "version": "2026-12-05-0e5e4fb",
  "files": {
-  ".claude/hooks/onboarding-trigger.py": "33430fc4c7b398250fbcea0f84304ede46a3a636dfdda0003caa7d8f2d7517fd",
+  ".claude/hooks/onboarding-trigger.py": "460ca0ec123c49aa7e018ff2d4ae4e5eea82d93857c54f969bb97892e7ef7b2a",
   ".claude/settings.json": "617dfd942bf3f0af9ec0f95c462e4331127519fd5db6ba3fc464d19bd72876d9",
   ".claude/skills/ai-lab-update/SKILL.md": "256161c30c4ee7e23a64fd5fd5e08a1aecb64b80e70a1cbaef824ce912710f79",
   ".claude/skills/app-builder/SKILL.md": "6518edd61c2d375edc3d7e84ce1c903286d540ab1f24f99f2c47e40c2ee194e9",
@@ -38,7 +38,7 @@
   ".claude/skills/ig-human/detect.py": "d8cf740741968f25ce49ec6cc65538f53e97f28f6f2ce21b7f21864475fe2075",
   ".claude/skills/ig-human/humanize.py": "d1c579613d9201f0f77e09978d870e3454092b94b4cfecfbb4465c4f0f198283",
   ".claude/skills/ig-human/slop.json": "987dedae2008742c04ba8e2728f9149f67dc6a665beba891731d6e048abdab2d",
-  ".claude/skills/ig-plan/SKILL.md": "da4cf9991babac10656cc31faca33a63b32336a35354f928223dee15582704ff",
+  ".claude/skills/ig-plan/SKILL.md": "b38940f644633d82270a9885f81292a78b20b2c388be7c58dbe428a9575a78e1",
   ".claude/skills/ig-profile/SKILL.md": "90927f529d60aad290b3e68a0637efd663b4f530e04ca4a441223e0635ff1035",
   ".claude/skills/ig-profile/rubric.json": "962085d9157b553386f1f62d90fa54ff1d4acae53a2e08b8372464beda49047a",
   ".claude/skills/ig-reel/SKILL.md": "2d5f05b06201f125f24f1a8a78ec83361f6965c47ce1a434a1fbbb43661d6aa8",
@@ -50,7 +50,7 @@
   ".claude/skills/ig-story/SKILL.md": "d9f9d59d79c83dc1b2ba96c2730730971e23ecff082453835cc3c84d33813685",
   ".claude/skills/ig-viral/SKILL.md": "0b9b50a8bffa149b8c4941d1da8a88509d8f66f86bf6eb9505bc4fda340e0f90",
   ".claude/skills/ig-viral/swipe.py": "ad8537fc13f8fb7c49bd8f6a43260710e798f8f022cc7e5e35a1c21649347f37",
-  ".claude/skills/instagram-content/SKILL.md": "0aeb1573716139a09344077d735bef9f0159bfcf6dea8a2c0064ba835ecbc217",
+  ".claude/skills/instagram-content/SKILL.md": "a3102e23dafd63ef9b32b87b48d6290c34727cda3e607f0034d29673776fcd4b",
   ".claude/skills/launch/SKILL.md": "4b0254fc884632c67a4f4f4e27013f63843da1beb67a2d78b1e6c6f52b51df94",
   ".claude/skills/launch/references/shipped-changes.md": "873c79d17d3f428147348a9cc2a5e3d6bb8282cf13fc8a143d539840e8abaa96",
   ".claude/skills/launch/references/site-launch-qa.md": "aac0447d0d518468e86e971f4e781b61ee05e81dada402e2edcef709cc6418ab",
@@ -105,7 +105,7 @@
   "00-START-HERE/INSTAGRAM-MCP-SETUP_UA.md": "d79e6d549841af07a8a667c57c8af01898bc4171b96cbd0e44c19f098bcead63",
   "00-START-HERE/PROGRAM-ALIGNMENT-MATRIX_UA.md": "8fa9cd64b33eb9484ce23359b7a2ba832aa28165b3e06879d1709e92f1b4cf5a",
   "00-START-HERE/REPOSITORY_GUIDE_UA.md": "d9a9de8eec7eeaf13be1230ac93323e169632cbefa49e1611650604e999c8098",
-  "00-START-HERE/SMOKE-SCENARIOS_UA.md": "8f5b5cd8686f5fcc1742974da4496c1dbdc02d9dcf51035f834ee882d030c6d7",
+  "00-START-HERE/SMOKE-SCENARIOS_UA.md": "e1b8d121b24e9e49b736c37947543f8fe365eafc5ac8608a5f2ae730520cffb7",
   "00-START-HERE/START_CLAUDE_CODE_UA.md": "dfb904d42df1a02a4df2380567fff4d4eef15553c48fb960321ce01b8b21f44d",
   "00-START-HERE/UPDATE-AI-LAB_UA.md": "56dabd53acedf1ff873953bf1b2a870594d7be5c2feb2a579c81b9a2fb8bcc82",
   "00-START-HERE/UPLOAD-TO-YOUR-GITHUB_UA.md": "a45a10462f73eeec0736a4845a3eaf98e6a446f375665fe1e907df29cee8c72d",
@@ -210,7 +210,7 @@
   "06-WEBSITE-BUILDER/templates/SITEMAP_TEMPLATE.md": "e6354fb102d1880db2d1fb723b68b60e70f7192e74e104b01216b1c784eba954",
   "06-WEBSITE-BUILDER/templates/USER_JOURNEYS_TEMPLATE.md": "3448c45503c3e6ad555f3b382ebaf775370b55073eafc8155da63a4bb9e39728",
   "06-WEBSITE-BUILDER/templates/WEBSITE_BRIEF_TEMPLATE.md": "c086b7525f2efea70afc0868231cb0ea8d99c0e454c989300fc8d30532ef5ee8",
-  "07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md": "c92e9fedfad71dd428c6e137109e2beb90969aca18df0363d9f3e4d223426351",
+  "07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md": "b23b3e1693beddc83bfcc23fa92f1aa812d57f4680f4c3f263e6dd98919f2759",
   "07-INSTAGRAM-CONTENT-STUDIO/INSTAGRAM-VISUAL-GRID-PLANNER.md": "7d8de82e38c1c45924490762363e7df61558977b30bad3369379533c3b880009",
   "07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md": "06a302aa037d06f6529d9f397d9a91766f9e1ea2ff2f1fa9935003e5f62bcbb7",
   "07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md": "1cd176e98338b40cf83c097c01181c039a366a62a92016ade6a3d94a1ad50050",
@@ -350,7 +350,7 @@
   "scripts/update_ai_lab.py": "4f2f6afe5161f15aa1569a870be58e09bc8f0bf1d9c3c67823d45d24134c711a",
   "tests/prototype_check.test.mjs": "315250e9591eaed2ca3c6b9e8f8fb39273f4b0640a7d35d67699d1c734c65563",
   "tests/test_check_repo.py": "6494fa2bf65682476412b0442376ffd2310808eb1a35fa3d4f791138ddf23432",
-  "tests/test_onboarding_hook.py": "dc8eb04007176c40a6e6eb73b9678a2e0d9855604e3719cd397994a7f9e0b50f",
+  "tests/test_onboarding_hook.py": "62ce58f4c2a4599456373840ac6dcfa15dc70f0088401c52ff7a0829bf9138c9",
   "tests/test_routing.py": "38a9ba042202975d364e5bb9639a31ca4202a7d78925f533c636df179033f82f",
   "tests/test_status.py": "89095e620deaad049ae0b86c97f4fc966ed392fa2435e2deee54a31489e9d91d",
   "tests/test_topic_check.py": "a84feb427ebe1f50e6ab53c3d757e750f5feb38c0be4a48b8e97efef45ade294",
@@ -358,6 +358,7 @@
  },
  "history": {
   ".claude/hooks/onboarding-trigger.py": [
+   "33430fc4c7b398250fbcea0f84304ede46a3a636dfdda0003caa7d8f2d7517fd",
    "e4c3f4415e8f5c8dcbd5e3f40d2d2bed8652fc2ed44e6da13eb2e3de20a19895"
   ],
   ".claude/skills/ai-lab-update/SKILL.md": [
@@ -417,6 +418,7 @@
    "c6d5145dd100fdefd5104f980f868cfddffe4653747d0c795d0d51f093e09fe9"
   ],
   ".claude/skills/ig-plan/SKILL.md": [
+   "da4cf9991babac10656cc31faca33a63b32336a35354f928223dee15582704ff",
    "df18864d060c926a186a30246c7fef2a794e16aa3a71b574de2e9a1d229e9c1d"
   ],
   ".claude/skills/ig-reel/SKILL.md": [
@@ -430,6 +432,7 @@
   ],
   ".claude/skills/instagram-content/SKILL.md": [
    "07334cd71aec5cf7db35020569d3c75879a7eb1e05f9693b809bb91315038ac8",
+   "0aeb1573716139a09344077d735bef9f0159bfcf6dea8a2c0064ba835ecbc217",
    "1dbd8efcf3b7fd6eb0af14b7781ef07fea9ed7a1624f0e7e03b3a9fa29a25df9",
    "44cdf9a17c357fbb2da0665aa0b988c0607512900c9ab3f0b90f419793a85660",
    "7ef0b50190fd25378715db9fe7fe794a2625d5a9f53623ca5a0ff236f58975d6",
@@ -604,6 +607,7 @@
    "7a2a81638471ac5f1cbd012470fef09c35317d8dd2225302b3f8e94c2741667b",
    "809c318f98c598637d5d5187b796d3faf13d7ba2023fe699de057520fb501436",
    "83ef3ebf20c14cec7232798d133afe2288b7341b607d2722aac1558f108becd4",
+   "8f5b5cd8686f5fcc1742974da4496c1dbdc02d9dcf51035f834ee882d030c6d7",
    "af037c1186d0ea71c9ccddaa96e384586f0f714168c05c9a399bec443bfe9173",
    "c43f83b2a4502757d0da8638202244f74409f01481c1e4dc2e5da683e5c575e2",
    "d972266cc5d2be71df8e0ac66b35f15cfc17f8925f9306bbd44c7c94a5c61333",
@@ -763,6 +767,7 @@
   "07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md": [
    "08d8fa5fd67803e27e39672ef92cf803372845131a2564434f1412dd79c91841",
    "9d5d288166982c11d1e139c90b6df1cd3bce581ed59d8ca42f7b45c44b1aa94e",
+   "c92e9fedfad71dd428c6e137109e2beb90969aca18df0363d9f3e4d223426351",
    "dc9dec97330bcbeaf053971b40a86117d3f5e6e2a4a65ddfa9ff48637dbfd900",
    "f8073c3179421554362e29cfccaed4cde5f81e32ce825e109f248b992107bb17"
   ],
@@ -1077,6 +1082,7 @@
   ],
   "tests/test_onboarding_hook.py": [
    "86abb33c4a901ad043e6cf87a6eb359f83ecfdb53ff854c9264a8859262957fc",
+   "dc8eb04007176c40a6e6eb73b9678a2e0d9855604e3719cd397994a7f9e0b50f",
    "e6446232ba04b7c2b5f94acc428a99ae5270144688821e1cd0bae106dd773e1d"
   ],
   "tests/test_routing.py": [

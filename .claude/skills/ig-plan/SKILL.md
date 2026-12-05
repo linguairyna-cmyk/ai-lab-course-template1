@@ -22,6 +22,14 @@ For a new content-creation task, make sure you understand its purpose, audience,
 This Skill produces drafts/analysis for user review. Do not publish, send DMs, or take external account actions.
 
 
+**AI LAB route check (first).** If the user wrote a bare «контент» / «контент-план» /
+«план контенту», or wants plan texts for several platforms or a plan «в артефакті»,
+this Skill is not the entry point: follow
+`07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md` (short report on the
+person's files, then exactly one first question about the topic approach — one
+topic for all platforms, separate topics, or mixed — then the rest). Use this Skill
+for a list of topics without texts, or as a step inside that process.
+
 # ig-plan
 
 The control room. Everything else in this pack executes; this decides what gets

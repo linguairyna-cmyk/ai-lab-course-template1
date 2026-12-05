@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Inject context for a standalone greeting.
+"""Inject context for a standalone greeting or a bare content-plan request.
 
 - No completed profile → first-run onboarding instructions.
 - Completed profile with open items in .user-profile/session-log.md → offer to continue them («що далі»).
+- A bare «контент» / «контент-план» request → the interactive content-plan route
+  (07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md), first question about topics.
 
 Read-only: checks only the submitted prompt and local profile files.
 No network calls, telemetry, writes, or external account access.
@@ -45,6 +47,28 @@ RESUME_CONTEXT = (
     "«З чого продовжимо?». Show other items only if asked. Do not restart onboarding. "
     "Before continuing, open the files the item mentions and check they are current. "
     "Use the project-local /status Skill for details (python3 scripts/status.py).\n"
+)
+CONTENT_PLAN_CONTEXT = (
+    "[AI LAB — INTERACTIVE CONTENT PLAN]\n"
+    "The user asked for content / a content plan without naming one specific piece. "
+    "Use the project-local /instagram-content Skill and follow "
+    "07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md from step 0, in this order:\n"
+    "1. Without asking, open every file about this person (.user-profile/, corrections-log, approved examples, "
+    "topics-log, session-log, PERSONAL-PROFILES/, approved PROJECTS/) and give a short factual report (3-5 lines).\n"
+    "2. In the same message ask exactly ONE question, the topic approach: one topic rewritten for every platform, "
+    "separate topics per platform, or mixed (the three options from the document). Do not answer it for the user, "
+    "do not pick a default, and do not ask any other interview question before it.\n"
+    "Only after that: the rest of the interview one question at a time, the topic repetition check, a short brief "
+    "and its approval. The texts go into a private artifact page in the person's own design system "
+    "(checked before showing), not into the chat. Never publish or schedule anything. Answer in Ukrainian.\n"
+)
+CONTENT_PLAN_RE = re.compile(
+    r"^(?:(?:давай|зроби|зробимо|хочу|потрібен|потрібно|треба|склади|створи|напиши|мені|будь ласка|ну)\s+)*"
+    r"(?:(?:інтерактивний|новий|наступний|мій)\s+)?"
+    r"(?:контент(?:\s+план)?|план\s+контенту)"
+    r"(?:\s+(?:в|у)\s+артефакті)?"
+    r"(?:\s+на\s+(?:тиждень|місяць|два\s+тижні|2\s+тижні|наступний\s+тиждень))?"
+    r"(?:\s+(?:з\s+текстами|будь\s+ласка))?$"
 )
 OPEN_STATUSES = {"відкрито", "в роботі", "очікує", "очікує погодження", "open", "in_progress", "waiting"}
 MAX_ITEMS = 3
@@ -112,7 +136,12 @@ def main() -> int:
     if not isinstance(payload, dict):
         return 0
     prompt = payload.get("prompt")
-    if not isinstance(prompt, str) or normalize_greeting(prompt) not in GREETINGS:
+    if not isinstance(prompt, str):
+        return 0
+    if CONTENT_PLAN_RE.match(normalize_greeting(prompt)):
+        emit(CONTENT_PLAN_CONTEXT)
+        return 0
+    if normalize_greeting(prompt) not in GREETINGS:
         return 0
     try:
         root = resolve_project_root(payload)
@@ -125,6 +154,11 @@ def main() -> int:
         context = RESUME_CONTEXT.format(items="\n".join(items))
     else:
         context = CONTEXT
+    emit(context)
+    return 0
+
+
+def emit(context: str) -> None:
     output = {
         "hookSpecificOutput": {
             "hookEventName": "UserPromptSubmit",
@@ -132,7 +166,6 @@ def main() -> int:
         }
     }
     sys.stdout.write(json.dumps(output, ensure_ascii=False))
-    return 0
 
 
 if __name__ == "__main__":

@@ -96,6 +96,23 @@ class OnboardingHookTest(unittest.TestCase):
         self.write_log(["| 2026-12-01 | Карусель | Текст погоджено | Зробити макет | x | відкрито |"])
         self.assertSilent(run_hook("зроби пост", self.project, status={"status": "completed"}))
 
+    def test_bare_content_request_routes_to_content_plan_artifact(self):
+        for status in (None, {"status": "completed"}):
+            for prompt in ["контент", "Контент!", "контент-план", "давай контент", "зроби контент-план на тиждень",
+                           "інтерактивний контент-план", "контент план в артефакті", "план контенту на місяць"]:
+                with self.subTest(prompt=prompt, status=status):
+                    result = run_hook(prompt, self.project, status=status)
+                    ctx = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+                    self.assertIn("CONTENT-PLAN-ARTIFACT_UA.md", ctx)
+                    self.assertIn("ONE question", ctx)
+                    self.assertNotIn("/onboarding", ctx)
+
+    def test_specific_content_requests_are_not_hijacked(self):
+        for prompt in ["контент про вигорання для Threads", "напиши пост про планування",
+                       "зроби карусель про помилки", "контент-стратегія"]:
+            with self.subTest(prompt=prompt):
+                self.assertSilent(run_hook(prompt, self.project, status={"status": "completed"}))
+
     def test_context_keeps_stale_voice_file_rule(self):
         data = json.loads(run_hook("hello", self.project).stdout)
         self.assertIn("02-INSTAGRAM-AGENT/voice.md", data["hookSpecificOutput"]["additionalContext"])
