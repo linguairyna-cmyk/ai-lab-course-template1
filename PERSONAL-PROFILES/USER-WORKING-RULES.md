@@ -12,4 +12,4 @@ When the user explicitly says “запам'ятай”, “запам'ятай 
 
 ## Absolute exclusions
 
-Never commit `.user-profile/`, private media (photos, videos or audio), student data, secrets, credentials, tokens, keys, private messages or other confidential/sensitive information. Inspect the changed files before committing. If content safety is uncertain, do not commit; ask the user. This exclusion overrides the standing merge permission.
+Never commit `.user-profile/` (the only exception is the automatic `ai-lab-memory` branch maintained by `scripts/memory.py`), private media (photos, videos or audio), student data, secrets, credentials, tokens, keys, private messages or other confidential/sensitive information. Inspect the changed files before committing. If content safety is uncertain, do not commit; ask the user. This exclusion overrides the standing merge permission.

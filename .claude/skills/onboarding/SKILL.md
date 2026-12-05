@@ -117,4 +117,4 @@ description: >-
 
 Після погодження профілю створюй лише релевантні локальні файли: .user-profile/voice.md, voice-evidence.md, brand-dna.md, business-profile.md, offers.md, audience.md, proof-bank.md, design-system.md, working-preferences.md, profile.json та onboarding-status.json.
 
-Не заповнюй невідомі поля припущеннями. Розрізняй CONFIRMED FACT, SUPPORTED INFERENCE, HYPOTHESIS, UNKNOWN та OUTDATED. Статус completed/profile_approved став лише після прямого схвалення людини. .user-profile/ залишається локальною, ігнорується Git та виключається зі спільних ZIP.
+Не заповнюй невідомі поля припущеннями. Розрізняй CONFIRMED FACT, SUPPORTED INFERENCE, HYPOTHESIS, UNKNOWN та OUTDATED. Статус completed/profile_approved став лише після прямого схвалення людини. .user-profile/ ігнорується Git у звичайних гілках та виключається зі спільних ZIP; між чатами її автоматично зберігає пам'ять AI LAB у приватній гілці `ai-lab-memory` власного репозиторію (`00-START-HERE/MEMORY-BETWEEN-CHATS_UA.md`). Після погодження профілю можна одним реченням сказати людині, що наступні чати пам'ятатимуть його самі.
