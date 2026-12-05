@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Кабінет учня — прототип</title>
+  <meta name="description" content="Інтерактивний прототип навчального застосунку з тестовими даними">
+  <!-- Екрани, які Prototype Check має відкрити навіть без прямого посилання (стани, інша роль). -->
+  <meta name="prototype-routes" content="#/empty, #/error, #/review, #/lesson/l2">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">Перейти до змісту</a>
+  <div class="prototype-banner" role="note">
+    Прототип із вигаданими тестовими даними. Нічого не зберігається на сервері.
+  </div>
+
+  <header class="app-header">
+    <a class="brand" href="#/">[ЗАГЛУШКА: Назва школи]</a>
+    <label class="role-switch">
+      <span>Роль</span>
+      <select id="role" aria-label="Переглянути як роль">
+        <option value="student">Учень</option>
+        <option value="teacher">Викладач</option>
+      </select>
+    </label>
+  </header>
+
+  <main id="view" class="view" tabindex="-1" aria-live="polite"></main>
+
+  <nav class="tabbar" aria-label="Розділи застосунку">
+    <a href="#/" data-tab="home">Головна</a>
+    <a href="#/courses" data-tab="courses">Курси</a>
+    <a href="#/homework" data-tab="homework">Завдання</a>
+    <a href="#/profile" data-tab="profile">Профіль</a>
+  </nav>
+
+  <script src="mock-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

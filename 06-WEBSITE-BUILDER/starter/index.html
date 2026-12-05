@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>[ЗАГЛУШКА: назва курсу] — сайт-прототип</title>
+  <meta name="description" content="[ЗАГЛУШКА: один рядок про те, для кого курс і який результат він дає]">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти до змісту</a>
+
+  <div class="prototype-banner" role="note">
+    Прототип із тестовими даними. Усі тексти в [квадратних дужках] — заглушки, їх замінюють погодженим текстом.
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="#top">[ЗАГЛУШКА: Логотип]</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Меню</button>
+      <nav id="site-nav" class="site-nav" aria-label="Головне меню">
+        <a href="#for-whom">Для кого</a>
+        <a href="#program">Програма</a>
+        <a href="#about">Про автора</a>
+        <a href="#faq">Питання</a>
+        <a class="btn btn-small" href="#signup">Записатися</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="top" class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">[ЗАГЛУШКА: формат · старт · тривалість]</p>
+        <h1>[ЗАГЛУШКА: головна обіцянка курсу простими словами]</h1>
+        <p class="lead">[ЗАГЛУШКА: 1–2 речення: для кого це і що зміниться після навчання. Без вигаданих цифр і гарантій.]</p>
+        <div class="hero-actions">
+          <a class="btn" href="#signup">Записатися</a>
+          <a class="btn btn-ghost" href="#program">Подивитися програму</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="for-whom" class="section">
+      <div class="container">
+        <h2>Для кого цей курс</h2>
+        <ul class="cards">
+          <li class="card">
+            <h3>[ЗАГЛУШКА: сегмент 1]</h3>
+            <p>[ЗАГЛУШКА: конкретна ситуація або біль цієї людини]</p>
+          </li>
+          <li class="card">
+            <h3>[ЗАГЛУШКА: сегмент 2]</h3>
+            <p>[ЗАГЛУШКА: конкретна ситуація або біль цієї людини]</p>
+          </li>
+          <li class="card">
+            <h3>[ЗАГЛУШКА: сегмент 3]</h3>
+            <p>[ЗАГЛУШКА: конкретна ситуація або біль цієї людини]</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="program" class="section section-alt">
+      <div class="container">
+        <h2>Програма</h2>
+        <ol class="program">
+          <li><strong>Модуль 1. [ЗАГЛУШКА: назва]</strong><span>[ЗАГЛУШКА: що людина вміє після модуля]</span></li>
+          <li><strong>Модуль 2. [ЗАГЛУШКА: назва]</strong><span>[ЗАГЛУШКА: що людина вміє після модуля]</span></li>
+          <li><strong>Модуль 3. [ЗАГЛУШКА: назва]</strong><span>[ЗАГЛУШКА: що людина вміє після модуля]</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="about" class="section">
+      <div class="container about">
+        <div class="photo-placeholder" role="img" aria-label="Місце для погодженого фото автора">Фото автора</div>
+        <div>
+          <h2>Про автора</h2>
+          <p>[ЗАГЛУШКА: лише підтверджені факти з профілю — досвід, підхід, чим відрізняється. Без вигаданих кейсів, сертифікатів і відгуків.]</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-alt">
+      <div class="container">
+        <h2>Часті питання</h2>
+        <details>
+          <summary>[ЗАГЛУШКА: питання 1]</summary>
+          <p>[ЗАГЛУШКА: відповідь]</p>
+        </details>
+        <details>
+          <summary>[ЗАГЛУШКА: питання 2]</summary>
+          <p>[ЗАГЛУШКА: відповідь]</p>
+        </details>
+        <details>
+          <summary>[ЗАГЛУШКА: питання 3]</summary>
+          <p>[ЗАГЛУШКА: відповідь]</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="signup" class="section">
+      <div class="container narrow">
+        <h2>Записатися</h2>
+        <p>[ЗАГЛУШКА: що станеться після заявки і коли людина отримає відповідь]</p>
+        <form id="signup-form" class="form" novalidate>
+          <div class="field">
+            <label for="name">Ім'я</label>
+            <input id="name" name="name" type="text" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="contact">Telegram або email</label>
+            <input id="contact" name="contact" type="text" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="level">Ваш рівень</label>
+            <select id="level" name="level">
+              <option value="">Оберіть варіант</option>
+              <option>[ЗАГЛУШКА: варіант 1]</option>
+              <option>[ЗАГЛУШКА: варіант 2]</option>
+            </select>
+          </div>
+          <label class="check">
+            <input type="checkbox" name="consent" required>
+            <span>Погоджуюся на обробку даних для відповіді на заявку</span>
+          </label>
+          <button class="btn" type="submit">Надіслати заявку</button>
+          <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© [ЗАГЛУШКА: рік і ім'я / назва школи]</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

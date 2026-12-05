@@ -1,0 +1,67 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# Per-user onboarding data — never commit or distribute
+.user-profile/
+
+# Generated distribution and local temporary files
+dist/
+.tmp/
+.temp/
+
+# Dependencies and build output
+node_modules/
+build/
+.cache/
+.next/
+coverage/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local editor / OS files
+.DS_Store
+.vscode/
+.idea/
+
+# Carousel Kit output (rendered slides, reports)
+carousel-output/
+grid-output/
+
+# Private media — photos, video and audio never go to GitHub.
+# Video Studio takes input from Google Drive; Carousel photos stay in .user-profile/ or locally.
+# If a project truly needs a public, licence-cleared image (e.g. a logo), discuss it first:
+# scripts/check_repo.py will still flag it, and git add -f is required on purpose.
+*.mp4
+*.MP4
+*.mov
+*.MOV
+*.m4v
+*.avi
+*.mkv
+*.webm
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.jpg
+*.JPG
+*.jpeg
+*.JPEG
+*.png
+*.PNG
+*.heic
+*.HEIC
+*.heif
+*.gif
+*.webp
+
+# Prototype Check output (screenshots, reports)
+prototype-check-output/

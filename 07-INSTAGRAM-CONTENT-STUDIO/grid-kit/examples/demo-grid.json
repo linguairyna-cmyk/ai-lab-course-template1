@@ -1,0 +1,18 @@
+{
+  "$comment": "Демо-сітка для тестів і прикладу. Обкладинки — векторні ілюстрації, тексти нейтральні; це не чийсь контент.",
+  "title": "Демо: сітка на 9 постів",
+  "crop": "3:4",
+  "tiles": [
+    { "id": "P1", "post": "Знайомство", "format": "post", "image": "covers/01-portrait.svg", "status": "approved", "pinned": true,
+      "critical": [{ "label": "заголовок", "x": 20, "y": 12, "w": 60, "h": 7 }] },
+    { "id": "N1", "post": "5 порад для розмови", "format": "carousel", "image": "covers/02-tips.svg", "status": "approved",
+      "critical": [{ "label": "заголовок", "x": 30, "y": 12, "w": 40, "h": 7 }] },
+    { "id": "N2", "post": "Цитата тижня", "format": "post", "image": "covers/03-quote.svg", "status": "approved" },
+    { "id": "N3", "post": "Урок за 5 хвилин", "format": "reel", "image": "covers/04-lesson.svg", "status": "approved" },
+    { "id": "N4", "post": "За лаштунками", "format": "reel", "image": "covers/05-behind.svg", "status": "draft", "focus": "50% 40%" },
+    { "id": "N5", "post": "Відгук учня", "format": "carousel", "cover_text": "Відгук — чекаємо дозволу на публікацію", "color": "#E6E1DA" },
+    { "id": "N6", "post": "Типові помилки", "format": "carousel", "image": "covers/06-mistakes.svg", "status": "approved" },
+    { "id": "O1", "post": "Опублікований пост", "format": "post", "image": "covers/07-old-a.svg", "existing": true },
+    { "id": "O2", "post": "Опублікований пост", "format": "reel", "image": "covers/08-old-b.svg", "existing": true }
+  ]
+}

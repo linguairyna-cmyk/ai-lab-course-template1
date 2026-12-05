@@ -1,0 +1,422 @@
+{
+  "$comment": "Єдиний реєстр Skills AI LAB. Кожна папка в .claude/skills/ має бути тут. Перевіряється scripts/check_repo.py.",
+  "groups": {
+    "core": "Основні модулі; user_facing_command=true — показуються в меню та вітанні",
+    "instagram-internal": "Внутрішні Instagram Skills; не показуються в меню, запускаються через /instagram-content або за змістом",
+    "marketing": "Імпортовані Marketing Skills; запускає лише /instagram-content",
+    "experimental": "Експериментальні; ніколи не показуються в меню й не вибираються автоматично"
+  },
+  "skills": [
+    {
+      "name": "onboarding",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": true,
+      "source": "AI LAB",
+      "purpose": "Персональне налаштування: профіль, Tone of Voice, Brand DNA, аудиторія",
+      "triggers": [
+        "окреме перше «привіт»/«hello» без завершеного профілю",
+        "Tone of Voice",
+        "мій стиль",
+        "голос бренду",
+        "налаштуй під мене"
+      ]
+    },
+    {
+      "name": "menu",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": true,
+      "source": "AI LAB",
+      "purpose": "Головне меню та маршрутизація, коли намір неочевидний",
+      "triggers": [
+        "меню",
+        "що ти вмієш",
+        "з чого почати"
+      ]
+    },
+    {
+      "name": "status",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": true,
+      "source": "AI LAB",
+      "purpose": "«Що далі»: незавершена робота з журналу сесій і пропозиція продовжити; веде .user-profile/session-log.md",
+      "triggers": [
+        "що далі",
+        "на чому ми зупинились",
+        "продовжимо",
+        "статус",
+        "привітання при налаштованому профілі, якщо є відкриті справи"
+      ]
+    },
+    {
+      "name": "ai-lab-update",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "AI LAB",
+      "purpose": "Оновлення власної копії AI LAB з шаблону без зміни особистих даних і проєктів",
+      "triggers": [
+        "онови AI LAB",
+        "оновлення AI LAB",
+        "нова версія AI LAB",
+        "підтягни оновлення шаблону"
+      ]
+    },
+    {
+      "name": "instagram-content",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": true,
+      "source": "AI LAB",
+      "purpose": "Єдиний координатор контенту й органічного маркетингу; сам обирає Marketing та ig-* Skills",
+      "triggers": [
+        "контент",
+        "пост",
+        "Instagram",
+        "Telegram-контент",
+        "прогрів",
+        "запуск/набір на курс",
+        "Reels-ідея/сценарій",
+        "Stories",
+        "контент-план",
+        "контент-стратегія",
+        "дослідження аудиторії",
+        "аналіз конкурентів",
+        "офер курсу",
+        "Instagram-сітка",
+        "обкладинки постів"
+      ]
+    },
+    {
+      "name": "carousel-studio",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": true,
+      "source": "AI LAB",
+      "purpose": "Каруселі: текст, Design System, макет",
+      "triggers": [
+        "карусель",
+        "слайди",
+        "карусельний пост"
+      ]
+    },
+    {
+      "name": "threads-studio",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "AI LAB",
+      "purpose": "Threads: хуки, окремі пости, ланцюжки, прогріви",
+      "triggers": [
+        "тредс",
+        "Threads",
+        "тред",
+        "ланцюжок",
+        "серія тредсів",
+        "прогрів у Threads"
+      ]
+    },
+    {
+      "name": "competitor-research",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "AI LAB",
+      "purpose": "Дослідження Instagram-конкурентів за URL/username через Claude in Chrome; Markdown-звіт",
+      "triggers": [
+        "посилання на Instagram-профіль, пост чи Reel",
+        "username конкурента"
+      ],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "video-studio",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": true,
+      "source": "AI LAB",
+      "purpose": "Монтаж готових відео (REEL AI STUDIO v12 + Video Editing Toolkit V1)",
+      "triggers": [
+        "відео (готові файли)",
+        "монтаж",
+        "змонтуй",
+        "edit video"
+      ]
+    },
+    {
+      "name": "app-builder",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": true,
+      "source": "AI LAB",
+      "purpose": "Навчальні застосунки: discovery → прототип → код",
+      "triggers": [
+        "застосунок",
+        "додаток",
+        "платформа",
+        "кабінет учня",
+        "Telegram Mini App"
+      ]
+    },
+    {
+      "name": "website-builder",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": true,
+      "source": "AI LAB",
+      "purpose": "Сайти: discovery → прототип → production",
+      "triggers": [
+        "сайт",
+        "лендінг",
+        "вебсайт",
+        "website"
+      ]
+    },
+    {
+      "name": "ig-audit",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Аналіз уже опублікованого контенту",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-caption",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Підписи та хештеги",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-carousel",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Структура й копірайтинг каруселі",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-comment",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Коментарі до чужих публікацій",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-dm",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Сценарії DM (лише чернетки, без надсилання)",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-human",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Локальна евристика очищення тексту від AI-кліше",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-plan",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Тижневий план публікацій",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-profile",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Аудит профілю за рубрикою",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-reel",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Сценарій Reels, хуки, таймінг",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-reply",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Відповіді на коментарі (лише чернетки)",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-repurpose",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Довгий матеріал → короткий контент",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-story",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Послідовність Stories",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-viral",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
+      "purpose": "Swipe file сильних Reels у ніші",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "ig-grid-planner",
+      "group": "instagram-internal",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "AI LAB",
+      "purpose": "Планування й аудит візуальної сітки профілю та обкладинок",
+      "triggers": [
+        "Instagram-сітка",
+        "візуальна сітка",
+        "розклади пости у профілі",
+        "зроби стрічку естетичною"
+      ],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "customer-research",
+      "group": "marketing",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "coreyhaines31/marketingskills (MIT) — 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md",
+      "purpose": "Дослідження аудиторії",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "competitor-profiling",
+      "group": "marketing",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "coreyhaines31/marketingskills (MIT) — 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md",
+      "purpose": "Публічне дослідження конкурентів поза Instagram (сайти, офери, ціни)",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "offers",
+      "group": "marketing",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "coreyhaines31/marketingskills (MIT) — 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md",
+      "purpose": "Покращення оферу",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "marketing-psychology",
+      "group": "marketing",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "coreyhaines31/marketingskills (MIT) — 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md",
+      "purpose": "Етичні психологічні принципи",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "content-strategy",
+      "group": "marketing",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "coreyhaines31/marketingskills (MIT) — 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md",
+      "purpose": "Контент-стратегія й календар",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "launch",
+      "group": "marketing",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "coreyhaines31/marketingskills (MIT) — 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md",
+      "purpose": "Запуск курсу/інтенсиву",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "social",
+      "group": "marketing",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "coreyhaines31/marketingskills (MIT) — 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md",
+      "purpose": "Логіка органічних соцмереж",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "copywriting",
+      "group": "marketing",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "coreyhaines31/marketingskills (MIT) — 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md",
+      "purpose": "Продажні тексти",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "copy-editing",
+      "group": "marketing",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "coreyhaines31/marketingskills (MIT) — 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md",
+      "purpose": "Редагування текстів",
+      "triggers": [],
+      "route_via": "instagram-content"
+    },
+    {
+      "name": "video-studio-v2",
+      "group": "experimental",
+      "status": "experimental",
+      "user_facing_command": false,
+      "source": "AI LAB",
+      "purpose": "Експериментальний пакетний монтаж; лише за явним запитом власника, не показувати в меню",
+      "triggers": []
+    }
+  ]
+}
