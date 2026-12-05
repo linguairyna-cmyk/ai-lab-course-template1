@@ -7,6 +7,7 @@ on:
       - "tests/prototype_check.test.mjs"
       - "05-TEACHER-APP-BUILDER/starter/**"
       - "06-WEBSITE-BUILDER/starter/**"
+      - "06-WEBSITE-BUILDER/starter-business-card/**"
       - ".github/workflows/prototype-check-tests.yml"
   pull_request:
     paths:
@@ -14,6 +15,7 @@ on:
       - "tests/prototype_check.test.mjs"
       - "05-TEACHER-APP-BUILDER/starter/**"
       - "06-WEBSITE-BUILDER/starter/**"
+      - "06-WEBSITE-BUILDER/starter-business-card/**"
       - ".github/workflows/prototype-check-tests.yml"
   workflow_dispatch:
 

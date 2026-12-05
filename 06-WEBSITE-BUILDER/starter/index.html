@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>[ЗАГЛУШКА: назва курсу] — сайт-прототип</title>
   <meta name="description" content="[ЗАГЛУШКА: один рядок про те, для кого курс і який результат він дає]">
+  <!-- Сторінки без прямого посилання, які Prototype Check має відкрити. -->
+  <meta name="prototype-pages" content="thank-you.html">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти до змісту</a>
 
-  <div class="prototype-banner" role="note">
+  <div class="prototype-banner" role="note" data-prototype-only>
     Прототип із тестовими даними. Усі тексти в [квадратних дужках] — заглушки, їх замінюють погодженим текстом.
   </div>
 
@@ -123,7 +125,7 @@
           </div>
           <label class="check">
             <input type="checkbox" name="consent" required>
-            <span>Погоджуюся на обробку даних для відповіді на заявку</span>
+            <span>Погоджуюся на обробку даних для відповіді на заявку відповідно до <a href="privacy.html">політики конфіденційності</a></span>
           </label>
           <button class="btn" type="submit">Надіслати заявку</button>
           <p class="form-status" role="status" aria-live="polite"></p>
@@ -134,7 +136,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p>© [ЗАГЛУШКА: рік і ім'я / назва школи]</p>
+      <p>© [ЗАГЛУШКА: рік і ім'я / назва школи] · <a href="privacy.html">Політика конфіденційності</a></p>
     </div>
   </footer>
 

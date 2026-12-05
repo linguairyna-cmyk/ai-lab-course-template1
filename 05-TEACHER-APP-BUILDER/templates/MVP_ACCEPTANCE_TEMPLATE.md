@@ -1,13 +1,17 @@
-# MVP Acceptance Checklist
+# Чекліст готовності MVP
 
-- [ ] Main user journey works end to end
-- [ ] Roles and permissions are implemented
-- [ ] Authentication and recovery flows are checked
-- [ ] Database constraints and RLS policies are checked
-- [ ] Empty, loading, error and success states exist
-- [ ] Mobile layout is usable
-- [ ] Forms are validated
-- [ ] No secrets are committed or exposed in frontend
-- [ ] Tests, lint, typecheck and production build are run where available
-- [ ] Setup and deployment instructions are complete
-- [ ] Known limitations and unverified assumptions are documented
+Познач лише те, що реально перевірено. Неперевірене — у розділі «Обмеження».
+
+- [ ] Головний сценарій працює від початку до кінця
+- [ ] Ролі й дозволи реалізовано
+- [ ] Вхід і відновлення доступу перевірено
+- [ ] Обмеження бази даних і правила доступу (RLS) перевірено
+- [ ] Є стани «порожньо», «завантаження», «помилка» й «успіх»
+- [ ] Мобільна версія зручна
+- [ ] Форми перевіряють введені дані
+- [ ] Жодних секретів у коді чи у frontend
+- [ ] Запущено тести, lint, typecheck і production build (де налаштовано)
+- [ ] Інструкції з налаштування й розгортання повні
+- [ ] Відомі обмеження й неперевірені припущення записано
+
+## Обмеження й що не перевірено

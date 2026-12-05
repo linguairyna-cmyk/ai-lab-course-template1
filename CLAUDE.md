@@ -80,8 +80,8 @@
 - 02-INSTAGRAM-AGENT/ — внутрішній пакет спеціалізованих Instagram Skills, документація, походження й правила.
 - 03-CAROUSEL-STUDIO/ — master prompt Carousel Studio.
 - 04-REEL-AI-STUDIO/ — Reels editing master prompt, animation logic і motion effects.
-- 05-TEACHER-APP-BUILDER/ — схема, шаблони й стартовий прототип (`starter/`) навчальних застосунків.
-- 06-WEBSITE-BUILDER/ — схема, шаблони й стартовий прототип (`starter/`) сайтів.
+- 05-TEACHER-APP-BUILDER/ — схема, шаблони, стартовий прототип (`starter/`) і каркас production-версії (`production-starter/`: React/Vite + Supabase з RLS + Netlify) навчальних застосунків.
+- 06-WEBSITE-BUILDER/ — схема, шаблони й стартові прототипи сайтів (`starter/` — сторінка курсу, `starter-business-card/` — візитка).
 - 07-INSTAGRAM-CONTENT-STUDIO/ — interview-first Instagram workflow і Grid Kit (`grid-kit/`).
 - 08-VIDEO-STUDIO/ — video workflow.
 - 09-SYSTEM-MENU/ — головне меню та `SKILLS-REGISTRY.json` — єдиний реєстр усіх Skills (група, статус, тригери, маршрут).
@@ -123,7 +123,7 @@
 `/carousel-studio` + `03-CAROUSEL-STUDIO/FIRST-SESSION-AND-REPEAT-WORKFLOW_UA.md` і `DESIGN-SYSTEM-INTEGRATION.md`. Перша сесія: три проходи пошуку Design System, коротке фактичне повідомлення й лише «Готова почати?». Повторні сесії — без повторного онбордингу. Затверджена `.user-profile/design-system.md` (і проєктна, якщо є) — джерело правди. Ніколи не переносити голос чи дизайн однієї людини на іншу. Усі запитання й пояснення — українською. Для композиції пропонуй 2–3 макети з бібліотеки `03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md` (L01–L25; фото-макети — лише з власними фото людини; макет — лише композиція, стиль — з Design System). Технічну перевірку макета роби через `03-CAROUSEL-STUDIO/carousel-kit/` і виправляй усі FAIL до показу людині; без фактичного запуску не заявляй про автоматичну перевірку.
 
 ### App Builder і Website Builder
-`/app-builder`, `/website-builder`. Не починай з коду: discovery → архітектура/структура → дизайн → редагований прототип із тестовими даними → погодження → код. У `01-discovery/` створюй і читай `PROJECT_DECISION_LOG.md` за шаблоном `PROJECTS/_TEMPLATES/PROJECT-DECISION-LOG.template.md`. PROPOSED ≠ APPROVED; зберігай історію; повідомляй про DECISION_DRIFT. Інструкції — українською. Без окремого стеку прототип починається зі `starter/` модуля. Перед показом прототипу запусти `node scripts/prototype_check.mjs <папка> --type app|site` і виправ усі FAIL; перед production — те саме з `--release`. Без фактичного запуску не заявляй про автоматичну перевірку; вона не замінює Lighthouse і ручну перевірку доступності.
+`/app-builder`, `/website-builder`. Не починай з коду: discovery → архітектура/структура → дизайн → редагований прототип із тестовими даними → погодження → код. У `01-discovery/` створюй і читай `PROJECT_DECISION_LOG.md` за шаблоном `PROJECTS/_TEMPLATES/PROJECT-DECISION-LOG.template.md`. PROPOSED ≠ APPROVED; зберігай історію; повідомляй про DECISION_DRIFT. Інструкції — українською. Без окремого стеку прототип починається зі `starter/` модуля. Перед показом прототипу запусти `node scripts/prototype_check.mjs <папка> --type app|site` (з `--tokens .user-profile/design-tokens.json`, якщо файл є) і виправ усі FAIL; перед production — те саме з `--release`. Без фактичного запуску не заявляй про автоматичну перевірку; вона не замінює Lighthouse і ручну перевірку доступності.
 
 ### Video Studio
 `/video-studio` + канонічний prompt `04-REEL-AI-STUDIO/01_Master_Prompt/REEL_AI_STUDIO_Claude_GitHub_Chat_Build_Prompt_v12.md` (старі версії — в `_archive/`) + `VIDEO-EDITING-TOOLKIT/README.md`. REEL AI STUDIO працює через чат: не створюй окремий editor, timeline чи preview UI. Непорушні правила:

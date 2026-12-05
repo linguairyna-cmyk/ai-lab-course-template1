@@ -1,13 +1,17 @@
-# Website Design Brief
+# Дизайн-бриф сайту
 
-## Brand impression
-## Design direction and references
-## Color palette (HEX + contrast)
-## Typography (font names, weights, language coverage and licensing)
-## Type scale
-## Grid, spacing and content widths
-## Components (navigation, buttons, forms, cards)
-## Imagery and asset direction
-## Responsive breakpoints
-## Accessibility (contrast, keyboard, focus, semantic HTML)
-## Mobile-first decisions
+Якщо є затверджена `.user-profile/design-system.md` — посилайся на неї й записуй лише доповнення для сайту.
+
+## Яке враження має справляти сайт
+## Дизайн-напрямок і референси
+| Референс (посилання / джерело) | Що беремо | Чого не беремо |
+|---|---|---|
+## Палітра (HEX + контраст)
+## Шрифти (назва, накреслення, підтримка мов, ліцензія)
+## Шкала розмірів тексту
+## Сітка, відступи й ширина тексту
+## Компоненти (навігація, кнопки, форми, картки)
+## Фото, ілюстрації та інші матеріали
+## Адаптивність (breakpoints)
+## Доступність (контраст, клавіатура, фокус, семантична розмітка)
+## Рішення для мобільної версії

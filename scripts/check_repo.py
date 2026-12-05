@@ -42,6 +42,7 @@ LINK_ALLOWLIST = {
     "02-INSTAGRAM-AGENT/voice.md",
     # Owner-only tool, export-ignored: present in the private working repo, absent in the participant template.
     "scripts/sync_template.sh",
+    "scripts/template_lag.py",
     "PERSONAL-PROFILES/OWNER-WORKING-RULES.md",
 }
 # Files whose references are kept verbatim from upstream sources (provenance) and are not checked.
@@ -255,12 +256,25 @@ def docx_text(path: Path) -> str:
         return ""
 
 
+def export_ignored(files: list[Path]) -> list[Path]:
+    """Files marked export-ignore in .gitattributes (left out of `git archive`, so out of the template)."""
+    if not files:
+        return []
+    try:
+        out = subprocess.run(["git", "check-attr", "export-ignore", "--stdin"], cwd=ROOT, check=True,
+                             input="\n".join(rel(f) for f in files) + "\n", capture_output=True, text=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return []
+    return [ROOT / line.rsplit(": export-ignore: ", 1)[0] for line in out.splitlines() if line.endswith(": export-ignore: set")]
+
+
 def check_owner_data(files: list[Path], denylist: Path | None) -> list[str]:
     if denylist is None or not denylist.exists():
         return []
     patterns = load_denylist(denylist)
     problems = []
     skip = {denylist.resolve(), (ROOT / "scripts" / "check_repo.py").resolve()}
+    skip |= {f.resolve() for f in export_ignored(files)}  # owner-only files never reach the template
     for f in files:
         if f.resolve() in skip:
             continue

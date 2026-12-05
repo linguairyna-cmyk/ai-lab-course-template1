@@ -1,10 +1,11 @@
-# Data Model
+# Модель даних
 
-| Entity/table | Purpose | Important fields | Relationships | RLS / access policy |
+| Сутність / таблиця | Навіщо | Важливі поля | Зв'язки | Хто бачить і змінює (RLS) |
 |---|---|---|---|---|
 
-## ERD
-## Data retention
-## Sensitive data
-## Indexes and constraints
-## Migration strategy
+## Схема зв'язків (ERD)
+## Скільки зберігаємо дані
+## Чутливі дані
+Персональні дані учнів, оплати, відповіді на завдання: хто має доступ і чому.
+## Індекси й обмеження
+## Як змінюватимемо схему (міграції)

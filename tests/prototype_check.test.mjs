@@ -25,7 +25,8 @@ const GOOD_HEAD = `<meta charset="utf-8"><meta name="viewport" content="width=de
 
 test("parseArgs reads options", () => {
   const a = parseArgs(["site", "--type", "app", "--release", "--routes", "#/a, #/b", "--out", "o"]);
-  assert.deepEqual(a, { target: "site", type: "app", release: true, routes: ["#/a", "#/b"], out: "o" });
+  assert.deepEqual(a, { target: "site", type: "app", release: true, routes: ["#/a", "#/b"], tokens: null, out: "o" });
+  assert.equal(parseArgs(["x", "--tokens", "t.json"]).tokens, "t.json");
 });
 
 test("scanFiles finds secrets and placeholders", () => {
@@ -44,6 +45,12 @@ test("website starter has no FAIL in prototype mode", async () => {
   const { report } = await run({ target: path.join(ROOT, "06-WEBSITE-BUILDER/starter"), type: "site", out: tmp() });
   assert.equal(report.summary.FAIL, 0, JSON.stringify(report.results.filter((r) => r.level === "FAIL"), null, 2));
   assert.ok(checks(report, "INFO").has("Заглушки"));
+  assert.deepEqual(report.pages, ["index.html", "privacy.html", "thank-you.html"]);
+});
+
+test("business-card starter has no FAIL in prototype mode", async () => {
+  const { report } = await run({ target: path.join(ROOT, "06-WEBSITE-BUILDER/starter-business-card"), type: "site", out: tmp() });
+  assert.equal(report.summary.FAIL, 0, JSON.stringify(report.results.filter((r) => r.level === "FAIL"), null, 2));
 });
 
 test("website starter fails --release while placeholders remain", async () => {
@@ -110,6 +117,82 @@ test("external requests are blocked and reported as WARN", async () => {
   const { report } = await run({ target: dir, type: "site", out: tmp() });
   const warn = report.results.find((r) => r.check === "Зовнішні ресурси");
   assert.ok(warn && warn.level === "WARN" && warn.detail.includes("fonts.example.com"));
+});
+
+// ---------- клавіатура ----------
+
+test("keyboard: missing focus style and div-buttons are FAIL", async () => {
+  const dir = write(tmp(), {
+    "index.html": `<!DOCTYPE html><html lang="uk"><head>${GOOD_HEAD}<title>К</title>
+<style>a,button{outline:none!important;min-height:44px} .fake{cursor:pointer;padding:12px}</style></head>
+<body><h1>К</h1><a href="#x" id="x">Посилання</a><button type="button">Кнопка</button>
+<div class="card" onclick="alert(1)">Картка-кнопка</div><span role="button">Ще кнопка</span><div class="fake">Схоже на кнопку</div></body></html>`,
+  });
+  const { report } = await run({ target: dir, type: "site", out: tmp() });
+  const fail = checks(report, "FAIL");
+  assert.ok(fail.has("Видимий фокус"), [...fail].join(", "));
+  assert.ok(fail.has("Недоступно з клавіатури"), [...fail].join(", "));
+  assert.ok(checks(report, "WARN").has("Схоже на кнопку, але без клавіатури"));
+});
+
+test("keyboard: starters pass Tab traversal with visible focus", async () => {
+  for (const [dir, type] of [["06-WEBSITE-BUILDER/starter", "site"], ["06-WEBSITE-BUILDER/starter-business-card", "site"], ["05-TEACHER-APP-BUILDER/starter", "app"]]) {
+    const { report } = await run({ target: path.join(ROOT, dir), type, out: tmp() });
+    assert.ok(checks(report, "PASS").has("Робота з клавіатури"), dir);
+  }
+});
+
+// ---------- дизайн-система ----------
+
+const DS_PAGE = (extraCss = "") => `<!DOCTYPE html><html lang="uk"><head>${GOOD_HEAD}<title>Д</title>
+<style>body{font-family:"DejaVu Sans",sans-serif;color:#1e1a16;background:#f4efe8} h1{font-family:"DejaVu Serif",serif} ${extraCss}</style></head>
+<body><div class="prototype-banner" data-prototype-only style="background:#fff4d6;color:#4a3a00;font-family:Arial">Прототип</div>
+<h1>Заголовок</h1><p>Текст сторінки</p></body></html>`;
+const tokens = (over = {}) => JSON.stringify({
+  status: "approved",
+  colors: { background: "#F4EFE8", text: "#1E1A16", accent: "#9C3F1E" },
+  fonts: { heading: { family: "DejaVu Serif" }, body: { family: "DejaVu Sans" } },
+  ...over,
+});
+
+test("design system: matching fonts and colors pass; banner is ignored", async () => {
+  const dir = write(tmp(), { "index.html": DS_PAGE(), "design-tokens.json": tokens() });
+  const { report } = await run({ target: dir, type: "site", out: tmp() });
+  const pass = checks(report, "PASS");
+  assert.ok(pass.has("Шрифти з дизайн-системи") && pass.has("Кольори з палітри") && pass.has("Дизайн-система"),
+    JSON.stringify(report.results.filter((r) => r.level !== "PASS"), null, 2));
+  assert.equal(report.summary.FAIL, 0);
+});
+
+test("design system: foreign font is FAIL, off-palette color is WARN", async () => {
+  const dir = write(tmp(), { "index.html": DS_PAGE("p{font-family:monospace;color:#2255ee}") });
+  const tok = write(tmp(), { "t.json": tokens() });
+  const { report } = await run({ target: dir, type: "site", tokens: path.join(tok, "t.json"), out: tmp() });
+  assert.ok(checks(report, "FAIL").has("Шрифт не з дизайн-системи"));
+  const warn = report.results.find((r) => r.check === "Кольори поза палітрою");
+  assert.ok(warn && warn.detail.includes("#2255ee"));
+});
+
+test("design system: font that is not installed or loaded is FAIL", async () => {
+  const dir = write(tmp(), {
+    "index.html": DS_PAGE('h1{font-family:"Нема Такого Шрифту Pro",serif}'),
+    "design-tokens.json": tokens({ fonts: { heading: { family: "Нема Такого Шрифту Pro" }, body: { family: "DejaVu Sans" } } }),
+  });
+  const { report } = await run({ target: dir, type: "site", out: tmp() });
+  assert.ok(checks(report, "FAIL").has("Шрифт дизайн-системи не завантажився"));
+});
+
+test("design system: draft status is WARN in prototype and FAIL in --release", async () => {
+  const dir = write(tmp(), { "index.html": DS_PAGE(), "design-tokens.json": tokens({ status: "draft" }) });
+  const a = await run({ target: dir, type: "site", out: tmp() });
+  assert.ok(checks(a.report, "WARN").has("Дизайн-система"));
+  const b = await run({ target: dir, type: "site", release: true, out: tmp() });
+  assert.ok(checks(b.report, "FAIL").has("Дизайн-система"));
+});
+
+test("design system: invalid tokens are an input error", async () => {
+  const dir = write(tmp(), { "index.html": DS_PAGE(), "design-tokens.json": JSON.stringify({ colors: { text: "чорний" }, fonts: {} }) });
+  await assert.rejects(run({ target: dir, type: "site", out: tmp() }), /HEX/);
 });
 
 test("missing target is an input error", async () => {

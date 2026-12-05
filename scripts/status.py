@@ -140,11 +140,20 @@ def collect(root: Path, today: date | None = None) -> dict:
             suggest(P_OPEN, "Відео", "Ролик змонтовано — переглянь його й скажи, чи потрібні правки", rel(root, final))
 
     # 4. Projects: decisions waiting for approval.
-    for log in sorted((root / "PROJECTS").glob("*/01-discovery/PROJECT_DECISION_LOG.md")):
+    # Skills create PROJECTS/<slug>/{app,website}/01-discovery/; older projects used PROJECTS/<slug>/01-discovery/.
+    projects = root / "PROJECTS"
+    logs = sorted({*projects.glob("*/01-discovery/PROJECT_DECISION_LOG.md"),
+                   *projects.glob("*/*/01-discovery/PROJECT_DECISION_LOG.md")})
+    kinds = {"app": "застосунок", "website": "сайт"}
+    for log in logs:
         text = log.read_text(encoding="utf-8")
         proposed = len(re.findall(r"^- Status:\s*PROPOSED\b", text, flags=re.MULTILINE))
         if proposed:
-            name = log.parents[1].name
+            folder = log.parents[1]
+            if folder.parent == projects:
+                name = folder.name
+            else:
+                name = f"{folder.parent.name} ({kinds.get(folder.name, folder.name)})"
             suggest(P_WAITING, "Проєкт", f"«{name}»: {plural(proposed, 'рішення чекає', 'рішення чекають', 'рішень чекають')} погодження", rel(root, log))
 
     # 5. Carousels whose last check still has FAIL.

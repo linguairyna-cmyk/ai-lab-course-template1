@@ -65,3 +65,6 @@ grid-output/
 
 # Prototype Check output (screenshots, reports)
 prototype-check-output/
+
+# Isolated git worktrees of helper agents (Claude Code)
+.claude/worktrees/

@@ -1,13 +1,15 @@
-# SEO Brief
+# SEO-бриф
 
-## Business and location
-## Audience search intent
-## Page-to-keyword map
-## Unique title and meta description per page
-## Heading hierarchy
-## Internal links
-## Image alt text
-## Structured data candidates
-## Sitemap.xml and robots.txt
-## Indexing checks
-## Performance checks
+## Бізнес і географія
+## Що люди шукають (пошукові наміри аудиторії)
+## Сторінки й ключові запити
+| Сторінка | Головний запит | Додаткові запити |
+|---|---|---|
+## Унікальний title і description для кожної сторінки
+## Структура заголовків (H1–H3)
+## Внутрішні посилання
+## Підписи до зображень (alt)
+## Можлива структурована розмітка (structured data)
+## Sitemap.xml і robots.txt
+## Перевірка індексації
+## Перевірка швидкості

@@ -1,4 +1,4 @@
-# Product Brief
+# Короткий опис продукту (Product Brief)
 
 ## Продукт
 Назва:
