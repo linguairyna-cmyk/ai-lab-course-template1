@@ -88,10 +88,11 @@ The repository CI tests have passed for the current Toolkit commit. The real Cla
 
 An optional 17-effect talking-head scene engine based on [ravexcode/claude-reel-motion-effects-skill](https://github.com/ravexcode/claude-reel-motion-effects-skill) (MIT) is specified separately from the current FFmpeg Toolkit V1.
 
+- [MOTION-EFFECTS-CATALOG_UA.md](MOTION-EFFECTS-CATALOG_UA.md) — каталог 12 робочих ефектів українською для учасниць: як виглядає, коли доречний, що потрібно надати.
 - [MOTION-EFFECTS-ENGINE-INTEGRATION.md](MOTION-EFFECTS-ENGINE-INTEGRATION.md) — effect catalogue, matte requirements, chat commands, target CLI wrappers, runtime, pipeline, approvals, privacy and implementation status.
 - [MOTION-GRAPHICS-LIBRARY.md](MOTION-GRAPHICS-LIBRARY.md) — consolidated visual-motion library.
 
-The goal is to preview one effect, compare selected effects on the same source moment, or generate a labelled comparison sheet/reel of all 17 effects from the user's actual video. These remain implementation targets until engine integration and real renders pass QA. A minimal FFmpeg **Motion Effects V1** (`VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py`) renders three matte-free effects — `digital-zoom`, `zoom-through-cut`, `checklist` — behind the same subtitle approval lock; the other 14 effects, mattes and the upstream Chrome renderer are not implemented. V1 is tested only on synthetic video so far.
+The goal is to preview one effect, compare selected effects on the same source moment, or generate a labelled comparison sheet/reel of all 17 effects from the user's actual video. These remain implementation targets until engine integration and real renders pass QA. **Motion Effects** (`VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py`) renders 12 of 18 effects behind the same subtitle approval lock: three matte-free FFmpeg effects (`digital-zoom`, `zoom-through-cut`, `checklist`) and nine person-matte effects (`text-behind-head`, `headline-wall`, `couch-wall`, `green-screen`, `chart-grow`, `frame-break`, `cover-story`, `doodle-boil`, `paper-cut`). `orbit`, `vertigo`, `glass-type` were tried and rejected for quality; `ui-world`, `phone-mockup`, `pull-back-reveal` and the upstream Chrome renderer are not implemented. Tested only on synthetic and AI-generated clips so far, not on real participant footage.
 
 
 ## Студія мемів і GIF (Meme & GIF Studio)

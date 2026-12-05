@@ -294,6 +294,9 @@ The upstream skill supplies 17 effect template IDs: `orbit`, `couch-wall`, `ui-w
 - `/motion-effects revise <scene-id> <instruction>` and `/motion-effects remove <scene-id>` — revise/remove one scene and reassemble.
 - `/motion-effects export-contact-sheet <job-id>` — return a labelled sheet if the chat host supports image attachments.
 
+### Як людина дізнається про ефекти
+На запит «які є ефекти», «покажи ефекти», «що можна додати у відео» відповідай українською за `08-VIDEO-STUDIO/MOTION-EFFECTS-CATALOG_UA.md`: людські назви, як виглядає, коли доречний, що потрібно від людини. Не показуй сирий вивід `motion_effects.py list` і технічні ID як основну відповідь (ID — лише в дужках). Шість нереалізованих ефектів згадуй одним рядком як недоступні. Якщо каталог розходиться з `motion_effects.py check`, правда — за `check`; повідом про розбіжність і онови каталог.
+
 ### CLI wrappers (Motion Effects: partial)
 `motion_effects.py` рендерить 12 з 18 ефектів:
 
