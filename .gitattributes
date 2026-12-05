@@ -13,3 +13,6 @@ dist export-ignore
 .owner-denylist.txt export-ignore
 scripts/sync_template.sh export-ignore
 PERSONAL-PROFILES/OWNER-WORKING-RULES.md export-ignore
+.owner-template.json export-ignore
+scripts/template_lag.py export-ignore
+tests/test_template_lag.py export-ignore

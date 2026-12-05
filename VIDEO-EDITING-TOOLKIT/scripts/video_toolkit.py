@@ -533,6 +533,48 @@ def check_render_lock(source: Path, approval_path: Path, subtitle_path: Path | N
     raise ToolkitError("Hard Render Lock: rendering requires SUBTITLES_APPROVED or NO_SUBTITLES_APPROVED")
 
 
+SFX_LIMIT = 0.95
+
+
+def build_audio_filter(sfx_events: list[dict[str, Any]], sfx_input_indices: list[int]) -> list[str]:
+    """Return the audio filter_complex parts that turn [acat] into [aout].
+
+    Only the concatenated original audio ([acat]) and the explicitly listed SFX
+    inputs are mixed. No other input (e.g. a future audio-less overlay) can
+    reach the audio graph.
+
+    Loudness contract: the original voice keeps its level before, during and
+    after every SFX. amix runs with normalize=0, because the default
+    normalize=1 scales every input by 1/(number of active inputs); adelay keeps
+    each SFX "active" from t=0, which ducked the voice by ~6 dB per SFX and
+    then jumped back when the SFX ended. Each SFX keeps its explicit plan
+    volume. alimiter only catches peaks above SFX_LIMIT: level=0 disables its
+    auto-level gain (1/limit, +0.45 dB) and latency=1 removes its 5 ms delay.
+    """
+    if len(sfx_events) != len(sfx_input_indices):
+        raise ToolkitError("Every SFX event needs exactly one SFX input index")
+    if not sfx_events:
+        return ["[acat]aresample=48000[aout]"]
+    if any(index < 1 for index in sfx_input_indices) or len(set(sfx_input_indices)) != len(sfx_input_indices):
+        raise ToolkitError("SFX input indices must be unique and must not reference the source input 0")
+    parts = ["[acat]aresample=48000[abase]"]
+    mix_labels = ["[abase]"]
+    for number, (event, input_index) in enumerate(zip(sfx_events, sfx_input_indices), start=1):
+        delay = max(0, int(round(float(event["at"]) * 1000)))
+        volume = min(1.0, max(0.0, float(event.get("volume", 0.18))))
+        label = f"sfx{number}"
+        parts.append(
+            f"[{input_index}:a]aresample=48000,asetpts=PTS-STARTPTS,volume={volume:.3f},adelay={delay}|{delay}[{label}]"
+        )
+        mix_labels.append(f"[{label}]")
+    parts.append(
+        "".join(mix_labels)
+        + f"amix=inputs={len(mix_labels)}:duration=first:dropout_transition=0:normalize=0,"
+        + f"alimiter=limit={SFX_LIMIT}:level=0:latency=1[aout]"
+    )
+    return parts
+
+
 def command_render(args: argparse.Namespace) -> None:
     require_tool("ffmpeg")
     source = Path(args.input).expanduser().resolve()
@@ -631,20 +673,10 @@ def command_render(args: argparse.Namespace) -> None:
             if not sfx_path.is_file():
                 raise ToolkitError(f"SFX file not found: {sfx_path}")
             inputs.extend(["-i", str(sfx_path)])
-        if sfx_events:
-            mix_labels = ["[abase]"]
-            filter_parts.append("[acat]aresample=48000[abase]")
-            for index, event in enumerate(sfx_events, start=1):
-                delay = max(0, int(round(float(event["at"]) * 1000)))
-                volume = min(1.0, max(0.0, float(event.get("volume", 0.18))))
-                label = f"sfx{index}"
-                filter_parts.append(
-                    f"[{index}:a]aresample=48000,asetpts=PTS-STARTPTS,volume={volume:.3f},adelay={delay}|{delay}[{label}]"
-                )
-                mix_labels.append(f"[{label}]")
-            filter_parts.append("".join(mix_labels) + f"amix=inputs={len(mix_labels)}:duration=first:dropout_transition=0,alimiter=limit=0.95[aout]")
-        else:
-            filter_parts.append("[acat]aresample=48000[aout]")
+        # SFX inputs follow the source (input 0) in order. Any future visual-only
+        # input must be appended after these and must never be passed here.
+        sfx_input_indices = list(range(1, 1 + len(sfx_events)))
+        filter_parts.extend(build_audio_filter(sfx_events, sfx_input_indices))
 
         filter_complex = ";".join(filter_parts)
         command = ["ffmpeg", "-hide_banner", "-y", *inputs,

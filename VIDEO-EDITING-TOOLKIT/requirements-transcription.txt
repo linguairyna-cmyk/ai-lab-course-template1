@@ -1,1 +1,5 @@
 faster-whisper>=1.1,<2
+# PyAV 19.x breaks faster-whisper's decode_audio (av.open() rejects the
+# metadata_errors kwarg; checked with av 19.0.2 vs 18.1.1). av<15 has no
+# Python 3.13 wheel. Keep within 12–18 until faster-whisper supports 19.
+av>=12,<19
