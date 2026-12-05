@@ -30,15 +30,15 @@ type WordItem = { word: string; translation?: string; definition?: string };
 type CardItem = { title: string; subtitle?: string; value?: string };
 
 const DEFAULT_WORDS: WordItem[] = [
-  { word: "GET THE HANG OF", translation: "освоїтися", definition: "to learn how to do something" },
-  { word: "THOROUGH", translation: "ґрунтовний", definition: "complete and careful" },
-  { word: "ON THE WHOLE", translation: "загалом", definition: "considering everything" },
+  { word: "ФОКУС", translation: "focus", definition: "одна головна справа за раз" },
+  { word: "ПРІОРИТЕТ", translation: "priority", definition: "те, що робимо першим" },
+  { word: "РИТМ", translation: "rhythm", definition: "звичка, що тримає процес" },
 ];
 
 const DEFAULT_CARDS: CardItem[] = [
-  { title: "VOCABULARY", subtitle: "Today's expression", value: "GET THE HANG OF" },
-  { title: "CAMBRIDGE C1", subtitle: "Target level", value: "ADVANCED" },
-  { title: "SPEAKING", subtitle: "Fluency practice", value: "01:30" },
+  { title: "KEY IDEA", subtitle: "Today's focus", value: "ONE STEP" },
+  { title: "GOAL", subtitle: "This week", value: "LAUNCH" },
+  { title: "PRACTICE", subtitle: "Daily habit", value: "01:30" },
 ];
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
@@ -188,15 +188,15 @@ export const Spotlight: React.FC<EffectProps & { color?: string }> = ({
 export const DictionaryPopup: React.FC<EffectProps & {
   word?: string; phonetic?: string; meaning?: string; example?: string;
 }> = ({
-  word = "METICULOUS", phonetic = "/məˈtɪk.jə.ləs/",
-  meaning = "showing great attention to detail", example = "She is meticulous about pronunciation.",
+  word = "ПРОКРАСТИНАЦІЯ", phonetic = "[про-кра-сти-на-ці-я]",
+  meaning = "відкладання важливих справ на потім", example = "Прокрастинація — часто не лінь, а спосіб уникнути напруги.",
   ...timing
 }) => {
   const { enter, opacity } = useProgress(timing);
   return (
     <AbsoluteFill style={{ opacity, justifyContent: "flex-end", alignItems: "center", paddingBottom: "12%", pointerEvents: "none" }}>
       <div style={{ ...glass, width: "78%", transform: `translateY(${(1 - enter) * 90}px) scale(${.94 + enter * .06})` }}>
-        <div style={label}>CAMBRIDGE-STYLE DICTIONARY</div>
+        <div style={label}>ТЕРМІН</div>
         <div style={{ ...title, marginTop: 8 }}>{word}</div>
         <div style={{ opacity: .72, marginTop: 5, fontSize: 17 }}>{phonetic}</div>
         <div style={{ marginTop: 13, fontSize: 21 }}>{meaning}</div>
@@ -247,7 +247,7 @@ export const DynamicIsland: React.FC<EffectProps & { message?: string; icon?: st
 
 // 8. Word Explosion — words burst outward from the centre.
 export const WordExplosion: React.FC<EffectProps & { words?: string[]; color?: string }> = ({
-  words = ["FLUENCY", "CONFIDENCE", "PRECISION", "NATURAL", "C1", "SPEAKING"],
+  words = ["FOCUS", "CONFIDENCE", "CLARITY", "NATURAL", "STEP 1", "PRACTICE"],
   color = "#FDE68A", ...timing
 }) => {
   const { frame, opacity } = useProgress(timing);
@@ -318,7 +318,7 @@ export const Documentary: React.FC<EffectProps & { heading?: string; subheading?
 
 // 11. 3D Hologram — luminous rotating rings and floating label.
 export const Hologram: React.FC<EffectProps & { text?: string; color?: string }> = ({
-  text = "C1 ADVANCED", color = "#67E8F9", ...timing
+  text = "NEXT LEVEL", color = "#67E8F9", ...timing
 }) => {
   const { frame, opacity, enter } = useProgress(timing);
   return (

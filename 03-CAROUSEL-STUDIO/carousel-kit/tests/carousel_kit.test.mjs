@@ -15,7 +15,7 @@ const tokens = JSON.parse(fs.readFileSync(path.join(KIT, "tokens.example.json"),
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "carousel-kit-"));
 
 test("plainLength ignores emphasis markers", () => {
-  assert.equal(plainLength("5 помилок у **Present Perfect**"), "5 помилок у Present Perfect".length);
+  assert.equal(plainLength("5 помилок у **плануванні**"), "5 помилок у плануванні".length);
   assert.equal(plainLength("*скрипт*"), 6);
 });
 

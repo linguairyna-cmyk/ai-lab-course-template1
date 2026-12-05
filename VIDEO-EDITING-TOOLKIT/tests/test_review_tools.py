@@ -35,10 +35,10 @@ class GlossaryTests(unittest.TestCase):
         return Path(handle.name)
 
     def test_load_glossary_terms_replacements_comments(self):
-        g = vt.load_glossary(self.write("# коментар\nPresent Perfect\nпрезент перфект -> Present Perfect\nSpeaking Club  # клуб\n"))
-        self.assertEqual(g["terms"], ["Present Perfect", "Speaking Club"])
-        self.assertEqual(g["replacements"], [("презент перфект", "Present Perfect")])
-        self.assertEqual(vt.glossary_prompt(g), "Present Perfect, Speaking Club")
+        g = vt.load_glossary(self.write("# коментар\nCanva\nканва -> Canva\nКлуб планування  # клуб\n"))
+        self.assertEqual(g["terms"], ["Canva", "Клуб планування"])
+        self.assertEqual(g["replacements"], [("канва", "Canva")])
+        self.assertEqual(vt.glossary_prompt(g), "Canva, Клуб планування")
 
     def test_bad_glossary_line_rejected(self):
         with self.assertRaises(vt.ToolkitError):
@@ -51,17 +51,17 @@ class GlossaryTests(unittest.TestCase):
         self.assertEqual(review["uncertain"][0]["word"], "світе")
 
     def test_glossary_term_is_not_marked_and_replacement_is_reported(self):
-        data = transcript([(0.0, 3.0, [(" Це", 0.0, 0.3, 0.9), (" Speaking", 0.3, 0.8, 0.4),
-                                        (" Club", 0.8, 1.2, 0.4), (" і", 1.2, 1.3, 0.9),
-                                        (" презент", 1.3, 1.8, 0.9), (" перфект", 1.8, 2.3, 0.9)])])
-        glossary = {"terms": ["Speaking Club", "Present Perfect"], "replacements": [("презент перфект", "Present Perfect")]}
+        data = transcript([(0.0, 3.0, [(" Це", 0.0, 0.3, 0.9), (" Клуб", 0.3, 0.8, 0.4),
+                                        (" планування", 0.8, 1.2, 0.4), (" і", 1.2, 1.3, 0.9),
+                                        (" канва", 1.3, 2.3, 0.9)])])
+        glossary = {"terms": ["Клуб планування", "Canva"], "replacements": [("канва", "Canva")]}
         review = vt.build_review(data, glossary, 0.6)
-        self.assertEqual(review["rows"][0]["text"], "Це Speaking Club і Present Perfect")
+        self.assertEqual(review["rows"][0]["text"], "Це Клуб планування і Canva")
         self.assertEqual(review["uncertain"], [])
-        self.assertEqual(review["glossary_fixes"], [{"segment": 1, "from": "презент перфект", "to": "Present Perfect"}])
+        self.assertEqual(review["glossary_fixes"], [{"segment": 1, "from": "канва", "to": "Canva"}])
         md = vt.review_markdown(review)
-        self.assertIn("| 1 | 0:00.0–0:03.0 | Це Speaking Club і Present Perfect |", md)
-        self.assertIn("«презент перфект» → «Present Perfect»", md)
+        self.assertIn("| 1 | 0:00.0–0:03.0 | Це Клуб планування і Canva |", md)
+        self.assertIn("«канва» → «Canva»", md)
 
 
 class DraftCutTests(unittest.TestCase):

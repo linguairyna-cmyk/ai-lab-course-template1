@@ -50,7 +50,7 @@ class OnboardingHookTest(unittest.TestCase):
                 self.assertInjects(run_hook(prompt, self.project))
 
     def test_non_greeting_is_ignored(self):
-        for prompt in ["привіт, зроби карусель", "меню", "напиши пост про англійську", ""]:
+        for prompt in ["привіт, зроби карусель", "меню", "напиши пост про планування", ""]:
             with self.subTest(prompt=prompt):
                 self.assertSilent(run_hook(prompt, self.project))
 

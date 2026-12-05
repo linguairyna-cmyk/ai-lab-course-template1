@@ -36,9 +36,9 @@ Directional signals: link clicks, enquiries, applications, DMs with buying inten
 Report counts and percentages by stage; alignment with goal and campaign phase; unanswered audience questions; missing product facts/proof; and concrete next-cycle recommendations. Do not infer conversions from reach. Without analytics, call it a content-architecture review, not a performance audit.
 
 ## Example
-Topic: “Why someone understands English but freezes when speaking.”
-- HOOK: recognisable speaking-freeze situation or misconception.
-- TRUST: explain a possible mechanism, demonstrate a speaking scaffold, or share an authorised learner case.
-- CONVERSION: show how a relevant course practises spontaneous speaking, clarify fit and format, then invite the reader to a next step.
+Topic: “Why someone knows what to do but keeps postponing the first step.”
+- HOOK: recognisable postponing situation or misconception.
+- TRUST: explain a possible mechanism, demonstrate a small-step method, or share an authorised client/student case.
+- CONVERSION: show how a relevant product helps people take and keep the first steps, clarify fit and format, then invite the reader to a next step.
 
 One topic can support all three stages, but each asset needs a distinct purpose and appropriate evidence.

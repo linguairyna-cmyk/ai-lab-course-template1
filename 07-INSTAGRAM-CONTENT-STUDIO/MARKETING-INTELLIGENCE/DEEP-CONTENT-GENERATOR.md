@@ -33,21 +33,21 @@ Expand one validated audience topic into distinct content angles. The 14 prompts
 | # | Angle | Core thesis | Format | Funnel stage | Evidence needed | CTA |
 |---|---|---|---|---|---|---|
 
-## Example topic: “Why someone understands English but freezes when speaking”
-Illustrative angles, not claims about every learner:
-- Problem: understanding in a lesson does not always transfer to spontaneous conversation.
-- Cause: translating, searching for exact wording or managing performance pressure may compete for attention.
-- Prevention: practise retrieving ideas under gradually increasing time pressure.
-- Concrete action: answer a familiar question aloud for 30 seconds without stopping to edit every sentence.
-- Shortcut: prepare flexible opening phrases for common speaking functions, then personalise them.
-- Experience: use a real teacher/learner observation only when supplied.
-- Check: compare explaining a familiar topic with and without preparation.
-- If: explore what may happen when speaking practice is postponed until “more grammar is learned”.
-- Barrier: fear of mistakes, limited retrieval practice or lack of speaking opportunities are hypotheses to validate.
-- Blind spot: recognising vocabulary while reading is not the same as retrieving it in conversation.
-- Advice that fails: watching series alone may not practise active speaking retrieval.
-- Mindset: treat fluency as a skill developed through communication, not a reward after perfect accuracy.
-- Habit: mentally editing every sentence before saying it.
-- Replacement: communicate the idea first, then review one or two language improvements.
+## Example topic: “Why someone knows what to do but keeps postponing the first step”
+Illustrative angles, not claims about every person:
+- Problem: knowing the plan does not always turn into action.
+- Cause: an unclear or oversized first step, perfectionism or fear of judgement may compete with starting.
+- Prevention: break the task down until the first step takes less than 15 minutes.
+- Concrete action: do one 15-minute step today without polishing it.
+- Shortcut: prepare a short checklist for recurring starts, then personalise it.
+- Experience: use a real expert/client observation only when supplied.
+- Check: compare a day planned around one main task with a day planned around a long list.
+- If: explore what may happen when starting is postponed until “everything is ready”.
+- Barrier: fear of mistakes, lack of time or unclear priorities are hypotheses to validate.
+- Blind spot: collecting more information can feel like progress without moving the task forward.
+- Advice that fails: waiting for motivation may not create a repeatable habit.
+- Mindset: treat progress as a skill developed through small actions, not a reward after a perfect plan.
+- Habit: rewriting the plan instead of doing the first step.
+- Replacement: take the first step first, then adjust the plan once.
 
-Do not diagnose an individual learner or generalise from one case. Do not promise timelines/results without approved evidence.
+Do not diagnose an individual or generalise from one case. Do not promise timelines/results without approved evidence.
