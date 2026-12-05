@@ -29,7 +29,8 @@
   "type_scale": {
     "cover_title": 92,
     "title": 66,
-    "body": 38,
+    "body": 44,
+    "body_min": 40,
     "label": 26,
     "min": 24
   },

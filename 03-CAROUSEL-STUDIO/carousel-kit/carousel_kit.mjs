@@ -26,6 +26,15 @@ const HEX_RE = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
 const IMAGE_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".svg", ".gif", ".avif"]);
 const CONTRAST_PERCENTILE = 0.1; // 90% площі під текстом мають бути не гіршими за поріг
 const UPSCALE_WARN = 1.25;       // фото розтягнуте більш ніж у 1.25 раза — може бути розмитим
+const DEFAULT_BODY_MIN = 40;     // мінімум основного тексту на полотні 1080 px (≈ 14.5 pt на телефоні), якщо в tokens немає type_scale.body_min
+// Основний текст: абзаци й пункти списку. Підписи, нікнейм, нумерація, автор цитати — не основний текст.
+const BODY_SELECTOR = "p, li, [data-role='body']";
+const NOT_BODY_SELECTOR = "h1, h2, h3, blockquote, .label, .footer, .author, [data-counter], [data-role='title'], [data-role='label'], [data-role='caption'], [data-role='meta']";
+
+export function bodyMin(tokens) {
+  const v = Number(tokens.type_scale?.body_min);
+  return v > 0 ? v : DEFAULT_BODY_MIN;
+}
 
 // ---------- вхідні дані ----------
 
@@ -63,6 +72,11 @@ export function validateTokens(tokens) {
   }
   for (const key of ["cover_title", "title", "body", "label", "min"]) {
     if (!(Number(tokens.type_scale?.[key]) > 0)) problems.push(`type_scale.${key}: потрібне число в px`);
+  }
+  const bm = tokens.type_scale?.body_min;
+  if (bm !== undefined && !(Number(bm) > 0)) problems.push("type_scale.body_min: потрібне число в px");
+  if (Number(tokens.type_scale?.body) > 0 && Number(tokens.type_scale.body) < bodyMin(tokens)) {
+    warnings.push(`Основний текст у дизайн-системі ${tokens.type_scale.body}px — менше за мінімум читабельності ${bodyMin(tokens)}px (type_scale.body_min). Перевірка дасть FAIL min_body: запропонуй людині збільшити type_scale.body (рекомендовано 44px) і онови дизайн-систему лише після її погодження.`);
   }
   for (const key of ["safe_left", "safe_right", "safe_top", "safe_bottom", "gap", "radius"]) {
     if (!(Number(tokens.spacing?.[key]) >= 0)) problems.push(`spacing.${key}: потрібне число в px`);
@@ -115,7 +129,7 @@ export function checkTextLimits(slides, limits = {}) {
 
 // ---------- перевірки в браузері (виконуються всередині сторінки) ----------
 
-function inPageChecks({ safe, minFont, glyphs, cropRect, upscaleWarn }) {
+function inPageChecks({ safe, minFont, bodyMinFont, bodySel, notBodySel, glyphs, cropRect, upscaleWarn }) {
   const issues = [];
   const slide = document.querySelector(".slide") || document.body;
   const sr = slide.getBoundingClientRect();
@@ -181,6 +195,8 @@ function inPageChecks({ safe, minFont, glyphs, cropRect, upscaleWarn }) {
     const size = parseFloat(cs.fontSize);
     if (size < minFont - 0.01) {
       issues.push({ level: "FAIL", code: "min_font", message: `Шрифт ${size}px менший за мінімум ${minFont}px: «${snippet(el)}»` });
+    } else if (size < bodyMinFont - 0.01 && el.closest(bodySel) && !el.closest(notBodySel)) {
+      issues.push({ level: "FAIL", code: "min_body", message: `Основний текст ${size}px менший за мінімум читабельності ${bodyMinFont}px (на телефоні буде задрібно). Не зменшуй шрифт, щоб текст уліз: скороти текст або розділи на два слайди. Якщо це підпис, а не основний текст, познач його data-role="caption": «${snippet(el)}»` });
     }
     const fg = parse(cs.color);
     if (fg && fg.a > 0) colors.add(`${Math.round(fg.r)},${Math.round(fg.g)},${Math.round(fg.b)}`);
@@ -524,7 +540,7 @@ function reportMarkdown(r) {
     lines.push(``);
   });
   lines.push(`## Що перевірено автоматично`, ``,
-    `Розмір полотна, однаковий розмір усіх слайдів, переповнення текстових блоків, вихід тексту за межі слайда й безпечної зони, обрізання обкладинки в сітці 3:4, мінімальний розмір шрифту, контраст тексту по реальних пікселях під ним — зокрема на фото (WCAG; 90% площі під текстом мають бути ≥ 3:1 для тексту від ${LARGE_TEXT_PX}px і ≥ 4.5:1 для меншого), чи завантажилися фото й чи не розтягнуті вони, доступність шрифтів і літер і ї є ґ (евристика), ліміти тексту на тип слайда.`, ``,
+    `Розмір полотна, однаковий розмір усіх слайдів, переповнення текстових блоків, вихід тексту за межі слайда й безпечної зони, обрізання обкладинки в сітці 3:4, мінімальний розмір шрифту, мінімальний розмір основного тексту (абзаци й пункти списку; типово 40 px), контраст тексту по реальних пікселях під ним — зокрема на фото (WCAG; 90% площі під текстом мають бути ≥ 3:1 для тексту від ${LARGE_TEXT_PX}px і ≥ 4.5:1 для меншого), чи завантажилися фото й чи не розтягнуті вони, доступність шрифтів і літер і ї є ґ (евристика), ліміти тексту на тип слайда.`, ``,
     `Між слайдами: кількість слайдів (до ${MAX_SLIDES}), стикування елементів переходу (\`data-bridge\`) за геометрією і по пікселях шва, обрізані краєм елементи без позначки, правильність нумерації слайдів, кольори тексту й шрифти поза дизайн-системою, однаковий розмір заголовків внутрішніх слайдів.`, ``,
     `Не перевіряється автоматично: зміст і тон тексту, доречність фото, чи не перекриває текст обличчя або важливі деталі на фото, загальне враження. Це залишається за людиною.`);
   return lines.join("\n") + "\n";
@@ -616,7 +632,7 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
         cropRect = { left: cut, right: preset.width - cut, top: 0, bottom: preset.height };
       }
       await page.evaluate(() => Promise.all([...document.images].map((im) => im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }))));
-      const res = await page.evaluate(inPageChecks, { safe, minFont: tokens.type_scale.min, glyphs: UKRAINIAN_GLYPHS, cropRect, upscaleWarn: UPSCALE_WARN });
+      const res = await page.evaluate(inPageChecks, { safe, minFont: tokens.type_scale.min, bodyMinFont: bodyMin(tokens), bodySel: BODY_SELECTOR, notBodySel: NOT_BODY_SELECTOR, glyphs: UKRAINIAN_GLYPHS, cropRect, upscaleWarn: UPSCALE_WARN });
       const png = path.join(pngDir, `slide-${String(i + 1).padStart(2, "0")}.png`);
       const clip = { x: 0, y: 0, width: preset.width, height: preset.height };
       await page.screenshot({ path: png, clip });

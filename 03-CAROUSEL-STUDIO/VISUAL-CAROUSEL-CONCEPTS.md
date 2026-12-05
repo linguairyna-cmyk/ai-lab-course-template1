@@ -242,7 +242,7 @@ These are Carousel Studio design guidelines, not official Instagram interface li
 Use these as initial design references, not rigid universal rules:
 
 - Main headline: approximately 56–100 px.
-- Body text: approximately 32–44 px.
+- Body text: 44 px by default; never below `type_scale.body_min` (40 px by default) — Carousel Kit FAIL `min_body`.
 - Supporting labels: approximately 24–28 px, only when still comfortably readable.
 - Use the approved Design System's type scale when available. If the approved scale conflicts with mobile readability, flag the issue and propose a correction rather than silently shrinking text.
 

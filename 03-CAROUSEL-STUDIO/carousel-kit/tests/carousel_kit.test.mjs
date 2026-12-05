@@ -236,3 +236,35 @@ test("checkFlow: slide count, off-system font and title size jump", () => {
   assert.deepEqual(jump.slides, [4]);
   assert.ok(issues.some((i) => i.code === "off_system_font" && i.message.includes("Comic Neue")));
 });
+
+// ---------- мінімальний розмір основного тексту ----------
+
+test("body text below type_scale.body_min fails, captions and footer do not", async () => {
+  const dir = tmp();
+  const page = (bodySize) => `<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1080px;height:1350px}
+.slide{position:relative;width:1080px;height:1350px;background:${tokens.colors.background};color:${tokens.colors.text};font-family:"${tokens.fonts.body.family}"}
+.in{position:absolute;left:120px;right:120px;top:200px}
+</style></head><body><div class="slide"><div class="in">
+<h2 style="font-size:66px;margin:0;font-family:'${tokens.fonts.heading.family}'">Заголовок і ї є ґ</h2>
+<p style="font-size:${bodySize}px">Основний текст слайда для перевірки.</p>
+<p data-role="caption" style="font-size:28px">Підпис до фото</p>
+<div class="footer" style="font-size:26px"><span data-counter>1/1</span></div>
+</div></div></body></html>`;
+  fs.writeFileSync(path.join(dir, "small.html"), page(32));
+  fs.writeFileSync(path.join(dir, "ok.html"), page(44));
+  const spec = writeCarousel(dir, [{ type: "custom", html: "small.html" }, { type: "custom", html: "ok.html" }]);
+  const { report } = await run({ spec, out: path.join(dir, "out") });
+  const body = (n) => report.slides[n].issues.filter((i) => i.code === "min_body");
+  assert.equal(body(0).length, 1, JSON.stringify(report.slides[0].issues));
+  assert.match(body(0)[0].message, /Основний текст 32px/);
+  assert.equal(body(1).length, 0, JSON.stringify(report.slides[1].issues));
+});
+
+test("validateTokens warns when approved body size is below body_min", () => {
+  const small = { ...tokens, type_scale: { ...tokens.type_scale, body: 36 } };
+  assert.ok(validateTokens(small).warnings.some((w) => w.includes("body_min")));
+  assert.ok(!validateTokens(tokens).warnings.some((w) => w.includes("body_min")));
+  const noMin = { ...tokens, type_scale: { ...tokens.type_scale, body_min: undefined, body: 38 } };
+  assert.ok(validateTokens(noMin).warnings.some((w) => w.includes("40px")), "default minimum 40px");
+});
