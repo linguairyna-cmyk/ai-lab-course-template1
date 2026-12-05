@@ -13,5 +13,13 @@ dist/
 *.aac
 *.ass
 *.srt
+# Meme & GIF Studio media (job/ is already ignored; this guards other paths)
+*.gif
+*.webm
+*.webp
+*.png
+*.jpg
+*.jpeg
+*.part
 __pycache__/
 *.py[cod]

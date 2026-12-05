@@ -16,12 +16,44 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import drive_fetch  # noqa: E402  (stdlib-only Google Drive link downloader)
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config" / "default-style.json"
 
 
 class ToolkitError(RuntimeError):
     pass
+
+
+class CodedToolkitError(ToolkitError):
+    """ToolkitError with a stable code; printed as 'ERROR: [CODE] message'."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(f"[{code}] {message}")
+        self.code = code
+
+
+def _media_module(name: str):
+    """Lazily import a Meme & GIF Studio module so plain V1 jobs never depend on it."""
+    import importlib
+    scripts_dir = str(Path(__file__).resolve().parent)
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    return importlib.import_module(name)
+
+
+def _media_errors_as_toolkit_errors(func):
+    def wrapper(*args, **kwargs):
+        errors = _media_module("media_errors")
+        try:
+            return func(*args, **kwargs)
+        except errors.MediaError as exc:
+            raise CodedToolkitError(exc.code, exc.message) from exc
+    wrapper.__name__ = func.__name__
+    wrapper.__doc__ = func.__doc__
+    return wrapper
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -583,8 +615,10 @@ def command_render(args: argparse.Namespace) -> None:
         raise ToolkitError("V1 requires an original audio stream so that speech is preserved")
     plan_path = Path(args.plan).expanduser().resolve()
     plan = load_json(plan_path)
-    if plan.get("version") != 1:
-        raise ToolkitError("edit_plan.json must have version: 1")
+    if plan.get("version") not in (1, 2):
+        raise ToolkitError("edit_plan.json must have version: 1 (or 2 for a plan with approved overlays)")
+    if plan.get("version") == 1 and "overlays" in plan:
+        raise ToolkitError("Overlays need \"version\": 2 in edit_plan.json")
     approval_path = Path(args.approval).expanduser().resolve()
     subtitle_path = Path(args.subtitles).expanduser().resolve() if args.subtitles else None
     subtitles = check_render_lock(source, approval_path, subtitle_path)
@@ -613,6 +647,9 @@ def command_render(args: argparse.Namespace) -> None:
     output = Path(args.output).expanduser().resolve()
     if output == source:
         raise ToolkitError("Output path must not overwrite the source video")
+    overlay_job = None
+    if plan.get("version") == 2:
+        overlay_job = prepare_overlays(plan, source, args, config, (width, height), output_duration, output)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="video-toolkit-") as temp_name:
         temp = Path(temp_name)
@@ -633,6 +670,12 @@ def command_render(args: argparse.Namespace) -> None:
         filter_parts.append("".join(concat_labels) + f"concat=n={len(timeline)}:v=1:a=1[vcat][acat]")
 
         video_label = "vcat"
+        overlay_inputs: list[str] = []
+        if overlay_job and overlay_job["overlays"]:
+            overlay_inputs, overlay_parts, video_label = overlay_job["module"].build_graph(
+                overlay_job["overlays"], overlay_job["verified"], first_input=1 + len(plan.get("sfx", [])),
+                video_label=video_label, width=width, height=height, fps=fps)
+            filter_parts.extend(overlay_parts)
         title_events = plan.get("titles", [])
         title_font = config.get("graphics", {}).get("font_file", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
         for index, title in enumerate(title_events):
@@ -678,16 +721,22 @@ def command_render(args: argparse.Namespace) -> None:
         sfx_input_indices = list(range(1, 1 + len(sfx_events)))
         filter_parts.extend(build_audio_filter(sfx_events, sfx_input_indices))
 
+        inputs.extend(overlay_inputs)  # after the SFX inputs, so SFX input numbers stay unchanged
         filter_complex = ";".join(filter_parts)
         command = ["ffmpeg", "-hide_banner", "-y", *inputs,
                    "-filter_complex", filter_complex,
                    "-map", f"[{video_label}]", "-map", "[aout]",
+                   *(["-t", f"{output_duration:.3f}"] if overlay_inputs else []),
                    "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(output)]
         run(command)
 
     print(f"Rendered: {output}")
     print(f"Duration after cuts: {sum(s['end'] - s['start'] for s in timeline):.2f}s")
+    if overlay_job and overlay_job["overlays"]:
+        print(f"Overlays: {len(overlay_job['overlays'])} (approved composition {overlay_job['composition_sha256'][:12]})")
+        for note in overlay_job["module"].license_notes(overlay_job["verified"]):
+            print(f"Note: {note}")
     print("Next: run the validate command, then send the MP4 as an attachment in this same Claude Code chat.")
 
 
@@ -739,6 +788,7 @@ def command_validate(args: argparse.Namespace) -> None:
 FILLERS = {
     "uk": {"е", "ее", "еее", "ееее", "м", "мм", "ммм", "емм", "ем", "еем", "а-а", "ну-у"},
     "en": {"um", "umm", "uh", "uhh", "er", "erm", "hmm", "mm", "ah"},
+    "pl": {"yyy", "eee", "ym", "hmm"},
 }
 ALL_FILLERS = set().union(*FILLERS.values())
 
@@ -782,28 +832,41 @@ def silences_to_cuts(silences: list[tuple[float, float]], duration: float, *, pa
         end = min(raw_end, duration) - padding
         if raw_end >= duration - 0.05:
             end = min(end, duration - keep_tail)
-        pieces = [(start, end)]
-        for p_start, p_end in protect:
-            next_pieces = []
-            for a, b in pieces:
-                if p_end <= a or p_start >= b:
-                    next_pieces.append((a, b))
-                    continue
-                if p_start > a:
-                    next_pieces.append((a, p_start - padding))
-                if p_end < b:
-                    next_pieces.append((p_end + padding, b))
-            pieces = next_pieces
-        for a, b in pieces:
+        for a, b in carve_protected(start, end, protect, padding):
             if b - a >= min_cut:
                 cuts.append({"start": round(a, 3), "end": round(b, 3), "reason": "pause"})
-    cuts.sort(key=lambda c: c["start"])
+    return merge_cuts(cuts)
+
+
+def carve_protected(start: float, end: float, protect: list[tuple[float, float]],
+                    padding: float) -> list[tuple[float, float]]:
+    """Remove every protected (speech/subtitle) interval, plus `padding`, from [start, end]."""
+    pieces = [(start, end)]
+    for p_start, p_end in sorted(protect):
+        next_pieces = []
+        for a, b in pieces:
+            if p_end <= a or p_start >= b:
+                next_pieces.append((a, b))
+                continue
+            if p_start > a:
+                next_pieces.append((a, p_start - padding))
+            if p_end < b:
+                next_pieces.append((p_end + padding, b))
+        pieces = next_pieces
+    return [(a, b) for a, b in pieces if b > a]
+
+
+def merge_cuts(cuts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Sort and merge overlapping cut intervals; reasons of merged cuts are joined."""
     merged: list[dict[str, Any]] = []
-    for cut in cuts:
+    for cut in sorted(cuts, key=lambda c: c["start"]):
         if merged and cut["start"] <= merged[-1]["end"]:
             merged[-1]["end"] = max(merged[-1]["end"], cut["end"])
+            reasons = merged[-1]["reason"].split("+")
+            if cut["reason"] not in reasons:
+                merged[-1]["reason"] = "+".join(reasons + [cut["reason"]])
         else:
-            merged.append(cut)
+            merged.append(dict(cut))
     return merged
 
 
@@ -827,6 +890,38 @@ def find_word_candidates(transcript: dict[str, Any] | None) -> list[dict[str, An
     return candidates
 
 
+def take_cut_proposals(analysis: dict[str, Any], subtitles: dict[str, Any] | None, duration: float, *,
+                       padding: float = 0.15, min_cut: float = 0.3) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Cooperate with Take Selector (take_selector.py): turn dropped takes into draft cuts.
+
+    A take becomes a draft cut only when the user has already removed its text from the APPROVED
+    subtitles (no overlap with any approved segment) while another take of the same group is still
+    subtitled. Everything else stays a listed candidate. Cuts are carved away from every approved
+    subtitle segment, so the renderer's subtitle-intersection check still holds. Nothing is approved here.
+    """
+    segments = speech_segments(subtitles)
+    cuts: list[dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
+    for group in analysis.get("groups", []):
+        takes = group.get("takes", [])
+        covered = {t["take_id"]: any(s < float(t["source_end"]) and e > float(t["source_start"]) for s, e in segments)
+                   for t in takes}
+        kept_elsewhere = any(covered.values())
+        for take in takes:
+            start, end = float(take["source_start"]), min(float(take["source_end"]), duration)
+            row = {"group_id": group.get("group_id"), "take_id": take["take_id"], "start": start, "end": end,
+                   "proposed_action": take.get("proposed_action", "compare"), "status": "candidate"}
+            if subtitles and covered[take["take_id"]]:
+                row["status"] = "in_subtitles"
+            elif subtitles and kept_elsewhere:
+                pieces = [(a, b) for a, b in carve_protected(start, end, segments, padding) if b - a >= min_cut]
+                if pieces:
+                    row["status"] = "draft_cut"
+                    cuts += [{"start": round(a, 3), "end": round(b, 3), "reason": "take"} for a, b in pieces]
+            rows.append(row)
+    return cuts, rows
+
+
 def command_suggest_cuts(args: argparse.Namespace) -> None:
     require_tool("ffmpeg")
     source = Path(args.input).expanduser().resolve()
@@ -841,6 +936,15 @@ def command_suggest_cuts(args: argparse.Namespace) -> None:
     subtitles = load_json(Path(args.subtitles).expanduser().resolve()) if args.subtitles else None
     protect = speech_segments(subtitles) or speech_segments(transcript)
     cuts = silences_to_cuts(silences, duration, padding=args.padding, min_cut=args.min_cut, protect=protect)
+    take_rows: list[dict[str, Any]] = []
+    if args.take_analysis:
+        analysis = load_json(Path(args.take_analysis).expanduser().resolve())
+        if analysis.get("analysis_type") != "transcript_based_repeated_take_detection":
+            raise ToolkitError("--take-analysis expects the JSON written by take_selector.py")
+        if analysis.get("source_sha256") and analysis["source_sha256"] != sha256(source):
+            raise ToolkitError("Take analysis was made for a different source video. Re-run transcribe and take_selector.py.")
+        take_cuts, take_rows = take_cut_proposals(analysis, subtitles, duration, padding=args.padding, min_cut=args.min_cut)
+        cuts = merge_cuts(cuts + take_cuts)
     candidates = find_word_candidates(transcript)
     removed = sum(c["end"] - c["start"] for c in cuts)
     plan = {"version": 1, "fps": 30,
@@ -859,8 +963,10 @@ def command_suggest_cuts(args: argparse.Namespace) -> None:
         "| # | Вирізати | Тривалість | Причина |",
         "|---|---|---|---|",
     ]
+    reason_ua = {"pause": "пауза", "take": "дубль, прибраний із погоджених субтитрів"}
     for i, c in enumerate(cuts, start=1):
-        lines.append(f"| {i} | {fmt_time(c['start'])}–{fmt_time(c['end'])} | {c['end'] - c['start']:.2f} с | пауза |")
+        reason = " + ".join(reason_ua.get(r, r) for r in c["reason"].split("+"))
+        lines.append(f"| {i} | {fmt_time(c['start'])}–{fmt_time(c['end'])} | {c['end'] - c['start']:.2f} с | {reason} |")
     if not cuts:
         lines.append("| — | Пауз для вирізання не знайдено | — | — |")
     lines += ["", "## Слова-паразити й повтори (лише кандидати)", "",
@@ -871,6 +977,19 @@ def command_suggest_cuts(args: argparse.Namespace) -> None:
             lines.append(f"- {fmt_time(c['start'])}: «{c['word']}» — {kind}")
     else:
         lines.append("- Не знайдено" + ("." if transcript else " (транскрипцію не передано)."))
+    if args.take_analysis:
+        status_ua = {"draft_cut": "у чернетці склейок (текст уже прибрано з погоджених субтитрів)",
+                     "in_subtitles": "залишається: текст є в погоджених субтитрах",
+                     "candidate": "лише кандидат (немає погоджених субтитрів або іншого дубля з субтитрами)"}
+        lines += ["", "## Повторні дублі (Take Selector, лише пропозиція)", "",
+                  "Дубль потрапляє в чернетку склейок лише тоді, коли людина вже прибрала його текст із субтитрів "
+                  "і погодила нову версію, а інший дубль цієї групи лишився. Межі — за таймкодами слів; перевір на слух.", ""]
+        if take_rows:
+            for r in take_rows:
+                lines.append(f"- {r['group_id']} / {r['take_id']} {fmt_time(r['start'])}–{fmt_time(r['end'])}: "
+                             f"{status_ua[r['status']]}")
+        else:
+            lines.append("- Повторних дублів в аналізі немає.")
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Draft edit plan: {args.output}")
@@ -1100,9 +1219,220 @@ def command_contact_sheet(args: argparse.Namespace) -> None:
     print("Show it in the chat together with the Graphic Plan; it is a preview, not the final MP4.")
 
 
+def command_fetch_drive(args: argparse.Namespace) -> int:
+    try:
+        return drive_fetch.run(args)
+    except drive_fetch.DriveError as exc:
+        raise ToolkitError(f"[{exc.code}] {exc}") from None
+
+
+# ---------------------------------------------------------------------------
+# Meme & GIF Studio: search, import, overlays (lazy imports; plain V1 jobs never load them)
+# ---------------------------------------------------------------------------
+
+DEFAULT_MANIFEST = ROOT / "job" / "assets" / "manifest.json"
+DEFAULT_OVERLAY_APPROVAL = ROOT / "job" / "overlay-approval.json"
+
+
+def _title_font_sha256(config: dict[str, Any]) -> str:
+    font = Path(config.get("graphics", {}).get("font_file", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"))
+    return sha256(font) if font.is_file() else "missing"
+
+
+def _plan_output_duration(source: Path, plan: dict[str, Any]) -> float:
+    info = probe_video(source)
+    timeline = make_timeline(float(info["duration_seconds"]), plan.get("cuts", []), plan.get("zoom_events", []))
+    return sum(segment["end"] - segment["start"] for segment in timeline)
+
+
+@_media_errors_as_toolkit_errors
+def describe_overlays(plan: dict[str, Any], source: Path, manifest: Path, config: dict[str, Any],
+                      canvas: tuple[int, int], output_duration: float) -> dict[str, Any]:
+    overlays = _media_module("media_overlays")
+    current = overlays.describe(plan, manifest, output_duration, source_sha256=sha256(source), canvas=canvas,
+                                font_sha256=_title_font_sha256(config))
+    current["module"] = overlays
+    return current
+
+
+@_media_errors_as_toolkit_errors
+def prepare_overlays(plan: dict[str, Any], source: Path, args: argparse.Namespace, config: dict[str, Any],
+                     canvas: tuple[int, int], output_duration: float, output: Path) -> dict[str, Any] | None:
+    """Second lock for plans with overlays; runs after the subtitle Hard Render Lock passed."""
+    if not plan.get("overlays"):
+        return None
+    assets = _media_module("media_assets")
+    assets.ensure_ignored_output(output)
+    manifest = Path(getattr(args, "assets", None) or DEFAULT_MANIFEST).expanduser().resolve()
+    approval = Path(getattr(args, "overlay_approval", None) or DEFAULT_OVERLAY_APPROVAL).expanduser().resolve()
+    current = describe_overlays(plan, source, manifest, config, canvas, output_duration)
+    current["module"].check(approval, current)
+    return current
+
+
+def _load_config(args: argparse.Namespace) -> dict[str, Any]:
+    return load_json(Path(args.config).expanduser().resolve()) if getattr(args, "config", None) else load_json(DEFAULT_CONFIG)
+
+
+@_media_errors_as_toolkit_errors
+def command_meme_queries(args: argparse.Namespace) -> None:
+    tools = _media_module("meme_tools")
+    result = tools.expand_queries(args.text, emotion=args.emotion or None, lang=args.lang or None,
+                                  max_variants=args.max_variants)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+@_media_errors_as_toolkit_errors
+def command_media_providers(args: argparse.Namespace) -> None:
+    providers = _media_module("media_providers")
+    print(json.dumps({"providers": providers.provider_status(),
+                      "note": ("GIF search needs the participant's own GIPHY key in GIPHY_API_KEY. "
+                               "Without it, the participant's own files still work (asset-import).")},
+                     ensure_ascii=False, indent=2))
+
+
+@_media_errors_as_toolkit_errors
+def command_media_search(args: argparse.Namespace) -> None:
+    tools = _media_module("meme_tools")
+    providers = _media_module("media_providers")
+    assets = _media_module("media_assets")
+    output = assets.ensure_ignored_output(Path(args.output))
+    rating = args.rating or providers.default_rating()
+    query_info = tools.expand_queries(args.query, emotion=args.emotion or None, lang=args.lang or None,
+                                      max_variants=args.max_variants)
+    registry = providers.PROVIDERS
+    if args.provider:
+        if args.provider not in registry:
+            known = ", ".join(sorted(registry)) or "none registered"
+            raise CodedToolkitError("E_PROVIDER_UNAVAILABLE", f"Unknown provider '{args.provider}' (available: {known})")
+        selected = [registry[args.provider]()]
+    else:
+        selected = [cls() for _, cls in sorted(registry.items())]
+    document = providers.search(query_info, selected, limit=args.limit, rating=rating)
+    write_json(output, document)
+    print(f"Search results saved: {output}")
+    print(f"Results: {len(document['results'])}; provider errors: {len(document['errors'])}; rating: {rating}")
+    for note in document["policy_notes"]:
+        print(f"Note: {note}")
+
+
+@_media_errors_as_toolkit_errors
+def command_media_fetch(args: argparse.Namespace) -> None:
+    fetch = _media_module("media_fetch")
+    entry, duplicate = fetch.fetch_result(Path(args.results).expanduser(), args.pick, Path(args.manifest).expanduser(),
+                                          confirm_user_approval=args.confirm_user_approval)
+    print(json.dumps({"status": "DUPLICATE" if duplicate else "FETCHED", "asset": entry}, ensure_ascii=False, indent=2))
+    print(f"Note: {entry.get('attribution') or 'no attribution'}; kept only for this job - delete with asset-cleanup.")
+
+
+@_media_errors_as_toolkit_errors
+def command_asset_import(args: argparse.Namespace) -> None:
+    assets = _media_module("media_assets")
+    entry, duplicate = assets.import_file(Path(args.file).expanduser(), Path(args.manifest).expanduser(),
+                                          license_status=args.license_status, confirm_rights=args.confirm_rights,
+                                          source_url=args.source_url or None, attribution=args.attribution or None)
+    print(json.dumps({"status": "DUPLICATE" if duplicate else "IMPORTED", "asset": entry}, ensure_ascii=False, indent=2))
+    if entry["license_status"] in {"unknown", "restricted"}:
+        print("Note: rights are not confirmed for public/commercial use; confirm with the user before export.")
+
+
+@_media_errors_as_toolkit_errors
+def command_asset_add(args: argparse.Namespace) -> None:
+    sources = _media_module("asset_sources")
+    result = sources.add_asset(args.source, Path(args.manifest).expanduser(), confirm_rights=args.confirm_rights,
+                               license_status=args.license_status, attribution=args.attribution or None,
+                               start=args.start, end=args.end,
+                               max_bytes=int(args.max_size_mb * 1024 * 1024) if args.max_size_mb else None,
+                               max_seconds=args.max_duration or None)
+    notes = result.pop("notes")
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    for note in notes:
+        print(f"Note: {note}")
+
+
+@_media_errors_as_toolkit_errors
+def command_asset_trim(args: argparse.Namespace) -> None:
+    assets = _media_module("media_assets")
+    entry, duplicate = assets.trim_asset(Path(args.manifest).expanduser(), args.asset, args.start, args.end)
+    print(json.dumps({"status": "DUPLICATE" if duplicate else "TRIMMED", "asset": entry}, ensure_ascii=False, indent=2))
+
+
+@_media_errors_as_toolkit_errors
+def command_asset_list(args: argparse.Namespace) -> None:
+    assets = _media_module("media_assets")
+    report = assets.list_assets(Path(args.manifest).expanduser(), verify=args.verify)
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    changed = [a["asset_id"] for a in report["assets"] if a.get("verified") is False]
+    if changed:
+        raise CodedToolkitError("E_ASSET_CHANGED", f"Asset files changed or missing: {', '.join(changed)}")
+
+
+@_media_errors_as_toolkit_errors
+def command_asset_preview(args: argparse.Namespace) -> None:
+    assets = _media_module("media_assets")
+    print(json.dumps(assets.preview_sheet(Path(args.manifest).expanduser(), args.asset, Path(args.output),
+                                          frames=args.frames), ensure_ascii=False, indent=2))
+
+
+@_media_errors_as_toolkit_errors
+def command_asset_cleanup(args: argparse.Namespace) -> None:
+    assets = _media_module("media_assets")
+    plan = assets.cleanup_assets(Path(args.manifest).expanduser(), asset_ids=args.asset or None,
+                                 all_assets=args.all, confirm_delete=args.confirm_delete)
+    print(json.dumps(plan, ensure_ascii=False, indent=2))
+    if plan["dry_run"]:
+        print("Dry run only. Nothing was deleted. Re-run with --confirm-delete after the user agrees.")
+
+
+@_media_errors_as_toolkit_errors
+def command_link_check(args: argparse.Namespace) -> None:
+    assets = _media_module("media_assets")
+    print(json.dumps(assets.link_check(args.url), ensure_ascii=False, indent=2))
+
+
+def _overlay_context(args: argparse.Namespace) -> tuple[dict[str, Any], dict[str, Any]]:
+    source = Path(args.input).expanduser().resolve()
+    plan = load_json(Path(args.plan).expanduser().resolve())
+    if not plan.get("overlays"):
+        raise CodedToolkitError("E_SCHEMA", "The edit plan has no overlays")
+    config = _load_config(args)
+    canvas = (config.get("canvas", {}).get("width", 1080), config.get("canvas", {}).get("height", 1920))
+    current = describe_overlays(plan, source, Path(args.assets).expanduser().resolve(), config, canvas,
+                                _plan_output_duration(source, plan))
+    return plan, current
+
+
+@_media_errors_as_toolkit_errors
+def command_approve_overlays(args: argparse.Namespace) -> None:
+    _, current = _overlay_context(args)
+    ids = [part.strip() for part in (args.approve_ids or "").split(",") if part.strip()]
+    record = current["module"].approve(Path(args.approval).expanduser().resolve(), current, ids,
+                                       confirm_user_approval=args.confirm_user_approval)
+    print(json.dumps({k: record[k] for k in ("status", "approved_overlay_ids", "composition_sha256", "approved_at")},
+                     ensure_ascii=False, indent=2))
+
+
+@_media_errors_as_toolkit_errors
+def command_overlay_status(args: argparse.Namespace) -> int:
+    _, current = _overlay_context(args)
+    try:
+        current["module"].check(Path(args.approval).expanduser().resolve(), current)
+    except _media_module("media_errors").MediaError as exc:
+        print(json.dumps({"status": "NOT_APPROVED", "code": exc.code, "message": exc.message,
+                          "overlay_ids": current["overlay_ids"]}, ensure_ascii=False, indent=2))
+        return 1
+    print(json.dumps({"status": "OVERLAYS_APPROVED", "overlay_ids": current["overlay_ids"],
+                      "composition_sha256": current["composition_sha256"]}, ensure_ascii=False, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Claude Code Video Editing Toolkit V1")
     sub = parser.add_subparsers(dest="command", required=True)
+    fetch = sub.add_parser("fetch-drive", help="Download a video from a Google Drive 'Anyone with the link' share link")
+    drive_fetch.add_arguments(fetch)
+    fetch.set_defaults(func=command_fetch_drive)
+
     inspect = sub.add_parser("inspect", help="Read video metadata using ffprobe")
     inspect.add_argument("--input", required=True)
     inspect.add_argument("--output")
@@ -1131,6 +1461,7 @@ def build_parser() -> argparse.ArgumentParser:
     suggest.add_argument("--report", help="Markdown report (default: <output>.report.md)")
     suggest.add_argument("--transcript", help="Transcript JSON: protects speech and finds filler/repeat candidates")
     suggest.add_argument("--subtitles", help="Approved subtitles JSON: cuts never intersect these segments")
+    suggest.add_argument("--take-analysis", help="take_selector.py JSON: dropped takes absent from approved subtitles become draft cuts")
     suggest.add_argument("--noise-db", type=float, default=-35.0)
     suggest.add_argument("--min-silence", type=float, default=0.6)
     suggest.add_argument("--padding", type=float, default=0.15)
@@ -1172,12 +1503,114 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--approval", default="job/subtitle-approval.json")
     render.add_argument("--output", required=True)
     render.add_argument("--config")
+    render.add_argument("--assets", help="Media manifest (only for version 2 plans with overlays)")
+    render.add_argument("--overlay-approval", help="Overlay approval (only for version 2 plans with overlays)")
     render.set_defaults(func=command_render)
 
     validate = sub.add_parser("validate", help="Validate final MP4 streams and format")
     validate.add_argument("--input", required=True)
     validate.add_argument("--output")
     validate.set_defaults(func=command_validate)
+
+    queries = sub.add_parser("meme-queries", help="Deterministic EN/UK search ideas for a reaction/emotion (no network)")
+    queries.add_argument("--text", required=True)
+    queries.add_argument("--emotion", default="")
+    queries.add_argument("--lang", default="", choices=["", "en", "uk"])
+    queries.add_argument("--max-variants", type=int, default=3)
+    queries.set_defaults(func=command_meme_queries)
+
+    provider_list = sub.add_parser("media-providers", help="Show whether GIF search is available and why")
+    provider_list.set_defaults(func=command_media_providers)
+
+    media_search = sub.add_parser("media-search", help="Search GIPHY with the participant's own key; never invents results")
+    media_search.add_argument("--query", required=True)
+    media_search.add_argument("--emotion", default="")
+    media_search.add_argument("--lang", default="", choices=["", "en", "uk"])
+    media_search.add_argument("--provider", default="")
+    media_search.add_argument("--limit", type=int, default=10)
+    media_search.add_argument("--rating", default="", choices=["", "g", "pg", "pg-13"],
+                              help="Content rating; default from GIPHY_RATING or pg")
+    media_search.add_argument("--max-variants", type=int, default=3)
+    media_search.add_argument("--output", required=True, help="Inside the ignored job folder, e.g. job/search/x.json")
+    media_search.set_defaults(func=command_media_search)
+
+    media_fetch = sub.add_parser("media-fetch", help="Download ONE participant-approved search result into the job assets")
+    media_fetch.add_argument("--results", required=True)
+    media_fetch.add_argument("--pick", type=int, required=True, help="Rank of the approved result")
+    media_fetch.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
+    media_fetch.add_argument("--confirm-user-approval", action="store_true",
+                             help="Only after the participant saw the preview and approved this exact result")
+    media_fetch.set_defaults(func=command_media_fetch)
+
+    asset_import = sub.add_parser("asset-import", help="Validate and import a user-provided GIF/video/image into the asset store")
+    asset_import.add_argument("--file", required=True)
+    asset_import.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
+    asset_import.add_argument("--license-status", default="unknown", choices=["unknown", "restricted"])
+    asset_import.add_argument("--confirm-rights", action="store_true",
+                              help="Only after the user confirmed in chat that they may use this file")
+    asset_import.add_argument("--source-url", default="", help="Optional https page the file came from (recorded, never fetched)")
+    asset_import.add_argument("--attribution", default="")
+    asset_import.set_defaults(func=command_asset_import)
+
+    asset_add = sub.add_parser("asset-add", help=("Add an overlay asset from a local file, a Google Drive link, "
+                                                  "a YouTube/TikTok video link or a direct https file link"))
+    asset_add.add_argument("source", help="Local path, Drive link, YouTube/TikTok link or direct https file link")
+    asset_add.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
+    asset_add.add_argument("--start", type=float, help="Optional: keep only from this second (with --end)")
+    asset_add.add_argument("--end", type=float, help="Optional: keep only up to this second (with --start)")
+    asset_add.add_argument("--license-status", default="unknown", choices=["unknown", "restricted"])
+    asset_add.add_argument("--confirm-rights", action="store_true",
+                           help="Only after the participant said in chat it is their own clip or they have permission")
+    asset_add.add_argument("--attribution", default="")
+    asset_add.add_argument("--max-size-mb", type=float, help="Download size cap (default AI_LAB_ASSET_MAX_MB or 200)")
+    asset_add.add_argument("--max-duration", type=float,
+                           help="YouTube/TikTok duration cap in seconds (default AI_LAB_ASSET_MAX_SECONDS or 300)")
+    asset_add.set_defaults(func=command_asset_add)
+
+    asset_trim = sub.add_parser("asset-trim", help="Create a trimmed copy of an imported GIF or video asset")
+    asset_trim.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
+    asset_trim.add_argument("--asset", required=True)
+    asset_trim.add_argument("--start", type=float, required=True)
+    asset_trim.add_argument("--end", type=float, required=True)
+    asset_trim.set_defaults(func=command_asset_trim)
+
+    asset_list = sub.add_parser("asset-list", help="List imported assets, rights and attribution")
+    asset_list.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
+    asset_list.add_argument("--verify", action="store_true", help="Re-hash files and fail if any changed")
+    asset_list.set_defaults(func=command_asset_list)
+
+    asset_preview = sub.add_parser("asset-preview", help="PNG strip of an asset's frames to show in chat before approval")
+    asset_preview.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
+    asset_preview.add_argument("--asset", required=True)
+    asset_preview.add_argument("--output", required=True)
+    asset_preview.add_argument("--frames", type=int, default=4)
+    asset_preview.set_defaults(func=command_asset_preview)
+
+    asset_cleanup = sub.add_parser("asset-cleanup", help="Delete temporary asset files (dry run without --confirm-delete)")
+    asset_cleanup.add_argument("--manifest", default=str(DEFAULT_MANIFEST))
+    asset_cleanup.add_argument("--asset", action="append")
+    asset_cleanup.add_argument("--all", action="store_true")
+    asset_cleanup.add_argument("--confirm-delete", action="store_true")
+    asset_cleanup.set_defaults(func=command_asset_cleanup)
+
+    link = sub.add_parser("link-check", help="Classify a link and say whether asset-add can use it (never downloads)")
+    link.add_argument("--url", required=True)
+    link.set_defaults(func=command_link_check)
+
+    for name, func, text in (("approve-overlays", command_approve_overlays,
+                              "Record explicit approval of exactly the overlays in a version 2 plan"),
+                             ("overlay-status", command_overlay_status,
+                              "Check whether the overlay approval still matches the plan")):
+        overlay = sub.add_parser(name, help=text)
+        overlay.add_argument("--input", required=True, help="Source video")
+        overlay.add_argument("--plan", required=True)
+        overlay.add_argument("--assets", default=str(DEFAULT_MANIFEST))
+        overlay.add_argument("--approval", default=str(DEFAULT_OVERLAY_APPROVAL))
+        overlay.add_argument("--config")
+        if name == "approve-overlays":
+            overlay.add_argument("--approve-ids", required=True, help="Comma-separated overlay ids the participant approved")
+            overlay.add_argument("--confirm-user-approval", action="store_true")
+        overlay.set_defaults(func=func)
     return parser
 
 

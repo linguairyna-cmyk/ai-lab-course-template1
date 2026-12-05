@@ -11,7 +11,18 @@ REEL AI STUDIO — чат-агент із невидимим для корист
 
 ## Google Drive — тільки input
 
-Користувач явно підключає вихідну папку. Watcher/webhook або надійний polling виявляє новий відеофайл, перевіряє тип, розмір, доступ та унікальність і створює pending job. Після цього система має запитати в чаті: «Знайшла нове відео. Почати монтаж?» Монтаж починається тільки після явного підтвердження.
+### Відео за посиланням (працює зараз)
+
+1. Попроси одне посилання на кожен відеофайл: «Надішли, будь ласка, посилання на відео в Google Drive. Перед цим відкрий файл → «Поділитися» → «Загальний доступ» → «Усі, хто має посилання» (роль «Читач») → «Копіювати посилання».» Google-акаунт, пароль, ключі чи підключення для цього не потрібні — не проси їх.
+2. Завантаж файл у хмарній сесії: `python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py fetch-drive "<посилання>" --out VIDEO-EDITING-TOOLKIT/job/source.mp4 --manifest VIDEO-EDITING-TOOLKIT/job/drive-download.json`.
+3. Якщо команда повернула помилку (код 2), перекажи людині її українське пояснення простими словами: доступ не відкритий → що натиснути; ліміт завантажень Google → спробувати пізніше або «Створити копію» й надіслати посилання на копію; папка → посилання на сам файл; не відео → інший файл. Після обриву зв'язку просто запусти команду ще раз — завантаження продовжиться.
+4. Після успіху коротко підтвердь назву, розмір і тривалість і запитай дозвіл почати монтаж. Можеш порадити повернути доступ «Обмежений», якщо файл не має лишатися відкритим.
+
+Не завантажуй папки (не підтримуються), не зберігай відео поза `VIDEO-EDITING-TOOLKIT/job/` і ніколи не додавай його в Git. Посилання учасника не записуй у репозиторій.
+
+### Автоматичне відстеження папки (ще не реалізовано)
+
+Цільовий сценарій: користувач явно підключає вихідну папку. Watcher/webhook або надійний polling виявляє новий відеофайл, перевіряє тип, розмір, доступ та унікальність і створює pending job. Після цього система має запитати в чаті: «Знайшла нове відео. Почати монтаж?» Монтаж починається тільки після явного підтвердження.
 
 Drive event сам по собі не означає, що Claude host може надіслати proactive push у вже відкритий чат. Це потрібно довести proof of concept у конкретному host/connector. Якщо не підтримується, чітко повідом про blocker; не симулюй повідомлення і не замінюй чат іншим каналом без дозволу.
 
@@ -147,7 +158,7 @@ Drive event сам по собі не означає, що Claude host може 
 
 ## Proof of concept before build
 
-Перед повною реалізацією перевір: custom MCP/tools, доступ до приватного Drive, async processing, proactive request у чинний чат, повернення MP4 як attachment, редагування другої версії та cleanup. Зафіксуй реальні host limitations, size/duration limits, latency й costs. Не будуй окремий UI як обхідний шлях без згоди користувача.
+Перед повною реалізацією перевір: custom MCP/tools, доступ до приватного Drive без посилання (поки не підтримується; працює лише «Усі, хто має посилання» через `fetch-drive`), async processing, proactive request у чинний чат, повернення MP4 як attachment, редагування другої версії та cleanup. Зафіксуй реальні host limitations, size/duration limits, latency й costs. Не будуй окремий UI як обхідний шлях без згоди користувача.
 
 
 ## Video Editing Toolkit V1 — execution rules
@@ -156,18 +167,42 @@ The executable V1 toolkit is in `VIDEO-EDITING-TOOLKIT/`. Read its README before
 
 - **Runtime:** execute only inside a supported Anthropic-hosted Claude Code cloud session connected to this repository. Never ask the user to install or run FFmpeg, Python packages, scripts or models on their Mac. Do not process private user videos in GitHub Actions.
 - **Cloud setup:** on a fresh supported cloud session, run `bash VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh`. This installs FFmpeg/FFprobe, Python dependencies, faster-whisper and Great Vibes in the cloud VM. If package/model/font downloads or system installation are blocked, report the exact blocker. Do not say the environment is ready until setup and smoke tests succeed.
-- **Private input:** Google Drive remains the approved source. Only process a source after it is securely available in the active cloud session through an authorised Drive/file-transfer mechanism. V1 does not implement Drive OAuth, folder watching or automatic polling. Never ask the user to make a private video public. Never commit source or output media to GitHub. Keep all job files inside the ignored `VIDEO-EDITING-TOOLKIT/job/` directory.
+- **Input:** Google Drive remains the approved source. Primary path: the participant shares the video file as "Anyone with the link" (Viewer) and pastes the link; run `video_toolkit.py fetch-drive "<link>" --out VIDEO-EDITING-TOOLKIT/job/source.mp4` (no Google account, OAuth or API key). Relay its Ukrainian error text on exit code 2; rerun after a network drop to resume. Alternatively use a file an authorised connector already placed in the session. V1 does not implement Drive OAuth for private files, folder downloads, folder watching or automatic polling. Never commit source or output media to GitHub. Keep all job files inside the ignored `VIDEO-EDITING-TOOLKIT/job/` directory.
 - **Inspect/transcribe:** use `video_toolkit.py inspect` and `video_toolkit.py transcribe`. faster-whisper returns a machine-generated transcript with detected language, segment and word timestamps. It is a draft only; inspect the content and prepare the complete user-facing transcript/subtitle version in chat.
 - **Subtitle approval:** show the full transcript and proposed caption segmentation, preserve the original spoken language and wording, and wait for explicit approval or explicit no-subtitles choice. Only then call the `approve` command with `--confirm-user-approval`. The command saves SHA-256 hashes for the source file and exact subtitle JSON. The renderer refuses to run without a matching approval record. Any subtitle/source change requires a new approval.
 - **Glossary and uncertain words:** pass `--glossary .user-profile/video-glossary.txt` to `transcribe` when the file exists. The command writes `transcript.review.md`: a `# | Час | Текст` table where low-probability words are already `[bracketed]`, a list of uncertain words and the glossary replacements. Use it as the starting point for the subtitle draft in chat; it is still a machine draft. `review` rebuilds the table from an existing transcript (e.g. after the glossary changes).
 - **Draft cut plan:** after subtitle approval run `suggest-cuts --subtitles job/approved_subtitles.json --transcript job/transcript.json`. It finds real pauses with FFmpeg `silencedetect`, keeps a safety margin around words and never cuts inside subtitle segments; filler words and repeats are only listed as candidates. Show the report to the user, adjust, and only then use the result as `edit-plan.json`. It is a proposal, never an approved edit.
+- **Take Selector (повторні дублі):** якщо людина перезаписувала фрази, після `transcribe` запусти `python3 VIDEO-EDITING-TOOLKIT/scripts/take_selector.py --transcript job/transcript.json --output job/take-analysis.json` і покажи `take-analysis.report.md` разом із чернеткою субтитрів. Це лише пропозиція за текстом транскрипції (не оцінка інтонації, міміки, кадру чи звуку): модуль нічого не вирізає й не змінює субтитри чи погодження. Людина сама обирає дублі; їхній текст прибирається з субтитрів, нова версія погоджується як звичайно, і лише тоді `suggest-cuts --take-analysis job/take-analysis.json` додає склейки для цих дублів у чернетку плану — теж як пропозицію.
 - **Edit plan:** create `VIDEO-EDITING-TOOLKIT/job/edit-plan.json` only after subtitle approval. V1 supports clean cuts, restrained punch-in zooms (1.00–1.25), basic timed title overlays, styled captions and optional SFX. Cuts must be selected inside genuine pauses (start from the `suggest-cuts` draft). The renderer detects caption/cut overlap; quiet speech can look like silence, so review the proposed cuts before rendering.
 - **Graphic Plan check:** run `check-graphic-plan --plan-md job/graphic-plan.md --subtitles job/approved_subtitles.json --video job/source.mp4 --edit-plan job/edit-plan.json` before rendering; exit code 1 means FAIL — fix the plan first.
 - **Render/QC:** run `render`, then `validate`. After validation run `contact-sheet --input dist/final.mp4 --graphic-plan job/graphic-plan.md --output dist/contact-sheet.png` (one frame per Graphic Plan row), look at it yourself and show it in the chat with the MP4 so the user can review the rhythm at a glance. The automated validator checks streams, vertical 1080×1920, H.264/AAC, duration and non-empty output. Manually inspect the final MP4 as well; technical PASS is not a visual-quality guarantee. Do not claim checks that were not performed.
 - **Deliver:** the final file path is `VIDEO-EDITING-TOOLKIT/dist/final.mp4`. Attach this actual MP4 to the **same Claude Code chat** where the user requested the edit, together with the exact four-column Graphic Plan and separate Sound Design Plan. A GitHub Actions artifact, GitHub link or Drive URL is not accepted as delivery. If the current Claude Code host cannot attach the file in the same chat, say delivery is blocked and do not claim the job is complete.
 - **CI:** `.github/workflows/video-toolkit-tests.yml` is for unit tests and synthetic generated test videos only. Never pass private source videos, personal footage, credentials or finished Reels to GitHub Actions.
-- **V1 limits:** no automatic Drive integration, proactive notifications, B-roll search, generated 3D scenes, complex masks/rotoscoping, face tracking, Remotion scenes or automatic music selection. Do not describe these as implemented. No new background music unless explicitly requested. Use only user-provided or properly licensed SFX recorded in `VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md`.
+- **Meme & GIF Studio:** GIF/meme/picture/clip overlays are available in V1 under the rules in the section below. GIF search exists only through GIPHY with the participant's own key.
+- **V1 limits:** Drive input is link-based only (`fetch-drive`, single files); no Drive OAuth, folder download or folder watching, proactive notifications, B-roll or stock-video search, Instagram downloads, logging in to or bypassing blocks of social networks, generated 3D scenes, rotoscoping or masks beyond the person matte of the 9 matte effects below, face tracking, Remotion scenes or automatic music selection. Do not describe these as implemented. No new background music unless explicitly requested. Use only user-provided or properly licensed SFX recorded in `VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md`.
 
+
+## Студія мемів і GIF (Meme & GIF Studio) — execution rules
+
+Participant guide: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/README.md`. Commands and approval model: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/TECHNICAL-NOTES.md` and the «Студія мемів і GIF» section of `VIDEO-EDITING-TOOLKIT/README.md`. GIPHY rules: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/GIPHY-TERMS-REVIEW.md`. Do not modify or depend on the owner-only experimental V2.
+
+Use it when the participant asks to add a reaction, meme, GIF, picture or short clip on top of their video («встав мем», «гіфку на цьому моменті», «реакцію facepalm»). If «мем» means a meme post or Reels idea rather than an overlay in a ready video, route to `/instagram-content`.
+
+1. **Order.** Subtitle approval (or explicit no-subtitles decision) comes first, exactly as above. Overlays never replace or weaken the Hard Render Lock.
+2. **Sources.** Add every clip, meme or picture with one command, `asset-add <source>` (optional `--start/--end`); it detects the source and validates exactly like `asset-import`. GIPHY search only if `media-providers` shows it configured.
+   - **From the participant's computer** — the cloud session cannot see their disk. Explain briefly, in Ukrainian, the ways a file gets here: (a) upload to Google Drive with «Усі, хто має посилання» and paste the link — works everywhere; (b) attach the file to the chat *якщо застосунок дозволяє прикріпити файл* (not guaranteed for large videos), then pass the saved path to `asset-add`; (c) connect a folder of their computer through Remote Control in the Claude desktop app (Settings → Claude Code → Remote Control), then take the file from that folder. Never claim a path exists before you checked it.
+   - **Google Drive** file link → `asset-add "<link>"` (videos, GIF, PNG, JPEG; relay the Ukrainian sharing hint on `E_DRIVE_*`).
+   - **Direct https file link** → `asset-add "<url>"`. A web page is accepted only through its declared og:video/og:image preview; otherwise relay the error and ask for a direct file link or the file. http:// is refused.
+   - **YouTube or TikTok** — one public video only (no playlists, channels, profiles). Before running, ask in chat whether the clip is their own or they have the author's permission, and say plainly that YouTube's and TikTok's terms generally prohibit downloading with third-party tools and the participant is responsible; never claim it is legal. Never add cookies, logins, passwords or impersonation, never retry to get around a block. On `E_SOCIAL_LOGIN_REQUIRED`, `E_SOCIAL_BLOCKED`, `E_SOCIAL_RESTRICTED` or `E_SOCIAL_UNAVAILABLE`, relay the Ukrainian message: they save the clip themselves and add it via Drive or from their computer. In the tested cloud session (2026-12-05) both platforms blocked downloads, so set expectations.
+   - **Instagram is not supported** (owner decision): `asset-add` refuses Instagram links with `E_SOURCE_NOT_SUPPORTED`; suggest saving the clip themselves and adding it via Drive or from the computer.
+   - **Rights.** `--confirm-rights` only after the participant said in chat the clip is their own or they have permission; otherwise the asset stays `license_status: unknown` and render/delivery must mention that rights are not confirmed. `link-check` only classifies a link; it downloads nothing.
+3. **No key = no search.** If `GIPHY_API_KEY` is not set, say plainly that GIF search is unavailable, offer the participant's own files, and explain how they can add their own key (guide, section «Як підключити свій ключ GIPHY»). Never ask for the key in chat, never write it into files, never use the owner's or another participant's key, never invent search results. The secure network-secret form injects a header while GIPHY documents an `api_key` URL parameter, so do not claim that form works for GIPHY; recommend a `GIPHY_API_KEY` environment variable in the participant's personal environment, which they enter themselves.
+4. **Search.** Send GIPHY only the participant's exact words (`meme-queries` gives wording ideas, which the participant may choose to search with). Keep GIPHY's order. Show 2–3 candidates with preview link, source page and «Powered by GIPHY». Default rating `pg` (`GIPHY_RATING`: `g`, `pg`, `pg-13`).
+5. **Approval of the asset.** Download (`media-fetch --confirm-user-approval`) only the exact result the participant approved after seeing it. For every asset, show an `asset-preview` strip in chat before it goes into the plan.
+6. **Approval of the overlays.** Put overlays in `edit-plan.json` with `"version": 2`, show the participant the list (asset, output-timeline start–end, position, size), and only after explicit approval of the whole list run `approve-overlays --approve-ids <all ids> --confirm-user-approval`. Rejected overlays are removed from the plan first; partial approval does not exist. Any later change (asset, timing, position, cuts, zoom, titles, source) makes the approval stale: show the new version and ask again.
+7. **Render/QC.** `render` checks the subtitle lock and then the overlay approval. Overlays are muted. After rendering, look at `contact-sheet` for overlays covering faces, subtitles or platform UI, and fix before delivery. Mention in the delivery message which overlays came from GIPHY (with source pages) and that the participant decides about public or commercial use.
+8. **Privacy and cleanup.** All assets, search files and previews stay in the ignored `VIDEO-EDITING-TOOLKIT/job/`; commands refuse non-ignored paths inside the repository. After delivery, show `asset-cleanup --all` (dry run), and delete with `--confirm-delete` only after the participant agrees; delete `job/search/` the same way.
+9. **Honesty.** Not run yet: real GIPHY search with a key, a real participant video with overlays, same-chat delivery of such a render. The GIPHY Terms of Service were not readable and GIPHY's docs ask not to store copies of media; the job-scoped download is an owner decision, not legal approval. Do not describe the studio as production-ready.
 
 ## Advanced Reel Motion Effects Engine
 
@@ -186,14 +221,34 @@ The upstream skill supplies 17 effect template IDs: `orbit`, `couch-wall`, `ui-w
 - `/motion-effects revise <scene-id> <instruction>` and `/motion-effects remove <scene-id>` — revise/remove one scene and reassemble.
 - `/motion-effects export-contact-sheet <job-id>` — return a labelled sheet if the chat host supports image attachments.
 
-### CLI wrappers (Motion Effects V1: partial)
-`motion_effects.py` exists as a minimal FFmpeg V1: only `digital-zoom`, `zoom-through-cut` and `checklist` render (matte-free approximations, tested on synthetic video only); the other 14 effects, mattes and the upstream Chrome renderer are not implemented and fail with `not implemented`. Preview/compare/apply enforce the same Hard Render Lock as `render`; `apply` also needs `--confirm-effect-approval`. Exact flags and limits: `08-VIDEO-STUDIO/MOTION-EFFECTS-ENGINE-INTEGRATION.md`. Never describe V1 as the full 17-effect engine.
+### CLI wrappers (Motion Effects: partial)
+`motion_effects.py` рендерить 12 з 18 ефектів:
+
+- FFmpeg без маски (V1): `digital-zoom`, `zoom-through-cut`, `checklist`.
+- З маскою людини (MODNet, CPU): `text-behind-head`, `headline-wall`, `couch-wall`, `green-screen`, `chart-grow`, `frame-break`, `cover-story`, `doodle-boil`, `paper-cut`.
+
+`orbit`, `vertigo`, `glass-type` спробувано й відхилено через якість. `ui-world`, `phone-mockup`, `pull-back-reveal` і upstream Chrome-рушій не реалізовані: вони завершуються помилкою `not implemented`. Не називай це повним рушієм, production-ready чи перевіреним на реальних роликах. Прапорці й межі — у `08-VIDEO-STUDIO/MOTION-EFFECTS-ENGINE-INTEGRATION.md`.
+
+Порядок для matte-ефекту:
+
+1. Підготуй середовище: `matte-setup` завантажує ваги з перевіркою SHA-256. Ваги ніколи не комітяться.
+2. Запусти `matte --input <відео>` (≈ 5–6 хв на 90 с) і покажи людині QA-аркуш.
+3. Погодь у чаті ефект, момент і контент. Контент дає лише людина: слово, заголовки, власні фото, власний фон, власні перевірені числа (без них `chart-grow` відмовляє).
+4. Зроби `preview` / `compare` і покажи їх як пропозицію.
+5. Лише після погодження прев'ю — `apply --confirm-effect-approval`.
+
+Hard Render Lock діє для всіх `preview`/`compare`/`apply`. Відмову ефекту («текст сховається за головою», «немає вільного фону») передай людині українською та запропонуй інший момент або ефект. Не обходь відмову.
+
+**Що перевірити очима в QA-аркуші та прев'ю:** краї волосся, руки й пальці, швидкі рухи й повороти голови, окуляри, мікрофон. Стіл чи крісло модель може вважати людиною. Графіка не має закривати обличчя, а текст позаду людини має читатися.
+
 `python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py check`
+`python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py matte-setup`
+`python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py matte --input <private-video>`
 `python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py list`
 `python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py preview --input <private-video> --effect <id> --at "<phrase>" --duration 3`
 `python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py preview-all --input <private-video>`
-`python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py compare --input <private-video> --effects orbit,paper-cut,glass-type --at "<phrase>"`
-`python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py apply --input <private-video> --effect <id> --at "<phrase>"`
+`python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py compare --input <private-video> --effects text-behind-head,cover-story --text "<слово>" --at "<phrase>"`
+`python VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py apply --input <private-video> --effect <id> --at "<phrase>" --confirm-effect-approval`
 
 ### Required execution workflow
 1. Work only on a private source video securely present in the current job workspace. Never commit source footage, extracted frames, mattes, contact sheets or rendered videos to Git.

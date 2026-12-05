@@ -1,0 +1,5 @@
+# Optional: YouTube/TikTok links for Meme & GIF Studio (`asset-add`).
+# yt-dlp is public domain (Unlicense). Pinned so behaviour is reproducible; installed by
+# scripts/setup_cloud_environment.sh. The toolkit never passes cookies, logins or
+# impersonation options to it (see scripts/asset_sources.py).
+yt-dlp==2026.11.23

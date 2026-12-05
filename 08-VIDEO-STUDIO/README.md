@@ -22,6 +22,8 @@
 
 **До погодження субтитрів рендер, preview render і частковий export заблоковані.**
 
+Якщо в записі є повторні дублі однієї фрази, Take Selector (`VIDEO-EDITING-TOOLKIT/scripts/take_selector.py`, деталі — [TAKE-SELECTOR-V1.md](../VIDEO-EDITING-TOOLKIT/TAKE-SELECTOR-V1.md)) після транскрипції показує групи дублів і пропонує, який залишити. Це лише пропозиція за текстом: вибір робить людина, а прибраний дубль спершу зникає з субтитрів і проходить звичайне погодження.
+
 ## Graphic Plan — формат «По секундах»
 
 Рівно чотири колонки:
@@ -51,7 +53,15 @@
 
 Голос спікера завжди головний. Оригінальне аудіо зберігається, якщо користувач не попросив змін. **Нова фонова музика не додається без прямого прохання.** SFX використовуються вибірково, синхронно з візуальною подією й не повинні маскувати голос. Якщо звукові ефекти не потрібні, так і зазначай.
 
-Google Drive використовується лише для вхідних відео. Готові ролики в Drive не зберігаються. Окремий user-facing editor, preview UI або timeline не створюються.
+Google Drive використовується лише для вхідних відео. Готові ролики в Drive не зберігаються.
+
+### Як передати відео з Google Drive
+
+1. У Google Drive натисни на відеофайл правою кнопкою → «Поділитися» (Share).
+2. У блоці «Загальний доступ» (General access) обери «Усі, хто має посилання» (Anyone with the link), роль «Читач» (Viewer).
+3. Натисни «Копіювати посилання» і встав його в чат. Входити в Google-акаунт чи давати паролі й ключі не потрібно.
+
+Одне посилання — один відеофайл: посилання на папку не працює. Якщо Google напише про ліміт завантажень, спробуй пізніше або зроби копію файлу («Створити копію») і надішли посилання на неї. Після завантаження можна повернути доступ «Обмежений». Окремий user-facing editor, preview UI або timeline не створюються.
 
 Proactive notification у вже відкритий Claude chat та повернення MP4 як attachment потребують підтвердження підтримки конкретним host/connector. До proof of concept не обіцяй ці можливості як уже доступні.
 
@@ -65,10 +75,10 @@ Proactive notification у вже відкритий Claude chat та повер�
 The Toolkit provides the first small executable FFmpeg workflow: metadata inspection, multilingual speech-to-text draft, explicit hash-bound subtitle approval, clean cuts, restrained punch-in zoom, basic title overlays, styled subtitles, optional licensed SFX, vertical MP4 render and technical validation.
 
 - Runtime: supported Anthropic-hosted Claude Code cloud session; no local Mac setup.
-- Input: Google Drive remains input-only. V1 does not yet include Drive OAuth or folder watching; the source must be securely available in the active cloud session.
+- Input: Google Drive remains input-only. A file shared as "Anyone with the link" is downloaded into the cloud session with `video_toolkit.py fetch-drive <link>` (no account or keys). V1 does not include Drive OAuth for private files, folder downloads or folder watching.
 - Output: the final MP4 must be attached in the same Claude Code chat as the original request, alongside the Graphic Plan and separate Sound Design Plan.
 - GitHub Actions: synthetic tests only; private user videos must never enter CI.
-- Limits: no B-roll search, complex 3D/Remotion scenes, face tracking, advanced masking or automatic music selection.
+- Limits: no B-roll or stock-video search, complex 3D/Remotion scenes, face tracking, advanced masking or automatic music selection. GIF search is limited to GIPHY with the participant's own key (Meme & GIF Studio below).
 
 The repository CI tests have passed for the current Toolkit commit. The real Claude Code cloud setup, authorised Drive transfer and same-chat MP4 attachment delivery still require a test in the user's actual Claude Code host before this workflow can be called operational.
 
@@ -81,3 +91,14 @@ An optional 17-effect talking-head scene engine based on [ravexcode/claude-reel-
 - [MOTION-GRAPHICS-LIBRARY.md](MOTION-GRAPHICS-LIBRARY.md) — consolidated visual-motion library.
 
 The goal is to preview one effect, compare selected effects on the same source moment, or generate a labelled comparison sheet/reel of all 17 effects from the user's actual video. These remain implementation targets until engine integration and real renders pass QA. A minimal FFmpeg **Motion Effects V1** (`VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py`) renders three matte-free effects — `digital-zoom`, `zoom-through-cut`, `checklist` — behind the same subtitle approval lock; the other 14 effects, mattes and the upstream Chrome renderer are not implemented. V1 is tested only on synthetic video so far.
+
+
+## Студія мемів і GIF (Meme & GIF Studio)
+
+Вставки GIF, мемів, картинок і коротких кліпів поверх відео в Toolkit V1. Кожен учасник працює зі своїми файлами; пошук GIF через GIPHY — лише з власним ключем учасника (без ключа пошук вимкнений, свої файли працюють). Кожна вставка погоджується окремо, а субтитровий Hard Render Lock не змінюється.
+
+- [Інструкція для учасника](MEME-GIF-STUDIO/README.md)
+- [GIPHY: огляд правил і що реалізовано](MEME-GIF-STUDIO/GIPHY-TERMS-REVIEW.md)
+- [Технічні нотатки](MEME-GIF-STUDIO/TECHNICAL-NOTES.md)
+
+Статус: код і автоматичні тести є; реальний пошук із ключем GIPHY, справжнє відео учасника й доставка в чат — ще не перевірені.

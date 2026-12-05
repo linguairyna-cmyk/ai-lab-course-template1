@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "AI LAB edit plan V1",
+  "title": "AI LAB edit plan V1 (version 1) and V1 with overlays (version 2)",
   "type": "object",
   "required": ["version"],
   "properties": {
-    "version": {"const": 1},
+    "version": {"enum": [1, 2], "description": "1 = plain V1 plan. 2 = the same fields plus overlays (Meme & GIF Studio); render then also needs an exact overlay approval."},
     "fps": {"type": "integer", "minimum": 24, "maximum": 60},
     "cuts": {
       "type": "array",
@@ -54,6 +54,32 @@
           "path": {"type": "string"},
           "at": {"type": "number", "minimum": 0},
           "volume": {"type": "number", "minimum": 0, "maximum": 1}
+        },
+        "additionalProperties": false
+      }
+    },
+    "overlays": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "Only with version 2. Output-timeline seconds; array order = layer order; always muted. Validated by scripts/media_overlays.py.",
+      "items": {
+        "type": "object",
+        "required": ["id", "asset_id", "start", "end"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,32}$"},
+          "asset_id": {"type": "string", "pattern": "^ast_[0-9a-f]{12}$"},
+          "start": {"type": "number", "minimum": 0},
+          "end": {"type": "number"},
+          "mode": {"enum": ["picture_in_picture", "full_screen"]},
+          "position": {"enum": ["top_left", "top_center", "top_right", "center_left", "center", "center_right",
+                                "bottom_left", "bottom_center", "bottom_right"]},
+          "margin_px": {"type": "integer", "minimum": 0, "maximum": 300},
+          "scale": {"type": "number", "minimum": 0.1, "maximum": 1.0},
+          "fit": {"enum": ["contain", "cover"]},
+          "opacity": {"type": "number", "minimum": 0.1, "maximum": 1.0},
+          "loop": {"type": "boolean"},
+          "asset_offset": {"type": "number", "minimum": 0},
+          "audio": {"const": "muted"}
         },
         "additionalProperties": false
       }

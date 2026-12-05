@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AI LAB media asset manifest V1",
+  "description": "Lives next to the asset files (normally VIDEO-EDITING-TOOLKIT/job/assets/manifest.json). Written only by scripts/media_assets.py; validated by media_assets.validate_manifest.",
+  "type": "object",
+  "required": ["version", "assets"],
+  "properties": {
+    "version": {"const": 1},
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset_id", "file", "status", "media_type", "container", "codec", "has_alpha", "has_audio",
+                     "width", "height", "duration_seconds", "fps", "size_bytes", "sha256", "provider",
+                     "license_status", "imported_at", "parent_asset_id", "trim"],
+        "properties": {
+          "asset_id": {"type": "string", "pattern": "^ast_[0-9a-f]{12}$", "description": "ast_ + first 12 hex of sha256"},
+          "file": {"type": "string", "pattern": "^ast_[0-9a-f]{12}\\.(gif|png|jpg|mp4|mov|webm)$"},
+          "status": {"enum": ["active", "deleted"]},
+          "deleted_at": {"type": "string"},
+          "media_type": {"enum": ["gif", "video", "image"]},
+          "container": {"enum": ["gif", "png", "jpeg", "mp4", "mov", "webm"]},
+          "codec": {"type": "string"},
+          "pix_fmt": {"type": ["string", "null"]},
+          "has_alpha": {"type": "boolean"},
+          "has_audio": {"type": "boolean"},
+          "audio_codec": {"type": ["string", "null"]},
+          "width": {"type": "integer", "minimum": 16, "maximum": 4096},
+          "height": {"type": "integer", "minimum": 16, "maximum": 4096},
+          "duration_seconds": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 600},
+          "fps": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 120},
+          "frame_count": {"type": ["integer", "null"]},
+          "size_bytes": {"type": "integer", "minimum": 1, "maximum": 524288000},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "warnings": {"type": "array", "items": {"type": "string"}},
+          "provider": {"enum": ["user_upload", "giphy", "direct_link", "google_drive", "social_link"],
+                       "description": "user_upload = local file; direct_link / google_drive / social_link = asset-add downloads"},
+          "source_platform": {"enum": ["web", "google_drive", "youtube", "tiktok"]},
+          "source_method": {"type": "string", "description": "direct, page-og-video, page-og-image, drive-link or yt-dlp"},
+          "source_title": {"type": ["string", "null"], "maxLength": 200},
+          "source_uploader": {"type": ["string", "null"], "maxLength": 200},
+          "source_license": {"type": ["string", "null"], "maxLength": 100, "description": "Licence the platform reports (informational, not verified)"},
+          "source_detail": {"type": "string", "description": "e.g. google-drive:<masked file id>; full Drive ids are not stored"},
+          "conversion": {"type": "object", "description": "How a social video was converted to MP4 (copy or libx264; audio codec)"},
+          "provider_asset_id": {"type": ["string", "null"], "maxLength": 100},
+          "original_filename_sanitized": {"type": ["string", "null"], "maxLength": 100},
+          "retention": {"enum": ["job"], "description": "Provider downloads: kept only for this edit job; delete with asset-cleanup"},
+          "approved_at": {"type": "string", "description": "When the participant approved this exact search result in chat"},
+          "fetched_at": {"type": "string"},
+          "content_rating": {"type": ["string", "null"]},
+          "source_page_url": {"type": ["string", "null"], "pattern": "^https://"},
+          "attribution": {"type": ["string", "null"], "maxLength": 300},
+          "license_status": {"enum": ["verified", "restricted", "unknown", "user_confirmed"]},
+          "rights_confirmed_at": {"type": ["string", "null"]},
+          "parent_asset_id": {"type": ["string", "null"], "pattern": "^ast_[0-9a-f]{12}$"},
+          "trim": {
+            "oneOf": [
+              {"type": "null"},
+              {"type": "object", "required": ["start", "end"],
+               "properties": {"start": {"type": "number", "minimum": 0}, "end": {"type": "number"}}}
+            ]
+          },
+          "imported_at": {"type": "string"}
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

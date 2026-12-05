@@ -8,12 +8,14 @@
 - Розпізнавання мовлення через multilingual faster-whisper із таймкодами сегментів і слів.
 - Словник термінів (`--glossary`) і автоматичне позначення сумнівних слів [у квадратних дужках] з окремим списком для перевірки.
 - Чернетка плану склейок за реальними паузами (`suggest-cuts`), яка не ріже всередині субтитрів; слова-паразити й повтори — лише як кандидати.
+- Take Selector V1 (`scripts/take_selector.py`): знаходить у транскрипції повторні дублі однієї фрази й пропонує, який залишити. Лише пропозиція: нічого не вирізає й не змінює субтитри.
 - Автоматична перевірка Плану графіки (`check-graphic-plan`) і контактний аркуш кадрів (`contact-sheet`).
 - Обов'язкове явне погодження субтитрів перед будь-яким рендером. Погодження прив'язується до SHA-256 вихідного відео та точного JSON субтитрів.
 - Субтитри ASS: білий текст, золоті голосові наголоси (#FFC95C), Great Vibes для фрагментів, які позначені курсивом у погодженому Плані графіки.
 - Вирізання визначених фрагментів, помірні punch-in zoom 1.00–1.25, прості текстові заголовки.
 - Додавання лише явно запланованих SFX з наданих або ліцензованих аудіофайлів.
 - Експорт вертикального MP4 1080×1920, H.264/AAC та базова технічна перевірка.
+- Студія мемів і GIF: GIF/відео/картинки учасника з комп'ютера, Google Drive, прямого https-посилання або одного відео YouTube/TikTok (`asset-add`), необов'язковий пошук GIF через GIPHY з власним ключем учасника, вставки поверх відео лише після окремого погодження (розділ нижче).
 
 V1 навмисно є простим монтажним інструментом, а не повноцінним нелінійним відеоредактором. Він не генерує B-roll, складні 3D-сцени, автоматичне відстеження облич, складні маски/ротоскопіювання чи довільні ефекти з референсів. Складні motion graphics залишаються наступним етапом після перевірки простого циклу.
 
@@ -31,13 +33,25 @@ V1 навмисно є простим монтажним інструменто�
 
 Затверджений напрямок продукту: Google Drive — лише джерело вихідного відео; готовий MP4 повертається **в той самий чат Claude Code**, де користувач дав завдання.
 
-Toolkit приймає приватний файл після того, як авторизований Drive connector або підтримуваний файловий механізм безпечно зробив його доступним у поточній хмарній сесії. V1 ще не реалізує Drive OAuth, watcher або автоматичне опитування папки. Не проси зробити приватне відео публічним. Не додавай відео до GitHub.
+**Посилання на файл у Google Drive (основний спосіб).** Учасник відкриває доступ до відеофайлу «Усі, хто має посилання» (Anyone with the link, роль «Читач») і надсилає звичайне посилання в чат. Команда `fetch-drive` завантажує файл у хмарну сесію без Google-акаунта, OAuth чи API-ключа:
+
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py fetch-drive "<посилання>" --out VIDEO-EDITING-TOOLKIT/job/source.mp4 --manifest VIDEO-EDITING-TOOLKIT/job/drive-download.json
+
+- Приймає посилання `…/file/d/<id>/view?usp=sharing`, `open?id=`, `uc?id=`, `drive.usercontent.google.com/download?id=` або сам ID файлу.
+- Великі файли: сама проходить сторінку Google «не вдається перевірити на віруси».
+- Якщо Google повертає сторінку замість файлу (доступ не відкритий, ліміт завантажень, папка, видалений файл), команда завершується з кодом 2 і українським поясненням, що саме змінити — передай його учаснику.
+- Пише в `<out>.<хеш>.part`, перевіряє вільне місце, докачує після обриву (повторний запуск продовжує з місця зупинки), звіряє розмір із заявленим Google, перевіряє, що це відео (ffprobe, а без нього — сигнатура файлу), і лише потім перейменовує в `<out>`.
+- Відмовляється писати у шлях, який Git не ігнорує; використовуй `VIDEO-EDITING-TOOLKIT/job/`.
+- Папки не підтримуються: потрібне посилання на кожен відеофайл окремо. Google не дає контрольної суми для публічних завантажень, тому цілісність перевіряється розміром і читанням файлу як відео; sha256 записується в manifest.
+- Після завантаження порадь учаснику повернути доступ «Обмежений», якщо файл не має лишатися відкритим.
+
+Інший шлях — файл, який авторизований Drive connector або інший підтримуваний механізм уже поклав у поточну хмарну сесію. OAuth-доступу до приватних файлів, watcher або автоматичного опитування папки V1 не має. Не додавай відео до GitHub.
 
 Після рендерингу та успішної перевірки Claude Code має прикріпити файл VIDEO-EDITING-TOOLKIT/dist/final.mp4 безпосередньо в цей самий чат, використовуючи підтримуваний host file-transfer механізм. GitHub Actions artifact, посилання на Google Drive або зовнішній URL не є заміною такої доставки. Доступність вкладень потрібно перевірити в реальному акаунті/host користувача. Якщо Claude Code не може повернути MP4 attachment у цей чат, повідом, що доставка заблокована, і не заявляй про завершення.
 
 ## Робочий процес
 
-1. Отримай відеофайл з авторизованого Google Drive input через підтримуваний connector/file transfer. Зберігай його поза Git, наприклад у тимчасовій папці VIDEO-EDITING-TOOLKIT/job/source.mp4.
+1. Отримай відеофайл: за посиланням Google Drive командою `fetch-drive` (див. вище) або через підтримуваний connector/file transfer. Зберігай його поза Git, у тимчасовій папці VIDEO-EDITING-TOOLKIT/job/source.mp4.
 2. Перевір відео:
 
     VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py inspect --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --output VIDEO-EDITING-TOOLKIT/job/video-metadata.json
@@ -53,6 +67,12 @@ Toolkit приймає приватний файл після того, як а�
    **Сумнівні слова.** Поруч із transcript.json з'являється transcript.review.md: таблиця `# | Час | Текст`, де слова з ймовірністю нижче 60% (`--uncertain-threshold`) уже взяті в [квадратні дужки], список сумнівних слів із часом і список замін за словником. Терміни зі словника в дужки не беруться. Таблицю можна перебудувати без повторного розпізнавання:
 
     VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py review --transcript VIDEO-EDITING-TOOLKIT/job/transcript.json --glossary .user-profile/video-glossary.txt --output VIDEO-EDITING-TOOLKIT/job/transcript.review.md
+
+3a. **Повторні дублі (Take Selector).** Якщо людина перезаписувала фрази, проаналізуй транскрипцію:
+
+    python3 VIDEO-EDITING-TOOLKIT/scripts/take_selector.py --transcript VIDEO-EDITING-TOOLKIT/job/transcript.json --output VIDEO-EDITING-TOOLKIT/job/take-analysis.json
+
+   Поруч з'явиться take-analysis.report.md: групи схожих фраз із таймкодами, оцінка кожного дубля й пропозиція («залишити», «кандидат на вилучення» або «порівняти вручну», якщо різниця оцінок менша за 3 бали). Оцінка враховує лише текст і впевненість розпізнавання (паразити, повтори слів, маркери самовиправлення, завершеність речення) — не інтонацію, міміку, кадр чи звук. Покажи таблицю людині разом із чернеткою субтитрів; рішення приймає вона. Модуль не змінює відео, субтитри, погодження чи edit plan, а `edit_decisions.cuts` у JSON завжди порожній. Деталі: TAKE-SELECTOR-V1.md.
 
 4. Підготуй повний текст субтитрів із таймкодами з транскрипції та покажи його користувачеві в чаті. Не перекладай, не переписуй і не покращуй слова спікера. Сумнівні місця позначай у квадратних дужках. Дочекайся явного погодження саме цієї версії або явного рішення не додавати субтитри.
 
@@ -98,6 +118,8 @@ Toolkit приймає приватний файл після того, як а�
 
    Команда знаходить паузи через FFmpeg silencedetect (за замовчуванням тихіше −35 dB і довше 0.6 с), лишає запас 0.15 с біля слів і ніколи не ріже всередині сегментів субтитрів. Слова-паразити («еее», «um») і повтори («я я») лише перелічуються як кандидати: щоб їх прибрати, треба змінити сегментацію субтитрів і отримати нове погодження. Звіт edit-plan.draft.report.md показуй людині; після правок перенеси cuts в edit-plan.json. Це пропозиція, а не погоджений монтаж.
 
+   **Дублі в чернетці склейок.** Додай `--take-analysis VIDEO-EDITING-TOOLKIT/job/take-analysis.json`. Дубль потрапляє в чернетку склейок (причина «дубль») лише тоді, коли людина вже прибрала його текст із субтитрів і погодила цю нову версію, а інший дубль тієї самої групи в субтитрах лишився. Склейка не перетинає погоджені сегменти субтитрів; аналіз, зроблений для іншого відео (інший SHA-256), відхиляється. Межі дубля — за таймкодами слів, тож перевір їх на слух.
+
    Cuts мають бути обрані у справжніх паузах і не повинні перетинати погоджений сегмент субтитрів. Renderer перевіряє конфлікт із сегментами субтитрів, а suggest-cuts знаходить паузи акустично; однак тихе мовлення може виглядати як тиша, тож перед рендером перевір запропоновані склейки. Zoom обмежений 1.00–1.25. Час titles і SFX вказується за фінальною монтажною шкалою. SFX має бути наданий користувачем або належно ліцензований та внесений до ASSET-LICENSES.md. Порожній масив sfx — нормальний варіант.
 
 7. **Перевір План графіки** (збережи таблицю в VIDEO-EDITING-TOOLKIT/job/graphic-plan.md):
@@ -121,15 +143,35 @@ Toolkit приймає приватний файл після того, як а�
 
 10. Поверни VIDEO-EDITING-TOOLKIT/dist/final.mp4 як вкладення в цей самий чат Claude Code разом із точною чотириколонковою таблицею Плану графіки та окремим Sound Design Plan. Не використовуй GitHub Actions artifacts чи Drive як місце доставки готового ролика.
 
-## Motion Effects V1 (окремий модуль, частково)
+## Motion Effects (окремий модуль, частково)
 
-`scripts/motion_effects.py` рендерить **3 з 17** сцен-ефектів зі специфікації `08-VIDEO-STUDIO/MOTION-EFFECTS-ENGINE-INTEGRATION.md` як прості FFmpeg-наближення без матів: `digital-zoom`, `zoom-through-cut`, `checklist`. Інші 14 ефектів, subject matte і upstream Chrome-рушій не реалізовані; запит на них завершується помилкою `not implemented`.
+`scripts/motion_effects.py` рендерить **12 з 18** ефектів зі специфікації `08-VIDEO-STUDIO/MOTION-EFFECTS-ENGINE-INTEGRATION.md`:
+
+- 3 прості FFmpeg-наближення без маски (V1): `digital-zoom`, `zoom-through-cut`, `checklist`.
+- 9 ефектів із маскою людини (person matte): `text-behind-head`, `headline-wall`, `couch-wall`, `green-screen`, `chart-grow`, `frame-break`, `cover-story`, `doodle-boil`, `paper-cut`.
+
+`orbit`, `vertigo`, `glass-type` спробувано й залишено нереалізованими: на реальних кадрах вони виглядали погано (причина — у `list`). `ui-world`, `phone-mockup`, `pull-back-reveal` потребують upstream Chrome-рушія, якого немає. Запит на будь-який із них завершується помилкою `not implemented`.
 
     python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py check
     python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py list
     python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py preview --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --effect checklist --items "Крок 1|Крок 2|Крок 3" --at "<фраза>" --transcript VIDEO-EDITING-TOOLKIT/job/transcript.json --approval VIDEO-EDITING-TOOLKIT/job/subtitle-approval.json --subtitles VIDEO-EDITING-TOOLKIT/job/approved_subtitles.json
 
-Також є `compare`, `preview-all` і `apply --confirm-effect-approval`. Усі команди, що пишуть відео, проходять той самий Hard Render Lock, що й `render`. Прев'ю пишуться в `job/motion-effects/`, `apply` — у `dist/motion-<id>.mp4`; оригінальний звук зберігається. `apply` дає окремий MP4 на шкалі вихідного відео: поєднання зі склейками `render` ще не реалізоване. Перекриття обличчя не перевіряється автоматично — це ручний QA. Деталі й обмеження — у специфікації.
+### Маска людини (person matte)
+
+Модель — MODNet (Apache-2.0, ONNX, лише CPU). Вона не входить у репозиторій: `matte-setup` (або `setup_cloud_environment.sh`) завантажує її в `~/.cache/ai-lab-video/models/` за закріпленим URL і перевіряє SHA-256. Пакети — окремо в `requirements-matte.txt`. Ліцензії й бенчмарк — у `THIRD-PARTY-NOTICES/person-matte-NOTICE.md`.
+
+    python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py matte-setup
+    python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py matte --input VIDEO-EDITING-TOOLKIT/job/source.mp4
+    python3 VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py preview --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --effect text-behind-head --text "ФОКУС" --start 12.4 --approval VIDEO-EDITING-TOOLKIT/job/subtitle-approval.json --subtitles VIDEO-EDITING-TOOLKIT/job/approved_subtitles.json
+
+- `matte` рахує маску один раз для кожного відео: lossless-кеш (FFV1, 540×960) у `job/matte/<sha>-modnet-matte-v1/`, з часовим згладжуванням і уточненням країв (guided filter). Також пише QA-аркуш `matte-qa.png` (фон підфарбований пурпуровим, контур жовтий). Відео команда не рендерить і Hard Render Lock не потребує.
+- Швидкість на 4 vCPU: близько 8 кадрів/с, тобто ~5–6 хв на 90-секундний ролик. Прев'ю ефекту на 5 с займає ~10–30 с.
+- Шари йдуть у такому порядку: фон → графіка позаду → людина (маска) → графіка спереду → субтитри (ASS).
+- Увесь контент дає людина: `--text`, `--items`, `--images` (лише її фото/скріни), `--background` (лише її фон), `--values` (лише її перевірені числа, без них `chart-grow` відмовляє). Двигун нічого не вигадує.
+- Ефект відмовляє з поясненням, якщо кадр не підходить: текст ховається за головою (видно < 70 %), немає вільного фону для карток, голова надто низько для `frame-break` тощо.
+- **Перевір очима QA-аркуш і кожне прев'ю:** краї волосся, руки й пальці, швидкі рухи й повороти, окуляри, мікрофон. Стіл чи крісло, яких торкається людина, модель може вважати частиною людини.
+
+Також є `compare`, `preview-all` (лише V1-ефекти) і `apply --confirm-effect-approval`. Усі команди, що пишуть відео, проходять той самий Hard Render Lock, що й `render`. Прев'ю пишуться в `job/motion-effects/`, `apply` — у `dist/motion-<id>.mp4`; оригінальний звук зберігається. `apply` дає окремий MP4 на шкалі вихідного відео: поєднання зі склейками `render` ще не реалізоване. Перекриття обличчя не перевіряється автоматично — це ручний QA. Деталі й обмеження — у специфікації.
 
 ## Мікс SFX і гучність голосу
 
@@ -161,6 +203,54 @@ Toolkit приймає приватний файл після того, як а�
 
 Регресійні тести: `tests/test_sfx_mix_loudness.py` (лише синтетичні сигнали FFmpeg lavfi). Вони перевіряють рівень голосу до, під час і після SFX із допуском 0,1 дБ на рівні фільтра і 0,5 дБ після повного рендера в AAC; один і кілька SFX, SFX, що перекриваються, SFX наприкінці ролика, гучний SFX, зсув у часі, незмінний граф без SFX та те, що беззвучний вхід не змінює звук. Тест на старому ланцюжку відтворює дефект.
 
+## Студія мемів і GIF (Meme & GIF Studio)
+
+Інструкція для учасника: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/README.md`. Технічні деталі: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/TECHNICAL-NOTES.md`. Правила GIPHY: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/GIPHY-TERMS-REVIEW.md`.
+
+**Свої файли (без ключів):**
+
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py asset-import --file VIDEO-EDITING-TOOLKIT/job/inbox/reaction.gif --confirm-rights
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py asset-trim --asset ast_xxxxxxxxxxxx --start 1.2 --end 3.0
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py asset-preview --asset ast_xxxxxxxxxxxx --output VIDEO-EDITING-TOOLKIT/job/previews/ast_xxxxxxxxxxxx.png
+
+`--confirm-rights` — лише після того, як учасник у чаті підтвердив, що має право використати файл. Без нього `license_status: unknown`.
+
+**Додати кліп з будь-якого джерела (`asset-add`):** одна команда визначає джерело сама й далі працює так само, як `asset-import`:
+
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py asset-add VIDEO-EDITING-TOOLKIT/job/inbox/reaction.gif
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py asset-add "https://drive.google.com/file/d/…/view?usp=sharing"
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py asset-add "https://example.com/memes/facepalm.gif"
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py asset-add "https://www.youtube.com/shorts/…" --start 2 --end 5 --confirm-rights
+
+- Джерела: локальний шлях; Google Drive «Усі, хто має посилання» (через `drive_fetch`, відео або GIF/PNG/JPEG); YouTube/TikTok — лише одне публічне відео через yt-dlp (`requirements-social.txt`, ставить `setup_cloud_environment.sh`), результат завжди MP4 H.264/AAC; будь-яке інше `https://` — пряме посилання на файл або og:video/og:image сторінки. **Instagram не підтримується** (`E_SOURCE_NOT_SUPPORTED`).
+- Ліміти: 200 МБ (`--max-size-mb`, `AI_LAB_ASSET_MAX_MB`), YouTube/TikTok до 300 с (`--max-duration`, `AI_LAB_ASSET_MAX_SECONDS`). Захист: лише HTTPS, публічні IP, перевірка кожного редіректу, Content-Type + magic bytes, `.part` у git-ignored `job/assets/`.
+- yt-dlp запускається без входу в акаунт, cookies, паролів чи impersonation; плейлисти, канали, профілі, приватні, вікові (18+), live- і DRM-відео відхиляються. Якщо платформа вимагає вхід або блокує запит — передай учаснику українське повідомлення помилки (зберегти кліп самому й додати через Drive чи з комп'ютера). У перевіреній хмарній сесії 2026-12-05 і YouTube, і TikTok блокували завантаження.
+- Права: `--confirm-rights` лише після відповіді учасника в чаті, що кліп власний або є дозвіл. Умови YouTube і TikTok загалом забороняють завантаження сторонніми інструментами — відповідальність на учасникові; не стверджуй, що це законно.
+- `link-check --url U` лише класифікує посилання (нічого не завантажує).
+
+**Пошук GIPHY (лише з власним ключем учасника `GIPHY_API_KEY`):**
+
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py media-providers
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py media-search --query "facepalm" --output VIDEO-EDITING-TOOLKIT/job/search/facepalm.json
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py media-fetch --results VIDEO-EDITING-TOOLKIT/job/search/facepalm.json --pick 2 --confirm-user-approval
+
+- Без ключа `media-search` завершується `ERROR: [E_PROVIDER_UNAVAILABLE]`, файл не створюється. Скажи учаснику, що пошук недоступний, і запропонуй його власні файли. Ніколи не проси ключ у чаті й не підставляй вигадані результати.
+- У GIPHY іде лише точний текст учасника; `meme-queries` дає лише ідеї формулювань. Порядок результатів не змінюється. Покажи результати з «Powered by GIPHY», посиланням на сторінку GIF і прев'ю.
+- Рейтинг: `--rating` або `GIPHY_RATING` (`g`, `pg`, `pg-13`; за замовчуванням `pg`).
+- `media-fetch` — лише для результату, який учасник побачив і погодив; результати старші за 1 годину відхиляються. Файл перевіряється як будь-який імпорт і записується з `provider: giphy`, атрибуцією, `license_status: restricted`, `retention: job`.
+- Мережа: лише HTTPS до `api.giphy.com` і медіахостів GIPHY, перевірка редіректів, лише публічні IP, ліміти розміру (JSON 2 MB, медіа 50 MB), таймаут 10 s.
+- Ключ: змінна середовища в особистому середовищі Claude Code учасника. Захищена форма network secret додає ключ як заголовок, а GIPHY документує `api_key` у параметрі адреси, тож цей шлях не перевірений.
+
+**Вставки у відео (edit plan версії 2):** додай `overlays` до `edit-plan.json` і зміни `version` на 2 (формат — `TECHNICAL-NOTES.md`). Покажи учаснику кожну вставку (прев'ю, час, позиція, розмір). Після його явного погодження всіх вставок:
+
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py approve-overlays --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --approve-ids ov_01,ov_02 --confirm-user-approval
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py render --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --subtitles VIDEO-EDITING-TOOLKIT/job/approved_subtitles.json --approval VIDEO-EDITING-TOOLKIT/job/subtitle-approval.json --output VIDEO-EDITING-TOOLKIT/dist/final.mp4
+
+- `render` спершу перевіряє Hard Render Lock субтитрів, потім погодження вставок: точний набір `id` і `composition_sha256` (вставки, склейки, zoom, fps, titles, шрифт, вихідне відео, SHA-256 assets). Будь-яка зміна — `E_APPROVAL_STALE`; `overlay-status` показує це до рендера.
+- Вставки беззвучні; мікс SFX не змінюється. Субтитри й titles завжди поверх вставок. Після рендера перевір `contact-sheet`, чи вставка не закриває обличчя або субтитри.
+- Після доставки: `asset-cleanup --all` (план) → згода учасника → `asset-cleanup --all --confirm-delete`; файли пошуку в `job/search/` теж видаляються після згоди.
+- Вихідні файли нових команд у межах репозиторію мають бути git-ignored (`job/`, `dist/`), інакше команда відмовляє (`E_PATH_UNSAFE`).
+
 ## Hard Render Lock
 
 Команда approve записує SHA-256 вихідного відео та точного JSON субтитрів. Команда render (і команди motion_effects.py, що пишуть відео) відмовляється працювати без статусу SUBTITLES_APPROVED або NO_SUBTITLES_APPROVED та збігу обох хешів. Зміна вихідного відео або погодженого JSON вимагає повторного погодження.
@@ -173,8 +263,10 @@ Toolkit приймає приватний файл після того, як а�
 
 ## Межі V1
 
-- Є: inspect, multilingual transcript draft with word timestamps, glossary hints and automatic [uncertain] marking, draft cut plan from silences, Graphic Plan check, contact sheet, explicit subtitle approval lock, clean cuts, restrained punch-in zoom, basic title overlays, styled subtitles, optional SFX, vertical MP4 export and technical validation.
-- Motion Effects V1: лише `digital-zoom`, `zoom-through-cut`, `checklist` (FFmpeg, без матів, перевірено на синтетичному відео); 14 інших ефектів, мати й upstream Chrome-рушій — ні.
-- Немає: автоматичного Google Drive OAuth/watcher, proactive notifications, гарантованої автоматичної доставки attachment без перевірки host, пошуку B-roll, складних 3D/Remotion-сцен, складних масок/ротоскопіювання, автоматичного face tracking або автоматичного вибору музики.
+- Є: завантаження відео за посиланням Google Drive «Усі, хто має посилання» (`fetch-drive`, без акаунта й ключів; перевірено mock-тестами та реальним завантаженням публічних тестових файлів через proxy хмарної сесії), inspect, multilingual transcript draft with word timestamps, glossary hints and automatic [uncertain] marking, draft cut plan from silences, Graphic Plan check, contact sheet, explicit subtitle approval lock, clean cuts, restrained punch-in zoom, basic title overlays, styled subtitles, optional SFX, vertical MP4 export and technical validation.
+- Take Selector V1: лише аналіз транскрипції (схожість фраз + прозорі евристики); не оцінює відео/аудіо, не вирізає й не погоджує дублі сам; перевірено на синтетичних транскрипціях, не на реальних відео.
+- Motion Effects: `digital-zoom`, `zoom-through-cut`, `checklist` (FFmpeg, без маски) і 9 ефектів із маскою людини (MODNet, CPU). Їх перевірено лише на синтетичному відео й на AI-згенерованих портретних кліпах (CC-BY-SA-4.0), а не на реальних роликах учасників. `orbit`, `vertigo`, `glass-type`, `ui-world`, `phone-mockup`, `pull-back-reveal` і upstream Chrome-рушій не реалізовані.
+- Студія мемів і GIF: кліпи з комп'ютера, Google Drive, прямого https-посилання й одного відео YouTube/TikTok (`asset-add`; Instagram — ні), пошук лише GIF через GIPHY з ключем учасника, беззвучні вставки після окремого погодження; перевірено автоматичними тестами на синтетичних файлах, моках HTTP/yt-dlp/GIPHY; пряме посилання — на реальному файлі Wikimedia Commons; YouTube і TikTok у хмарній сесії блокували завантаження; реальний пошук із ключем і реальне відео учасника — NOT RUN.
+- Немає: Google Drive OAuth для приватних файлів, завантаження папок, watcher/опитування папки, proactive notifications, гарантованої автоматичної доставки attachment без перевірки host, пошуку B-roll чи стокового відео, завантаження з Instagram, обходу входу/блокувань соцмереж, складних 3D/Remotion-сцен, складних масок/ротоскопіювання (крім маски людини), автоматичного face tracking або автоматичного вибору музики.
 - faster-whisper створює машинну чернетку; користувач має перевірити повний текст і погодити його.
 - Статус READY дозволений лише після запуску тестів, перевірки реального cloud environment та підтвердження доставки файлу як вкладення в той самий чат. Невиконані перевірки позначай NOT RUN.
