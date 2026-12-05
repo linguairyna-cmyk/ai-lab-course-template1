@@ -10,7 +10,7 @@ Preserve current approval gates: copy approval → format/photo/material choice 
 
 ## Design tokens and Carousel Kit
 
-The approved design system can be mirrored as exact values in `.user-profile/design-tokens.json` (template: `PERSONAL-PROFILES/design-tokens.template.json`; project-specific: `PROJECTS/<slug>/design-tokens.json`). Tokens contain only values taken from the approved design-system file; `status: "approved"` is set only after explicit user approval. `03-CAROUSEL-STUDIO/carousel-kit/` renders slides from tokens and automatically checks canvas size, overflow, safe zone, 3:4 grid crop of the cover, minimum font size, contrast, font availability and Ukrainian glyphs (і ї є ґ) and per-slide text limits. See its README.
+The approved design system can be mirrored as exact values in `.user-profile/design-tokens.json` (template: `PERSONAL-PROFILES/design-tokens.template.json`; project-specific: `PROJECTS/<slug>/design-tokens.json`). Tokens contain only values taken from the approved design-system file; `status: "approved"` is set only after explicit user approval. `03-CAROUSEL-STUDIO/carousel-kit/` renders slides from tokens and automatically checks canvas size, overflow, safe zone, 3:4 grid crop of the cover, minimum font size, contrast, font availability and Ukrainian glyphs (і ї є ґ) and per-slide text limits, plus checks between slides: slide count, `data-bridge` transitions (geometry and pixel seam), slide numbering, off-system text colours and fonts, and consistent title size. See its README.
 
 ## Visual carousel concepts and composition
 

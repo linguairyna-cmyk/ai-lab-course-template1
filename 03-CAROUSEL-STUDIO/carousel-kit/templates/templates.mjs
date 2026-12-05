@@ -87,7 +87,7 @@ ${fontFace(script)}`;
 
 function footer(tokens, index, total) {
   const handle = tokens.brand?.handle ? `<span>${escapeHtml(tokens.brand.handle)}</span>` : "<span></span>";
-  const counter = tokens.brand?.show_counter ? `<span>${index + 1}/${total}</span>` : "<span></span>";
+  const counter = tokens.brand?.show_counter ? `<span data-counter>${index + 1}/${total}</span>` : "<span></span>";
   return `<div class="footer">${handle}${counter}</div>`;
 }
 

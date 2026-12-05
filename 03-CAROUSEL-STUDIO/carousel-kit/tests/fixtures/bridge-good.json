@@ -1,0 +1,2 @@
+{ "title": "Перехід між слайдами — правильний", "tokens": "../../tokens.example.json",
+  "slides": [ { "type": "custom", "html": "bridge-good-1.html" }, { "type": "custom", "html": "bridge-good-2.html" } ] }

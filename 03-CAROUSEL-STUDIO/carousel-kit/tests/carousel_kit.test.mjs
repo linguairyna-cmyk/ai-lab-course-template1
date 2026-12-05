@@ -5,7 +5,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { run, validateTokens, checkTextLimits, parseArgs } from "../carousel_kit.mjs";
+import { run, validateTokens, checkTextLimits, parseArgs, checkFlow } from "../carousel_kit.mjs";
 import { plainLength, inline, slideHtml, focusPosition } from "../templates/templates.mjs";
 import { createRequire } from "node:module";
 
@@ -187,4 +187,52 @@ test("from_design converts Design canvas artboards into checkable custom slides"
   assert.doesNotMatch(html, /<helmet>|googleapis|x-dc/);
   const { report } = await run({ spec: path.join(out, "carousel.json"), out: path.join(out, "result") });
   assert.notEqual(report.status, "FAIL", JSON.stringify(report.slides.flatMap((s) => s.issues), null, 2));
+});
+
+// ---------- між слайдами ----------
+
+test("seamless bridge between two slides passes and produces panorama", async () => {
+  const out = tmp();
+  const { report } = await run({ spec: path.join(HERE, "fixtures", "bridge-good.json"), out });
+  assert.equal(report.status, "PASS", JSON.stringify([...report.flow, ...report.slides.flatMap((s) => s.issues)], null, 2));
+  assert.ok(fs.existsSync(path.join(out, "panorama.png")));
+  assert.match(fs.readFileSync(path.join(out, "report.md"), "utf8"), /## Між слайдами/);
+});
+
+test("broken transitions, numbering and palette are detected between slides", async () => {
+  const { report } = await run({ spec: path.join(HERE, "fixtures", "bridge-broken.json"), out: tmp() });
+  const codes = new Set(report.flow.map((i) => i.code));
+  for (const c of ["bridge_misaligned", "seam_mismatch", "bridge_dangling", "counter_wrong", "cut_edge", "off_palette"]) assert.ok(codes.has(c), c);
+  assert.equal(report.status, "FAIL");
+});
+
+test("demo carousel template counter is checked and correct", async () => {
+  const { report } = await run({ spec: path.join(KIT, "examples", "demo-carousel.json"), out: tmp() });
+  assert.deepEqual(report.flow, []);
+});
+
+const flowSlide = (extra = {}) => ({ edges: [], counters: [], colors: [], titles: [], fonts: [], ...extra });
+const bridge = (name, side, x, y = 600) => ({ bridge: name, bleed: false, left: side === "left", right: side === "right", cuts: { left: false, right: false }, x, y, w: 380, h: 40, snippet: "" });
+
+test("checkFlow: missing continuation and orphan bridge", () => {
+  const issues = checkFlow([
+    flowSlide({ edges: [bridge("стрілка", "right", 700)] }),
+    flowSlide(),
+    flowSlide({ edges: [bridge("хвіст", "left", 0)] }),
+  ], { width: 1080, tokens });
+  assert.deepEqual(issues.map((i) => i.code).sort(), ["bridge_missing", "bridge_orphan"]);
+});
+
+test("checkFlow: slide count, off-system font and title size jump", () => {
+  const many = Array.from({ length: 21 }, () => flowSlide());
+  assert.ok(checkFlow(many, { width: 1080, tokens }).some((i) => i.code === "slide_count" && i.level === "FAIL"));
+  const issues = checkFlow([
+    flowSlide({ titles: [92] }),
+    flowSlide({ titles: [66], fonts: ["DejaVu Serif"] }),
+    flowSlide({ titles: [66] }),
+    flowSlide({ titles: [48], fonts: ["Comic Neue"] }),
+  ], { width: 1080, tokens });
+  const jump = issues.find((i) => i.code === "title_size_jump");
+  assert.deepEqual(jump.slides, [4]);
+  assert.ok(issues.some((i) => i.code === "off_system_font" && i.message.includes("Comic Neue")));
 });

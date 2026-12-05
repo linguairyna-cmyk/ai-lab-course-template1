@@ -157,6 +157,8 @@ function inPageChecks({ safe, minFont, glyphs, cropRect, upscaleWarn }) {
   const families = new Set();
   const cyrFamilies = new Set(); // шрифти, якими набрано кирилицю: лише від них вимагаємо і ї є ґ
   const texts = [];
+  const colors = new Set();
+  const titles = [];
   for (const el of textEls) {
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
@@ -165,7 +167,9 @@ function inPageChecks({ safe, minFont, glyphs, cropRect, upscaleWarn }) {
     families.add(fam0);
     if ([...el.childNodes].some((n) => n.nodeType === 3 && /[\u0400-\u04FF]/.test(n.textContent))) cyrFamilies.add(fam0);
     const x = r.left - sr.left, y = r.top - sr.top;
-    if (x < -0.5 || y < -0.5 || x + r.width > sr.width + 0.5 || y + r.height > sr.height + 0.5) {
+    if (el.closest("[data-bridge]")) {
+      // Текст переходу на сусідній слайд: межі слайда перевіряються в розділі «Між слайдами».
+    } else if (x < -0.5 || y < -0.5 || x + r.width > sr.width + 0.5 || y + r.height > sr.height + 0.5) {
       issues.push({ level: "FAIL", code: "out_of_canvas", message: `Текст виходить за межі слайда: «${snippet(el)}»` });
     } else if (!el.closest("[data-bleed]") &&
       (x < safe.left - 0.5 || y < safe.top - 0.5 || x + r.width > sr.width - safe.right + 0.5 || y + r.height > sr.height - safe.bottom + 0.5)) {
@@ -179,6 +183,11 @@ function inPageChecks({ safe, minFont, glyphs, cropRect, upscaleWarn }) {
       issues.push({ level: "FAIL", code: "min_font", message: `Шрифт ${size}px менший за мінімум ${minFont}px: «${snippet(el)}»` });
     }
     const fg = parse(cs.color);
+    if (fg && fg.a > 0) colors.add(`${Math.round(fg.r)},${Math.round(fg.g)},${Math.round(fg.b)}`);
+    if (el.matches("h2, [data-role='title']") || el.closest("h2, [data-role='title']")) {
+      const t = el.closest("h2, [data-role='title']") || el;
+      titles.push(parseFloat(getComputedStyle(t).fontSize));
+    }
     if (fg) {
       // Контраст рахується пізніше по реальних пікселях під текстом (див. measureContrast).
       const cx = Math.max(0, x), cy = Math.max(0, y);
@@ -210,7 +219,40 @@ function inPageChecks({ safe, minFont, glyphs, cropRect, upscaleWarn }) {
     }
     fontReport.push(fam);
   }
-  return { issues, texts, size: { width: Math.round(sr.width), height: Math.round(sr.height) }, fonts: fontReport };
+  // 4. Дані для перевірок «між слайдами»: елементи, які перетинають лівий або правий край,
+  //    номери слайдів (data-counter) і кольори тексту.
+  const crosses = (r) => ({ left: r.left - sr.left < -0.5, right: r.right - sr.left > sr.width + 0.5 });
+  const edges = [];
+  for (const el of slide.querySelectorAll("*")) {
+    const r = el.getBoundingClientRect();
+    const own = el.getAttribute("data-bridge");
+    if (r.width === 0 || r.height === 0) continue;
+    if (!own && r.width >= sr.width - 0.5) continue; // фон на весь слайд — не перехід
+    if (r.right - sr.left <= 0.5 || r.left - sr.left >= sr.width - 0.5) continue; // повністю поза слайдом
+    const c = crosses(r);
+    // Елемент переходу може й не виходити за край, а лише торкатися його (дві половини на двох слайдах).
+    if (own) { c.left ||= r.left - sr.left <= 1.5; c.right ||= r.right - sr.left >= sr.width - 1.5; }
+    if (!c.left && !c.right) continue;
+    const parent = el.parentElement && el.parentElement !== slide ? el.parentElement.getBoundingClientRect() : null;
+    if (parent && parent.width < sr.width - 0.5) {
+      const pc = crosses(parent);
+      if ((c.left && pc.left) || (c.right && pc.right)) continue; // рахуємо лише зовнішній елемент
+    }
+    if (!own && el.closest("[data-bridge]")) continue; // частина вже врахованого елемента переходу
+    edges.push({
+      bridge: own,
+      cuts: { left: r.left - sr.left < -0.5, right: r.right - sr.left > sr.width + 0.5 },
+      bleed: Boolean(el.closest("[data-bleed]")),
+      left: c.left, right: c.right,
+      x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height,
+      snippet: snippet(el) || el.tagName.toLowerCase(),
+    });
+  }
+  const counters = [...slide.querySelectorAll("[data-counter]")].map((el) => (el.textContent || "").trim());
+  return {
+    issues, texts, size: { width: Math.round(sr.width), height: Math.round(sr.height) }, fonts: fontReport,
+    flow: { edges, counters, colors: [...colors], titles },
+  };
 }
 
 // Контраст по реальних пікселях. Виконується в окремій сторінці: отримує знімок слайда,
@@ -261,7 +303,173 @@ function measureContrastInPage({ b64, items, percentile }) {
 
 const HIDE_TEXT_CSS = "*, *::before, *::after { color: transparent !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; text-decoration-color: transparent !important; caret-color: transparent !important; }";
 
+// ---------- перевірки «між слайдами» ----------
+
+const MAX_SLIDES = 20;      // Instagram приймає до 20 слайдів у каруселі
+const BRIDGE_TOLERANCE = 2; // px: допустимий зсув половин елемента переходу
+const SEAM_DIFF = 60;       // різниця сусідніх пікселів на шві, вище якої рядок вважається «розірваним»
+const SEAM_SHARE = 0.15;    // частка таких рядків, з якої шов дає WARN
+
+const hexToRgb = (hex) => {
+  let h = hex.replace("#", "");
+  if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  return [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16));
+};
+const rgbToHex = (rgb) => "#" + rgb.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
+
+// Кольори й шрифти, які дозволяє дизайн-система.
+export function systemPalette(tokens) {
+  const p = tokens.photo || {};
+  return [...Object.values(tokens.colors || {}), p.text_on_photo, p.overlay].filter((v) => HEX_RE.test(v || "")).map(hexToRgb);
+}
+export function systemFonts(tokens) {
+  return Object.values(tokens.fonts || {}).filter((f) => f && f.family).map((f) => f.family.toLowerCase());
+}
+
+const COUNTER_RE = /^0*(\d+)(?:\s*(?:\/|з|із|of)\s*0*(\d+))?$/i;
+
+// Чиста функція: отримує дані кожного слайда (flow з inPageChecks + шви) і повертає список проблем.
+// slides[i] = { edges, counters, colors, titles, fonts, seam? }, seam = { left: [[r,g,b]…], right: [[r,g,b]…] }
+export function checkFlow(slides, { width, tokens }) {
+  const issues = [];
+  const n = slides.length;
+  const add = (level, code, at, message) => issues.push({ level, code, slides: at, message });
+
+  // 1. Кількість слайдів
+  if (n > MAX_SLIDES) add("FAIL", "slide_count", [], `Слайдів ${n}, а Instagram приймає не більше ${MAX_SLIDES}. Поділи на дві каруселі або скороти.`);
+  if (n === 1) add("WARN", "slide_count", [], "Лише один слайд: це звичайний пост, а не карусель.");
+
+  // 2. Переходи між слайдами (data-bridge)
+  const bridgesOn = (i, side) => slides[i].edges.filter((e) => e.bridge && e[side]);
+  for (let i = 0; i < n; i++) {
+    for (const e of bridgesOn(i, "right")) {
+      if (i === n - 1) {
+        add("FAIL", "bridge_dangling", [i + 1], `Елемент переходу «${e.bridge}» іде за правий край останнього слайда, а продовження немає.`);
+        continue;
+      }
+      const next = bridgesOn(i + 1, "left").find((x) => x.bridge === e.bridge);
+      if (!next) {
+        add("FAIL", "bridge_missing", [i + 1, i + 2], `Елемент переходу «${e.bridge}» іде за правий край слайда ${i + 1}, але на слайді ${i + 2} його продовження біля лівого краю немає.`);
+        continue;
+      }
+      const problems = [];
+      if (e.cuts.right && next.cuts.left) {
+        // Один і той самий елемент, розміщений на обох слайдах: геометрія має збігатися зі зсувом на ширину слайда.
+        const dx = next.x - (e.x - width);
+        if (Math.abs(dx) > BRIDGE_TOLERANCE) problems.push(`по горизонталі на ${Math.round(Math.abs(dx))} px`);
+        if (Math.abs(next.y - e.y) > BRIDGE_TOLERANCE) problems.push(`по вертикалі на ${Math.round(Math.abs(next.y - e.y))} px`);
+        if (Math.abs(next.h - e.h) > BRIDGE_TOLERANCE || Math.abs(next.w - e.w) > BRIDGE_TOLERANCE) problems.push(`за розміром (${Math.round(e.w)}×${Math.round(e.h)} і ${Math.round(next.w)}×${Math.round(next.h)} px)`);
+      }
+      if (problems.length) {
+        add("FAIL", "bridge_misaligned", [i + 1, i + 2], `Половини елемента переходу «${e.bridge}» на слайдах ${i + 1} і ${i + 2} не стикуються: зсув ${problems.join(", ")}.`);
+      }
+      // Шов по пікселях: останній стовпчик слайда i і перший стовпчик слайда i+1 у рядках переходу.
+      const a = slides[i].seam?.right, b = slides[i + 1].seam?.left;
+      if (a && b) {
+        const top = Math.max(0, Math.floor(Math.min(e.y, next.y)));
+        const bottom = Math.min(a.length, b.length, Math.ceil(Math.max(e.y + e.h, next.y + next.h)));
+        let torn = 0, rows = 0;
+        for (let y = top; y < bottom; y++) {
+          rows++;
+          if (Math.max(...[0, 1, 2].map((k) => Math.abs(a[y][k] - b[y][k]))) > SEAM_DIFF) torn++;
+        }
+        if (rows && torn / rows > SEAM_SHARE) {
+          add("WARN", "seam_mismatch", [i + 1, i + 2], `На шві між слайдами ${i + 1} і ${i + 2} елемент «${e.bridge}» видимо розривається (${Math.round((100 * torn) / rows)}% рядків не збігаються за кольором). Перевір panorama.png.`);
+        }
+      }
+    }
+    for (const e of bridgesOn(i, "left")) {
+      if (i === 0) {
+        add("FAIL", "bridge_orphan", [1], `Елемент переходу «${e.bridge}» виходить за лівий край першого слайда — його початок ніхто не побачить.`);
+      } else if (!bridgesOn(i - 1, "right").some((x) => x.bridge === e.bridge)) {
+        add("FAIL", "bridge_orphan", [i, i + 1], `Елемент переходу «${e.bridge}» на слайді ${i + 1} починається від лівого краю, але на слайді ${i} його початку біля правого краю немає.`);
+      }
+    }
+    // Обрізані краєм елементи без позначки
+    for (const e of slides[i].edges.filter((x) => !x.bridge && !x.bleed && (x.cuts.left || x.cuts.right))) {
+      add("WARN", "cut_edge", [i + 1], `Слайд ${i + 1}: елемент «${e.snippet}» обрізаний ${e.cuts.right ? "правим" : "лівим"} краєм. Якщо це перехід на сусідній слайд — познач data-bridge="назва" на обох слайдах; якщо обрізання задумане — data-bleed.`);
+    }
+  }
+
+  // 3. Нумерація слайдів (data-counter або лічильник шаблону)
+  const withCounter = slides.map((s) => s.counters.length > 0);
+  slides.forEach((s, i) => {
+    for (const text of s.counters) {
+      const m = text.match(COUNTER_RE);
+      const ok = m && Number(m[1]) === i + 1 && (m[2] === undefined || Number(m[2]) === n);
+      if (!ok) add("FAIL", "counter_wrong", [i + 1], `Номер на слайді ${i + 1}: «${text}», а має бути «${i + 1}/${n}» (або «${i + 1}»). Після зміни порядку слайдів онови нумерацію.`);
+    }
+  });
+  if (withCounter.filter(Boolean).length >= 2) {
+    const missing = withCounter.map((v, i) => (!v && i > 0 && i < n - 1 ? i + 1 : null)).filter(Boolean);
+    if (missing.length) add("WARN", "counter_missing", missing, `Нумерація є на інших слайдах, але немає на ${missing.join(", ")}.`);
+  }
+
+  // 4. Сталість стилю: кольори тексту, шрифти, розмір заголовків
+  const palette = systemPalette(tokens);
+  const offColors = new Map();
+  slides.forEach((s, i) => s.colors.forEach((c) => {
+    const rgb = c.split(",").map(Number);
+    if (!palette.some((p) => p.every((v, k) => Math.abs(v - rgb[k]) <= 3))) {
+      const hex = rgbToHex(rgb);
+      offColors.set(hex, [...(offColors.get(hex) || []), i + 1]);
+    }
+  }));
+  for (const [hex, at] of offColors) add("WARN", "off_palette", at, `Колір тексту ${hex} (слайди ${at.join(", ")}) не з дизайн-системи.`);
+
+  const fonts = systemFonts(tokens);
+  const offFonts = new Map();
+  slides.forEach((s, i) => (s.fonts || []).forEach((f) => {
+    if (!fonts.includes(f.toLowerCase())) offFonts.set(f, [...(offFonts.get(f) || []), i + 1]);
+  }));
+  for (const [f, at] of offFonts) add("WARN", "off_system_font", at, `Шрифт «${f}» (слайди ${at.join(", ")}) не з дизайн-системи.`);
+
+  // Заголовки внутрішніх слайдів (h2 або data-role="title") мають бути одного розміру; обкладинку не порівнюємо.
+  const sizes = slides.map((s, i) => (i > 0 && s.titles.length ? Math.max(...s.titles) : null));
+  const present = sizes.filter((v) => v !== null);
+  if (present.length >= 3) {
+    const freq = new Map();
+    present.forEach((v) => freq.set(Math.round(v), (freq.get(Math.round(v)) || 0) + 1));
+    const main = [...freq.entries()].sort((p, q) => q[1] - p[1] || q[0] - p[0])[0][0];
+    const odd = sizes.map((v, i) => (v !== null && Math.abs(v - main) / main > 0.1 ? i + 1 : null)).filter(Boolean);
+    if (odd.length) add("WARN", "title_size_jump", odd, `Заголовки на слайдах ${odd.join(", ")} іншого розміру, ніж на решті (${main} px): ${odd.map((k) => `${Math.round(sizes[k - 1])} px`).join(", ")}. Карусель «стрибає» при гортанні.`);
+  }
+  return issues;
+}
+
+// Перший і останній стовпчики пікселів слайда — для перевірки шва між сусідніми слайдами.
+function edgeColumnsInPage({ b64 }) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = img.width; c.height = img.height;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const col = (x) => {
+        const d = ctx.getImageData(x, 0, 1, c.height).data;
+        const out = [];
+        for (let y = 0; y < c.height; y++) out.push([d[y * 4], d[y * 4 + 1], d[y * 4 + 2]]);
+        return out;
+      };
+      resolve({ left: col(0), right: col(c.width - 1) });
+    };
+    img.onerror = () => reject(new Error("Не вдалося прочитати знімок слайда для перевірки шва"));
+    img.src = "data:image/png;base64," + b64;
+  });
+}
+
 // ---------- службові сторінки ----------
+
+// Слайди впритул один до одного — так видно переходи між ними.
+function panoramaHtml(pngs, preset) {
+  const h = 540, w = Math.round((h * preset.width) / preset.height);
+  const items = pngs.map((p) => `<img src="${pathToFileURL(p).href}" width="${w}" height="${h}">`).join("");
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#2b2b2b;display:flex;width:${pngs.length * w}px}img{display:block}
+</style></head><body>${items}</body></html>`;
+}
+
 
 function contactSheetHtml(pngs, preset) {
   const w = 300, h = Math.round((w * preset.height) / preset.width);
@@ -303,6 +511,11 @@ function reportMarkdown(r) {
     r.general.forEach((i) => lines.push(`- ${icon[i.level]} ${i.message}`));
     lines.push(``);
   }
+  lines.push(`## Між слайдами`, ``);
+  if (!r.flow.length) lines.push(`- ✅ Переходи, нумерація і сталість стилю — без зауважень.`);
+  r.flow.forEach((i) => lines.push(`- ${icon[i.level]} ${i.message}`));
+  if (r.outputs.panorama) lines.push(``, `Переходи між слайдами видно на \`panorama.png\` (слайди впритул один до одного).`);
+  lines.push(``);
   lines.push(`## По слайдах`, ``);
   r.slides.forEach((s) => {
     lines.push(`### Слайд ${s.index} (${s.type}) — ${icon[s.status]} ${s.status}`);
@@ -312,6 +525,7 @@ function reportMarkdown(r) {
   });
   lines.push(`## Що перевірено автоматично`, ``,
     `Розмір полотна, однаковий розмір усіх слайдів, переповнення текстових блоків, вихід тексту за межі слайда й безпечної зони, обрізання обкладинки в сітці 3:4, мінімальний розмір шрифту, контраст тексту по реальних пікселях під ним — зокрема на фото (WCAG; 90% площі під текстом мають бути ≥ 3:1 для тексту від ${LARGE_TEXT_PX}px і ≥ 4.5:1 для меншого), чи завантажилися фото й чи не розтягнуті вони, доступність шрифтів і літер і ї є ґ (евристика), ліміти тексту на тип слайда.`, ``,
+    `Між слайдами: кількість слайдів (до ${MAX_SLIDES}), стикування елементів переходу (\`data-bridge\`) за геометрією і по пікселях шва, обрізані краєм елементи без позначки, правильність нумерації слайдів, кольори тексту й шрифти поза дизайн-системою, однаковий розмір заголовків внутрішніх слайдів.`, ``,
     `Не перевіряється автоматично: зміст і тон тексту, доречність фото, чи не перекриває текст обличчя або важливі деталі на фото, загальне враження. Це залишається за людиною.`);
   return lines.join("\n") + "\n";
 }
@@ -385,6 +599,9 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
   const safe = { left: tokens.spacing.safe_left, right: tokens.spacing.safe_right, top: tokens.spacing.safe_top, bottom: tokens.spacing.safe_bottom };
   const slidesReport = [];
   const pngs = [];
+  const flowData = [];
+  let flowIssues = [];
+  let hasBridges = false;
   try {
     const page = await browser.newPage({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
     const helper = await browser.newPage();
@@ -405,6 +622,12 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
       await page.screenshot({ path: png, clip });
       pngs.push(png);
       const issues = [...limitIssues.filter((x) => x.slide === i + 1), ...res.issues];
+      const flow = { ...res.flow, fonts: res.fonts };
+      if (flow.edges.some((e) => e.bridge)) {
+        hasBridges = true;
+        flow.seam = await helper.evaluate(edgeColumnsInPage, { b64: fs.readFileSync(png).toString("base64") });
+      }
+      flowData.push(flow);
 
       // Контраст: знімок без тексту → пікселі під кожним текстовим блоком.
       if (res.texts.length) {
@@ -427,9 +650,12 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
       const status = issues.some((x) => x.level === "FAIL") ? "FAIL" : issues.some((x) => x.level === "WARN") ? "WARN" : "PASS";
       slidesReport.push({ index: i + 1, type: spec.slides[i].type, status, issues, fonts: res.fonts, png: path.relative(outDir, png) });
     }
+    flowIssues = checkFlow(flowData, { width: preset.width, tokens });
     // Службові сторінки відкриваються як файли, щоб браузер міг завантажити локальні PNG.
     const sheet = await browser.newPage({ viewport: { width: 400, height: 300 }, deviceScaleFactor: 1 });
-    for (const [name, html] of [["contact-sheet", contactSheetHtml(pngs, preset)], ["grid-preview", gridPreviewHtml(pngs[0])]]) {
+    const pages = [["contact-sheet", contactSheetHtml(pngs, preset)], ["grid-preview", gridPreviewHtml(pngs[0])]];
+    if (hasBridges) pages.push(["panorama", panoramaHtml(pngs, preset)]);
+    for (const [name, html] of pages) {
       const file = path.join(htmlDir, `_${name}.html`);
       fs.writeFileSync(file, html);
       await sheet.goto(pathToFileURL(file).href, { waitUntil: "load" });
@@ -442,13 +668,13 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
   }
 
   const general = warnings.map((m) => ({ level: "WARN", message: m }));
-  const all = [...general, ...slidesReport.flatMap((s) => s.issues)];
+  const all = [...general, ...flowIssues, ...slidesReport.flatMap((s) => s.issues)];
   const counts = { FAIL: all.filter((x) => x.level === "FAIL").length, WARN: all.filter((x) => x.level === "WARN").length };
   const report = {
     spec: path.relative(process.cwd(), specFile), title: spec.title || "", tokens: path.relative(process.cwd(), tokensPath),
     tokensStatus: tokens.status || "", preset: presetName, canvas: preset,
-    status: counts.FAIL ? "FAIL" : counts.WARN ? "WARN" : "PASS", counts, general, slides: slidesReport,
-    outputs: { html: "html/", png: "png/", contact_sheet: "contact-sheet.png", grid_preview: "grid-preview.png" },
+    status: counts.FAIL ? "FAIL" : counts.WARN ? "WARN" : "PASS", counts, general, flow: flowIssues, slides: slidesReport,
+    outputs: { html: "html/", png: "png/", contact_sheet: "contact-sheet.png", grid_preview: "grid-preview.png", ...(hasBridges ? { panorama: "panorama.png" } : {}) },
   };
   fs.writeFileSync(path.join(outDir, "report.json"), JSON.stringify(report, null, 2) + "\n");
   fs.writeFileSync(path.join(outDir, "report.md"), reportMarkdown(report));
@@ -465,6 +691,7 @@ if (isMain) {
   run(args).then(({ report, outDir }) => {
     console.log(`${report.status} — FAIL: ${report.counts.FAIL}, WARN: ${report.counts.WARN}`);
     for (const s of report.slides) for (const i of s.issues) console.log(`  [${i.level}] слайд ${s.index}: ${i.message}`);
+    for (const f of report.flow) console.log(`  [${f.level}] між слайдами: ${f.message}`);
     for (const g of report.general) console.log(`  [${g.level}] ${g.message}`);
     console.log(`Результат: ${outDir}/report.md`);
     process.exit(report.counts.FAIL ? 1 : 0);

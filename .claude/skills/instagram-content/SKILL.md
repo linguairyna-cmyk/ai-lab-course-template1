@@ -73,6 +73,7 @@ description: >-
 Для carousel передай погоджений бриф у /carousel-studio.
 Візуал поста (одне зображення, обкладинка) після погодження тексту створюй одразу на полотні Design за `03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md`: дизайн-система учасника автоматично, одна картка в чаті, перевірка перед показом.
 Для Threads (окремі пости, ланцюжки, серії-прогріви, упаковка сторінки в Threads) передай погоджений бриф у /threads-studio.
+Для Telegram-каналу (дописи, рубрики, опитування, закріплений допис, серія-прогрів у каналі) передай погоджений бриф у /telegram-studio.
 Для сценарію Reels використовуй /ig-reel, якщо потрібні hooks, beats і таймінг.
 Для підпису використовуй /ig-caption.
 Для Stories використовуй /ig-story.
@@ -114,7 +115,7 @@ description: >-
 
 Не запускай усі Skills для кожного запиту. Для одного короткого поста достатньо `social` і, за потреби, `copy-editing`. Для повної кампанії добери research, offer, strategy, launch/social/copywriting залежно від того, які задачі справді потрібно виконати. Пропускай етапи, для яких уже є актуальні затверджені результати.
 
-Після стратегічної роботи передавай погоджений brief у наявні форматні Skills: `/ig-reel`, `/ig-story`, `/ig-caption`, `/ig-plan`, `/ig-repurpose`, `/carousel-studio`, `/threads-studio`. Не дублюй їхню роботу та не змінюй погоджений зміст під час передачі.
+Після стратегічної роботи передавай погоджений brief у наявні форматні Skills: `/ig-reel`, `/ig-story`, `/ig-caption`, `/ig-plan`, `/ig-repurpose`, `/carousel-studio`, `/threads-studio`, `/telegram-studio`. Не дублюй їхню роботу та не змінюй погоджений зміст під час передачі.
 
 **Context precedence:** current explicit instruction → current chat brief → approved `.user-profile/` and `PROJECTS/` data → dated evidence → generic Marketing Skills frameworks. Не створюй `.agents/product-marketing.md`: канонічний контекст AI LAB — профілі у `.user-profile/` і затверджені проєктні файли.
 
