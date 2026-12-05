@@ -9,6 +9,25 @@ description: >-
 
 REEL AI STUDIO — чат-агент із невидимим для користувача монтажним backend, а не окремий вебредактор. Не створюй end-user dashboard, timeline UI, preview editor або окремий інтерфейс експорту. Користувач керує процесом природною мовою у поточному чаті.
 
+## Перше запитання — тип ролика
+
+Коли людина просить відео, рілс чи монтаж і ще не сказала, з якими матеріалами працюємо, спершу постав одне запитання:
+
+> Який ролик робимо?
+> 1. **Експертне відео** — ви говорите в кадрі, у вас одне відео з голосом.
+> 2. **Нарізка + озвучка** — кілька ваших відеокліпів, поверх яких іде ваш голос окремим файлом.
+
+Потім, теж одним запитанням:
+
+> Що поставимо на початок?
+> а) кліп-хук із великим написом (окремий короткий кліп на 2–3 секунди);
+> б) нічого — одразу основне відео.
+
+- **Експертне відео без хука** → звичайний процес нижче, нічого не змінюється.
+- **Експертне відео з кліпом-хуком** або **нарізка + озвучка** → інтерв'ю з розділу «Нарізка + озвучка і кліп-хук» нижче, а далі той самий шлях REEL: План графіки, Sound Design Plan, рендер, QC, MP4 у цьому чаті.
+- Якщо людина сама ясно описала матеріали («ось моє відео», «ось кліпи й озвучка»), не перепитуй — визнач тип сам і коротко назви його.
+- Якщо «відео» означає сценарій чи ідею Reels, а не готові файли, — маршрут `/instagram-content`.
+
 ## Google Drive — тільки input
 
 ### Відео за посиланням (працює зараз)
@@ -179,8 +198,55 @@ The executable V1 toolkit is in `VIDEO-EDITING-TOOLKIT/`. Read its README before
 - **Deliver:** the final file path is `VIDEO-EDITING-TOOLKIT/dist/final.mp4`. Attach this actual MP4 to the **same Claude Code chat** where the user requested the edit, together with the exact four-column Graphic Plan and separate Sound Design Plan. A GitHub Actions artifact, GitHub link or Drive URL is not accepted as delivery. If the current Claude Code host cannot attach the file in the same chat, say delivery is blocked and do not claim the job is complete.
 - **CI:** `.github/workflows/video-toolkit-tests.yml` is for unit tests and synthetic generated test videos only. Never pass private source videos, personal footage, credentials or finished Reels to GitHub Actions.
 - **Meme & GIF Studio:** GIF/meme/picture/clip overlays are available in V1 under the rules in the section below. GIF search exists only through GIPHY with the participant's own key.
+- **Reels cover:** Cover Studio (`cover-frames`, `cover`, `cover-edit`, `cover-fonts`, `cover-approve`) — section above. Text is moved, resized and re-fonted by chat requests translated into `cover-edit`; there is no separate editor UI.
+- **Clips + voiceover / hook clip:** `assemble-voiceover` (section above) builds one intermediate MP4 from the participant's own clips on the timeline of the approved voice; it is not B-roll search and it never picks shots by itself.
 - **V1 limits:** Drive input is link-based only (`fetch-drive`, single files); no Drive OAuth, folder download or folder watching, proactive notifications, B-roll or stock-video search, Instagram downloads, logging in to or bypassing blocks of social networks, generated 3D scenes, rotoscoping or masks beyond the person matte of the 9 matte effects below, face tracking, Remotion scenes or automatic music selection. Do not describe these as implemented. No new background music unless explicitly requested. Use only user-provided or properly licensed SFX recorded in `VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md`.
 
+
+## Нарізка + озвучка і кліп-хук (assemble-voiceover) — execution rules
+
+Учасницький промпт-інтерв'ю: `08-VIDEO-STUDIO/VOICEOVER-REEL-INTERVIEW-PROMPT_UA.md`. Технічні деталі: розділ «Нарізка + озвучка і кліп-хук» у `VIDEO-EDITING-TOOLKIT/README.md`, схема `VIDEO-EDITING-TOOLKIT/schemas/montage-plan.schema.json`.
+
+Інтерв'ю — одне запитання за раз, українською, без повторів уже сказаного:
+
+1. **Про що ролик** — одним реченням.
+2. **Голос.** Нарізка + озвучка: файл озвучки (аудіо: m4a, mp3, wav або відео з голосом). Якщо озвучки ще немає — порадь записати чистий файл на диктофон і зачекай. Експертне відео: саме відео. Способи передати файл: прикріпити в чат (*якщо застосунок дозволяє*; великі файли можуть не пройти), папка комп'ютера через Remote Control, посилання Google Drive «Усі, хто має посилання» → `fetch-drive`. Усе — лише в `VIDEO-EDITING-TOOLKIT/job/`. Перевір, що файл справді є, перш ніж казати, що отримано.
+3. **Текст і субтитри.** `transcribe --input job/voice.m4a` (аудіофайл без картинки підтримується), повна чернетка з таймкодами в чаті, звичайне погодження субтитрів і `approve --source job/voice.m4a ...`. Замок субтитрів прив'язується до файлу голосу.
+4. **Кліпи.** Скажи орієнтир: приблизно один кліп на кожні 3 секунди голосу (для хука — один кліп на 2–3 секунди). Попроси до кожного кліпу 2–5 слів про те, що в кадрі. Запитай, чи всі кліпи власні або є дозвіл автора; без відповіді далі не йди. Instagram-посилання не приймаються. Покажи список `№ | файл | тривалість | що в кадрі` і прямо скажи, якщо кліпів замало. Запитай про звук кліпів: вимкнути (типово) чи тихо фоном.
+5. **Монтажна таблиця.** Зроби `contact-sheet` для кожного кліпу, подивись сам і запропонуй таблицю `# | Час голосу | Фраза | Кліп № | Відрізок кліпу (з–до) | Кадрування / зум | Перехід`. Це **пропозиція**: кадри під фрази обирає людина; якщо не знаєш, що пасує, так і скажи. Зміна кадру — приблизно кожні 2–4 секунди. Додай колонку «Перехід»: типово різка склейка; на прохання людини або як пропозицію для 1–3 ключових моментів — перехід із переліку в `VIDEO-EDITING-TOOLKIT/README.md` (плавне перетікання, білий спалах, через чорне, зсув, шторка, коло, наближення, розмиття тощо), людською назвою в таблиці й технічною в `montage-plan.json`. Не став переходи на кожну межу без прохання: у референсах переважають різкі склейки. Якщо команда каже, що в кліпі бракує запасу для переходу, запропонуй інший `clip_in`, коротший перехід або різку склейку. Для експертного відео основні рядки — `VOICE` (саме відео, синхронно з голосом), хук — окремий кліп на початку. Правки — доки людина не напише, що погоджує таблицю.
+6. **Склейка.** Перенеси погоджену таблицю в `job/montage-plan.json` і запусти:
+   `assemble-voiceover --voice job/voice.m4a --montage job/montage-plan.json --subtitles job/approved_subtitles.json --approval job/subtitle-approval.json --output job/assembled.mp4 --derived-approval job/assembled-approval.json --confirm-montage-approval --confirm-rights`
+   `--confirm-montage-approval` — лише після явного погодження саме цієї таблиці в чаті; `--confirm-rights` — лише після відповіді, що кліпи власні або є дозвіл. Команда спершу перевіряє замок субтитрів голосу; без нього нічого не склеює. `job/assembled.mp4` — проміжний файл, **не результат**: людині його не надсилай.
+7. **Напис хука.** Свій текст людини або 3–5 варіантів від тебе з погодженого тексту голосу й формул хуків Skill `ig-reel`, голосом бренду з `.user-profile/` (без вигаданих фактів, цифр і обіцянок). Стиль як у референсах: великий жирний рядок + рядок курсивом (`titles` з `"y"` і `"font": "script"`), емодзі — лише якщо людина хоче. Хук — рядок №1 Плану графіки.
+8. **Далі — звичайний шлях REEL:** План графіки «По секундах» → `check-graphic-plan --video job/assembled.mp4 ...` → Sound Design Plan → `render --input job/assembled.mp4 --approval job/assembled-approval.json --subtitles job/approved_subtitles.json ...` → `validate` → `contact-sheet` → MP4 і обидва плани в цьому чаті. Не використовуй `suggest-cuts` на склеєному файлі: паузи вже вирішені таблицею.
+
+Межі: студія не розуміє зміст кадру — лише бачить аркуш кадрів і пропонує; не шукає й не генерує B-roll; не завантажує Instagram; переходи — лише з переліку, без власних анімацій. Будь-яка зміна тексту субтитрів → нове погодження й нова склейка; зміна лише таблиці → нове погодження таблиці й нова склейка (субтитри погоджувати не треба). Перевірено лише на синтетичних тестових кліпах — не називай це production-ready.
+
+## Обкладинка рілса (Cover Studio) — execution rules
+
+Коли людина просить обкладинку для свого рілса («зроби обкладинку», «обкладинка з кадру», «обкладинка з мого фото», «напис на обкладинці»), або коли ролик майже готовий — запропонуй її одним запитанням. Обкладинки для постів і каруселей — не тут, а в `/carousel-studio` / `/instagram-content`.
+
+Перед роботою виконай `07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md` (дизайн-система, попередні погоджені роботи, стратегія й голос бренду) і коротко звітуй, що знайдено. Шрифти й кольори — лише з затвердженої дизайн-системи (`--tokens .user-profile/design-tokens.json`, якщо файл є й погоджений) або явний вибір людини; не вигадуй фірмовий стиль.
+
+1. **Фон — одне запитання:** кадр із відео, власне фото людини (прикріпити в чат, папка через Remote Control або Google Drive) чи однотонний колір.
+   - Кадр: `cover-frames --input job/source.mp4 --count 6` → покажи аркуш `job/cover-frames.png`. Це пропозиція за різкістю й яскравістю, не за змістом; номер кадру обирає людина.
+   - Фото чи колаж із чужих картинок не шукай і не генеруй.
+2. **Текст:** свій текст людини або 3–5 варіантів хука від тебе — з погодженого тексту відео й формул хуків Skill `ig-reel`, голосом бренду з `.user-profile/`, без вигаданих фактів, цифр і обіцянок. Людина обирає або править.
+3. **Перший макет:** склади `job/cover.json` (формат — розділ Cover Studio у `VIDEO-EDITING-TOOLKIT/README.md`), запропонуй 2–3 композиції словами (великий заголовок + підзаголовок курсивом; напис на плашці; заголовок угорі над обличчям) і після вибору запусти `cover`. Виправ усі FAIL до показу. Покажи в чаті `job/cover.png` і `job/cover-guides.png` (рамка видимої частини в сітці профілю, зони інтерфейсу Reels, мініатюра в сітці) і коротко перекажи WARN.
+4. **Правки словами — без окремого редактора.** Переклади прохання людини в `cover-edit` і знову запусти `cover`, показавши нове прев'ю:
+   - «вище / нижче / лівіше / правіше» → `--move up:40` (типовий крок 40 px; «трохи» — 20, «сильно» — 120);
+   - «вгору / посередині / внизу» → `--place top|middle|bottom` (усередині частини, яку видно в сітці);
+   - «по лівому краю / по центру / праворуч» → `--align left|center|right`;
+   - «більше / менше» → `--size +12` / `--size -12`, «удвічі більше» → `--size x2`, точний розмір → `--size 120`;
+   - «інший шрифт» → `cover-fonts` покаже доступні; `--font serif|title|regular|script|heading|...` або шлях до власного .ttf/.otf людини в `job/`;
+   - колір, обведення, плашка, ширина рядка, новий чи прибраний блок → `--color`, `--outline`, `--box '#B01E23'`/`--box off`, `--width`, `--add`, `--remove`; новий текст → `--set-text`;
+   - «поверни як було» → `cover-edit --undo`.
+   Змінюй лише те, що просили; решту погодженого не чіпай.
+5. **Погодження:** після явного «погоджую обкладинку» → `cover-approve --cover job/cover.png --confirm-user-approval`. Будь-яка зміна PNG скасовує погодження.
+6. **Віддати людині:** PNG `job/cover.png` (1080×1920) у цьому чаті — його завантажують як обкладинку рілса в Instagram вручну (нічого не публікуй сам).
+7. **Обкладинка першим кадром у відео (за бажанням):** у плані рендера `"cover": {"image": "job/cover.png", "duration": 0.5}` і `render ... --cover-approval job/cover-approval.json`. Тривалість 0,1–3 с і не довше за початок першого погодженого субтитру — рендер це перевіряє. Запиши це в План графіки рядком №1.
+
+Межі: зони інтерфейсу Reels і обрізання сітки (типово 3:4) приблизні — остаточно перевір у застосунку; контраст — лише орієнтир; колажів із кількох фото поки немає. Перевірено на синтетичних кадрах і фото.
 
 ## Студія мемів і GIF (Meme & GIF Studio) — execution rules
 
