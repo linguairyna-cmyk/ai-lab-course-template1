@@ -19,11 +19,39 @@ python3 -m venv "$TOOLKIT_DIR/.venv"
 "$TOOLKIT_DIR/.venv/bin/python" -m pip install --upgrade pip
 "$TOOLKIT_DIR/.venv/bin/python" -m pip install -r "$TOOLKIT_DIR/requirements.txt"
 "$TOOLKIT_DIR/.venv/bin/python" -m pip install -r "$TOOLKIT_DIR/requirements-transcription.txt"
+# Optional: YouTube/TikTok links for `asset-add`. A failure here does not block the rest of the toolkit.
+"$TOOLKIT_DIR/.venv/bin/python" -m pip install -r "$TOOLKIT_DIR/requirements-social.txt" \
+  || echo "Warning: yt-dlp was not installed; YouTube/TikTok links will not work (files, Drive and direct links still do)." >&2
 
 FONT_DIR="$HOME/.local/share/fonts"
 mkdir -p "$FONT_DIR"
 curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/GreatVibes-Regular.ttf" -o "$FONT_DIR/GreatVibes-Regular.ttf"
 fc-cache -f "$FONT_DIR" || true
+
+# Person-matte effects (optional): packages only; the model weights are downloaded below, never committed.
+"$TOOLKIT_DIR/.venv/bin/python" -m pip install -r "$TOOLKIT_DIR/requirements-matte.txt"
+
+# OFL fonts with Cyrillic for matte effects, pinned by SHA-256 (on mismatch: warning, DejaVu fallback).
+install_font() {
+  local name="$1" url="$2" expected="$3" tmp
+  tmp="$(mktemp)"
+  if curl -fsSL "$url" -o "$tmp" && [ "$(sha256sum "$tmp" | cut -d' ' -f1)" = "$expected" ]; then
+    mv "$tmp" "$FONT_DIR/$name"
+  else
+    rm -f "$tmp"
+    echo "WARNING: font $name not installed (download failed or SHA-256 changed); matte effects fall back to DejaVu." >&2
+  fi
+}
+GF="https://raw.githubusercontent.com/google/fonts/main/ofl"
+install_font "Montserrat[wght].ttf" "$GF/montserrat/Montserrat%5Bwght%5D.ttf" 0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7
+install_font "PlayfairDisplay[wght].ttf" "$GF/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf" c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6
+install_font "Caveat[wght].ttf" "$GF/caveat/Caveat%5Bwght%5D.ttf" 0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988
+install_font "Oswald[wght].ttf" "$GF/oswald/Oswald%5Bwght%5D.ttf" 5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817
+fc-cache -f "$FONT_DIR" || true
+
+# MODNet weights (Apache-2.0), pinned URL + SHA-256, cached in ~/.cache/ai-lab-video/models.
+"$TOOLKIT_DIR/.venv/bin/python" "$TOOLKIT_DIR/scripts/motion_effects.py" matte-setup >/dev/null \
+  || echo "WARNING: person-matte model not downloaded; matte effects stay unavailable until 'motion_effects.py matte-setup' succeeds." >&2
 
 ffmpeg -version | head -n 1
 ffprobe -version | head -n 1

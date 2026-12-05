@@ -137,12 +137,18 @@
       "status": "active",
       "user_facing_command": true,
       "source": "AI LAB",
-      "purpose": "Монтаж готових відео (REEL AI STUDIO v12 + Video Editing Toolkit V1)",
+      "purpose": "Монтаж готових відео (REEL AI STUDIO v12 + Video Editing Toolkit V1), зокрема вставки мемів і GIF",
       "triggers": [
         "відео (готові файли)",
         "монтаж",
         "змонтуй",
-        "edit video"
+        "edit video",
+        "мем у відео",
+        "гіфку у відео",
+        "GIF у відео",
+        "кліп за посиланням",
+        "кліп з YouTube",
+        "кліп з TikTok"
       ]
     },
     {

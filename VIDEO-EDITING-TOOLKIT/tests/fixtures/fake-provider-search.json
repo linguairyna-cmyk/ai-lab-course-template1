@@ -1,0 +1,20 @@
+{
+  "data": [
+    {"id": "a1", "title": "Facepalm reaction", "page": "https://www.fake.test/a1",
+     "preview": {"url": "https://media.fake.test/a1/preview.gif", "width": 200, "height": 112},
+     "media": {"url": "https://media.fake.test/a1/full.gif?cid=abc", "width": 480, "height": 270, "size": 812345}},
+    {"id": "b2", "title": "Cat sleeping", "page": "https://www.fake.test/b2",
+     "preview": {"url": "https://media.fake.test/b2/preview.gif", "width": 200, "height": 200},
+     "media": {"url": "https://media.fake.test/b2/full.gif", "width": 480, "height": 480, "size": 400000}},
+    {"id": "c3", "title": "Disappointed facepalm", "page": "https://www.fake.test/c3",
+     "preview": null,
+     "media": {"url": "https://media.fake.test/c3/full.gif", "width": 480, "height": 270, "size": 500000}},
+    {"id": "d4", "title": "Facepalm from untrusted host", "page": "https://www.fake.test/d4",
+     "preview": {"url": "https://evil.example/d4.gif", "width": 200, "height": 112},
+     "media": {"url": "http://media.fake.test/d4/full.gif", "width": 480, "height": 270, "size": 1}},
+    {"id": "", "title": "No id — must be dropped"},
+    {"id": "a1", "title": "Facepalm reaction (duplicate in same response)", "page": "https://www.fake.test/a1",
+     "preview": {"url": "https://media.fake.test/a1/preview.gif", "width": 200, "height": 112},
+     "media": {"url": "https://media.fake.test/a1/full.gif", "width": 480, "height": 270, "size": 812345}}
+  ]
+}

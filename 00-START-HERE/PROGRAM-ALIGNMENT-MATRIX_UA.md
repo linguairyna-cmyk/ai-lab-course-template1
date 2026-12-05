@@ -40,7 +40,7 @@
 
 Є Carousel Studio workflow із текстовим/дизайн-погодженням, референсами, фото, QA та експортуванням; персональна Design System; вихідні анімаційні правила й TSX-ефекти.
 
-REEL AI STUDIO погоджено як чат-агент: Google Drive — лише input, готовий MP4 повертається вкладенням у той самий чат, фінальні ролики не зберігаються у Drive. Proactive notification у чинний Claude chat і attachment delivery потребують proof of concept.
+REEL AI STUDIO погоджено як чат-агент: Google Drive — лише input (посилання «Усі, хто має посилання» → `fetch-drive`, без акаунта й ключів), готовий MP4 повертається вкладенням у той самий чат, фінальні ролики не зберігаються у Drive. Proactive notification у чинний Claude chat і attachment delivery потребують proof of concept.
 
 ## Week 04 — Website & App Builder
 

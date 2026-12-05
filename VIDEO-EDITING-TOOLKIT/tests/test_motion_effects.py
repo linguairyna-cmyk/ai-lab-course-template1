@@ -36,20 +36,28 @@ def make_transcript(source_sha=None):
 
 
 class RegistryTests(unittest.TestCase):
-    def test_list_has_all_17_with_statuses(self):
-        self.assertEqual(len(me.EFFECTS), 17)
+    def test_list_has_all_effects_with_statuses(self):
+        # 17 upstream scene templates + text-behind-head.
+        self.assertEqual(len(me.EFFECTS), 18)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             me.main(["list", "--json"])
         rows = json.loads(out.getvalue())
-        self.assertEqual(len(rows), 17)
-        implemented = {r["id"] for r in rows if r["status"].startswith("implemented")}
-        self.assertEqual(implemented, {"digital-zoom", "zoom-through-cut", "checklist"})
-        self.assertTrue(all(r["status"] == "not implemented" for r in rows if r["id"] not in implemented))
-        self.assertFalse(any(r["matte_required"] for r in rows if r["id"] in implemented))
+        self.assertEqual(len(rows), 18)
+        status = {r["id"]: r["status"] for r in rows}
+        v1 = {e for e, s in status.items() if s.startswith("implemented (V1")}
+        matte = {e for e, s in status.items() if s == "implemented (person matte)"}
+        self.assertEqual(v1, {"digital-zoom", "zoom-through-cut", "checklist"})
+        self.assertEqual(matte, {"text-behind-head", "headline-wall", "couch-wall", "green-screen", "chart-grow",
+                                 "frame-break", "cover-story", "doodle-boil", "paper-cut"})
+        self.assertEqual({e for e, s in status.items() if s == "not implemented"},
+                         {"orbit", "vertigo", "glass-type", "ui-world", "phone-mockup", "pull-back-reveal"})
+        rows_by_id = {r["id"]: r for r in rows}
+        self.assertFalse(any(rows_by_id[e]["matte_required"] for e in v1))
+        self.assertTrue(all(rows_by_id[e]["matte_required"] for e in matte))
 
     def test_not_implemented_effect_is_refused(self):
-        for effect in ("orbit", "paper-cut", "ui-world"):
+        for effect in ("orbit", "vertigo", "glass-type", "ui-world"):
             with self.assertRaisesRegex(vt.ToolkitError, "not implemented"):
                 me.require_implemented(effect)
         with self.assertRaisesRegex(vt.ToolkitError, "Unknown effect"):
@@ -176,7 +184,7 @@ class RenderTests(unittest.TestCase):
         self.assertIn("different source", result.stderr)
 
     def test_not_implemented_effect_cli_fails(self):
-        result = self.cli("motion_effects.py", "preview", "--input", self.source, "--effect", "paper-cut",
+        result = self.cli("motion_effects.py", "preview", "--input", self.source, "--effect", "glass-type",
                           "--start", "1", "--approval", self.no_subs, "--output", self.dir / "z.mp4")
         self.assertEqual(result.returncode, 2)
         self.assertIn("not implemented", result.stderr)

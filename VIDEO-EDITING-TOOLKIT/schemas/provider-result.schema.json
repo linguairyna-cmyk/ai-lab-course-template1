@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AI LAB normalised media search results V1",
+  "type": "object",
+  "required": ["version", "searched_at", "query", "providers", "results", "errors", "policy_notes"],
+  "properties": {
+    "version": {"const": 1},
+    "searched_at": {"type": "string"},
+    "query": {
+      "type": "object",
+      "required": ["text", "lang", "emotions", "variants"],
+      "properties": {
+        "text": {"type": "string", "maxLength": 50},
+        "lang": {"enum": ["en", "uk"]},
+        "emotions": {"type": "array", "items": {"type": "string"}},
+        "emotion_source": {"enum": ["explicit", "detected", "none"]},
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["query", "lang", "source"],
+            "properties": {
+              "query": {"type": "string"},
+              "lang": {"enum": ["en", "uk"]},
+              "source": {"type": "string", "pattern": "^(user|taxonomy:[a-z_]+)$"}
+            }
+          }
+        },
+        "variants_available": {"type": "integer"}
+      }
+    },
+    "providers": {"type": "array", "items": {"type": "string"}},
+    "rating": {"enum": ["g", "pg", "pg-13"]},
+    "attribution": {"type": ["string", "null"]},
+    "retention": {"const": "job"},
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rank", "score", "score_components", "provider", "provider_asset_id", "media_type",
+                     "preview", "media", "source_page_url", "attribution", "license_status", "warnings"],
+        "properties": {
+          "rank": {"type": "integer", "minimum": 1},
+          "score": {"type": "number", "minimum": 0, "maximum": 1},
+          "score_components": {
+            "type": "object",
+            "required": ["relevance", "provider_rank", "preview", "aspect", "attribution", "size"],
+            "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}
+          },
+          "provider": {"type": "string"},
+          "provider_asset_id": {"type": "string", "minLength": 1},
+          "title": {"type": "string"},
+          "media_type": {"enum": ["gif", "video", "image"]},
+          "preview": {"$ref": "#/$defs/media_ref"},
+          "media": {"$ref": "#/$defs/media_ref"},
+          "source_page_url": {"type": ["string", "null"], "pattern": "^https://"},
+          "attribution": {"type": ["string", "null"]},
+          "license_status": {"enum": ["verified", "restricted", "unknown", "user_confirmed"]},
+          "content_rating": {"type": ["string", "null"]},
+          "warnings": {"type": "array", "items": {"enum": ["missing_preview", "missing_media"]}},
+          "provider_position": {"type": "integer"},
+          "variant_index": {"type": "integer"},
+          "matched_queries": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["provider", "query", "code", "message"],
+        "properties": {"provider": {"type": "string"}, "query": {"type": "string"},
+                       "code": {"type": "string", "pattern": "^E_[A-Z_]+$"}, "message": {"type": "string"}}
+      }
+    },
+    "policy_notes": {"type": "array", "items": {"type": "string"}},
+    "note": {"type": "string"}
+  },
+  "$defs": {
+    "media_ref": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["url"],
+          "properties": {
+            "url": {"type": "string", "pattern": "^https://"},
+            "width": {"type": ["integer", "null"]},
+            "height": {"type": ["integer", "null"]},
+            "size_bytes": {"type": ["integer", "null"]},
+            "mime": {"type": ["string", "null"]}
+          }
+        }
+      ]
+    }
+  }
+}

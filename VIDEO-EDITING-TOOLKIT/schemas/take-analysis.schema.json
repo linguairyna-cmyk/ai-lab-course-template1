@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AI LAB Take Selector analysis V1",
+  "type": "object",
+  "required": ["schema_version", "analysis_type", "summary", "groups", "edit_decisions", "limitations"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "analysis_type": {"const": "transcript_based_repeated_take_detection"},
+    "source_sha256": {"type": ["string", "null"]},
+    "source_file": {"type": ["string", "null"]},
+    "duration_seconds": {"type": ["number", "null"], "minimum": 0},
+    "language": {"type": "string"},
+    "settings": {
+      "type": "object",
+      "required": ["minimum_similarity", "maximum_gap_seconds", "minimum_words_per_occurrence"],
+      "properties": {
+        "minimum_similarity": {"type": "number", "minimum": 0.5, "maximum": 1},
+        "maximum_gap_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "minimum_words_per_occurrence": {"const": 4}
+      },
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "required": ["utterances_analysed", "repeated_take_groups", "groups_with_suggested_winner"],
+      "properties": {
+        "utterances_analysed": {"type": "integer", "minimum": 0},
+        "repeated_take_groups": {"type": "integer", "minimum": 0},
+        "groups_with_suggested_winner": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "groups": {"type": "array"},
+    "edit_decisions": {
+      "type": "object",
+      "required": ["status", "approved", "cuts", "note"],
+      "properties": {
+        "status": {"const": "AWAITING_HUMAN_REVIEW"},
+        "approved": {"const": false},
+        "cuts": {"type": "array", "maxItems": 0},
+        "note": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}
