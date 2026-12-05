@@ -1,0 +1,45 @@
+name: Prototype Check tests
+
+on:
+  push:
+    paths:
+      - "scripts/prototype_check.mjs"
+      - "tests/prototype_check.test.mjs"
+      - "05-TEACHER-APP-BUILDER/starter/**"
+      - "06-WEBSITE-BUILDER/starter/**"
+      - ".github/workflows/prototype-check-tests.yml"
+  pull_request:
+    paths:
+      - "scripts/prototype_check.mjs"
+      - "tests/prototype_check.test.mjs"
+      - "05-TEACHER-APP-BUILDER/starter/**"
+      - "06-WEBSITE-BUILDER/starter/**"
+      - ".github/workflows/prototype-check-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prototype-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-dejavu-core
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Run tests (starters + intentionally broken prototype)
+        run: node --test tests/prototype_check.test.mjs

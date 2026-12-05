@@ -1,0 +1,71 @@
+/* Teacher App Builder — стартовий прототип.
+   Нейтральні токени: замінюй значеннями з погодженого DESIGN_BRIEF.md / .user-profile/design-system.md.
+   У Telegram кольори підхоплюються з теми клієнта через --tg-theme-* змінні. */
+:root {
+  --bg: var(--tg-theme-bg-color, #f6f5f2);
+  --surface: var(--tg-theme-secondary-bg-color, #ffffff);
+  --text: var(--tg-theme-text-color, #1d1c1a);
+  --muted: var(--tg-theme-hint-color, #5d5850);
+  --accent: var(--tg-theme-button-color, #3b4fa8);
+  --accent-text: var(--tg-theme-button-text-color, #ffffff);
+  --border: #dedad2;
+  --done: #1f6b45;
+  --focus: #b4531f;
+  --radius: 14px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.55 var(--font); padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0.5rem 0 1rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.6rem; }
+p { margin: 0 0 0.6rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.skip-link { position: absolute; left: -999px; top: 0; background: var(--text); color: #fff; padding: 0.75rem 1rem; z-index: 20; }
+.skip-link:focus { left: 0.5rem; top: 0.5rem; }
+.prototype-banner { background: #fff4d6; color: #4a3a00; text-align: center; font-size: 0.85rem; padding: 0.4rem 1rem; }
+.in-telegram .prototype-banner { display: none; }
+
+.app-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 1rem; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+.brand { font-weight: 700; color: var(--text); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.role-switch { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--muted); font-size: 0.9rem; }
+.role-switch select { min-height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; padding: 0 0.5rem; }
+
+.view { max-width: 720px; margin: 0 auto; padding: 1rem; outline: none; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; }
+.muted { color: var(--muted); }
+.lesson-title, .item-title { font-weight: 600; margin-bottom: 0.25rem; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.25rem; border-radius: 12px; border: 0; background: var(--accent); color: var(--accent-text); font: 600 1rem var(--font); text-decoration: none; cursor: pointer; }
+.back { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; display: grid; }
+.stat-value { font-size: 1.8rem; font-weight: 700; }
+
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.list-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.list-item.panel { padding: 1rem; margin: 0; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1rem; min-height: 56px; }
+.row-link { color: inherit; text-decoration: none; }
+.row-link:hover { background: rgba(0, 0, 0, 0.03); }
+.row p { margin: 0; }
+.badge { flex: none; font-size: 0.85rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: 999px; background: #e7eafa; color: #26357a; }
+.badge-done { background: #e1f2e8; color: var(--done); }
+.badge-locked { background: #ecebe8; color: #4f4b45; }
+.bar { height: 6px; background: #ecebe8; border-radius: 999px; margin-top: 0.5rem; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--accent); }
+
+.media-placeholder { aspect-ratio: 16 / 9; background: #e9e7e2; border: 2px dashed var(--border); border-radius: var(--radius); display: grid; place-items: center; color: var(--muted); margin-bottom: 1rem; }
+.form { display: grid; gap: 0.5rem; }
+.form label { font-weight: 600; }
+textarea { width: 100%; border: 1px solid var(--muted); border-radius: 12px; padding: 0.75rem; font: inherit; background: var(--surface); color: var(--text); }
+[aria-invalid="true"] { border-color: #a12a1c; }
+.notice { background: #e1f2e8; color: #174d33; padding: 0.75rem; border-radius: 12px; }
+.empty { text-align: center; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); padding: 2rem 1rem; }
+
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+.tabbar a { display: flex; align-items: center; justify-content: center; min-height: 60px; color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+.tabbar a[aria-current="page"] { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }

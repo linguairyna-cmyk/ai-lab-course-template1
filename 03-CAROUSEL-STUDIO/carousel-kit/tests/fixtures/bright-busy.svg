@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
+  <!-- Навмисно світле й строкате тло для тесту контрасту тексту на фото. -->
+  <rect width="1080" height="1350" fill="#FFFFFF"/>
+  <g fill="#FFE9A8">
+    <rect x="0" y="0" width="1080" height="60"/><rect x="0" y="120" width="1080" height="60"/>
+    <rect x="0" y="240" width="1080" height="60"/><rect x="0" y="360" width="1080" height="60"/>
+    <rect x="0" y="480" width="1080" height="60"/><rect x="0" y="600" width="1080" height="60"/>
+    <rect x="0" y="720" width="1080" height="60"/><rect x="0" y="840" width="1080" height="60"/>
+    <rect x="0" y="960" width="1080" height="60"/><rect x="0" y="1080" width="1080" height="60"/>
+    <rect x="0" y="1200" width="1080" height="60"/>
+  </g>
+</svg>

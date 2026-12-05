@@ -1,0 +1,101 @@
+{
+  "$comment": "Шаблон точних параметрів дизайн-системи для Carousel Kit. Заповнена версія — лише локально в .user-profile/design-tokens.json. Значення беруться тільки з затвердженої .user-profile/design-system.md; не вигадуй кольори чи шрифти. Статус approved ставиться лише після явного погодження людини.",
+  "status": "draft",
+  "version": "1.0",
+  "approved_on": "",
+  "source": ".user-profile/design-system.md",
+  "canvas": {
+    "preset": "4:5"
+  },
+  "colors": {
+    "background": "",
+    "surface": "",
+    "text": "",
+    "muted": "",
+    "accent": "",
+    "accent_text": ""
+  },
+  "fonts": {
+    "heading": {
+      "family": "",
+      "weight": 700,
+      "file": ""
+    },
+    "body": {
+      "family": "",
+      "weight": 400,
+      "file": ""
+    },
+    "script": null
+  },
+  "type_scale": {
+    "cover_title": 92,
+    "title": 66,
+    "body": 38,
+    "label": 26,
+    "min": 24
+  },
+  "spacing": {
+    "safe_left": 90,
+    "safe_right": 90,
+    "safe_top": 90,
+    "safe_bottom": 100,
+    "gap": 32,
+    "radius": 24
+  },
+  "photo": {
+    "overlay": "",
+    "overlay_opacity": 0.55,
+    "text_on_photo": ""
+  },
+  "limits": {
+    "cover": {
+      "label": 30,
+      "title": 60,
+      "subtitle": 110
+    },
+    "text": {
+      "title": 60,
+      "body": 330
+    },
+    "list": {
+      "title": 60,
+      "items": 5,
+      "item": 90
+    },
+    "quote": {
+      "quote": 220,
+      "author": 40
+    },
+    "compare": {
+      "title": 60,
+      "left_label": 20,
+      "right_label": 20,
+      "left": 160,
+      "right": 160
+    },
+    "cta": {
+      "title": 70,
+      "body": 160,
+      "action": 40
+    },
+    "photo-cover": {
+      "label": 30,
+      "title": 60,
+      "subtitle": 110
+    },
+    "photo-card": {
+      "title": 60,
+      "body": 260
+    },
+    "photo-split": {
+      "label": 30,
+      "title": 60,
+      "body": 260
+    }
+  },
+  "brand": {
+    "handle": "",
+    "show_counter": true
+  }
+}

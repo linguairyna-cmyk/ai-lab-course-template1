@@ -1,0 +1,107 @@
+/* Carousel Kit — базові стилі. Усі кольори, шрифти й відступи приходять з design tokens
+   через CSS-змінні; тут немає жодного брендового значення. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: var(--w); height: var(--h); background: var(--bg); }
+body { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+
+.slide {
+  position: relative;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body), sans-serif;
+  font-weight: var(--weight-body);
+}
+
+/* Safe content zone: усе важливе всередині. */
+.safe {
+  position: absolute;
+  left: var(--safe-left);
+  right: var(--safe-right);
+  top: var(--safe-top);
+  bottom: var(--safe-bottom);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+/* data-box: блок фіксованої висоти, переповнення якого вважається помилкою. */
+[data-box] { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--gap); }
+
+h1, h2 { font-family: var(--font-heading), serif; font-weight: var(--weight-heading); line-height: 1.08; letter-spacing: -0.01em; }
+h1 { font-size: var(--size-cover-title); }
+h2 { font-size: var(--size-title); }
+p, li { font-size: var(--size-body); line-height: 1.38; }
+.label { font-size: var(--size-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+.accent { color: var(--accent); }
+.script { font-family: var(--font-script), cursive; }
+
+.footer {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: var(--size-label); color: var(--muted);
+  flex: 0 0 auto;
+}
+
+/* cover */
+.cover .safe { justify-content: flex-end; }
+.cover [data-box] { justify-content: flex-end; flex: 0 1 auto; }
+.cover .subtitle { color: var(--muted); }
+
+/* list */
+ol.items { list-style: none; display: flex; flex-direction: column; gap: calc(var(--gap) * 0.75); counter-reset: n; }
+ol.items li { display: flex; gap: 24px; align-items: baseline; counter-increment: n; }
+ol.items li::before {
+  content: counter(n);
+  font-family: var(--font-heading), serif; font-weight: var(--weight-heading);
+  color: var(--accent); font-size: var(--size-title); line-height: 1; min-width: 1.1em;
+}
+
+/* quote */
+.quote [data-box] { justify-content: center; }
+.quote blockquote { font-family: var(--font-heading), serif; font-size: var(--size-title); line-height: 1.2; }
+.quote .author { color: var(--muted); }
+
+/* compare */
+.compare .cols { display: flex; flex-direction: column; gap: var(--gap); }
+.compare .card { background: var(--surface); border-radius: var(--radius); padding: 36px; display: flex; flex-direction: column; gap: 12px; }
+.compare .card.after { background: var(--accent); color: var(--accent-text); }
+.compare .card.after .label { color: var(--accent-text); }
+
+/* cta */
+.cta [data-box] { justify-content: center; }
+.cta .button {
+  align-self: flex-start;
+  background: var(--accent); color: var(--accent-text);
+  border-radius: 999px; padding: 22px 40px;
+  font-size: var(--size-body); font-weight: 700;
+}
+
+/* ---------- фото ---------- */
+.bleed { position: absolute; inset: 0; }
+img.photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* photo-cover: фото на всю площу, затемнення з боку тексту */
+.photo-cover .scrim { position: absolute; inset: 0; background: linear-gradient(to top, var(--overlay) 0%, transparent 62%); opacity: var(--overlay-opacity); }
+.photo-cover.text-top .scrim { background: linear-gradient(to bottom, var(--overlay) 0%, transparent 62%); }
+.photo-cover.text-top .safe { justify-content: space-between; }
+.photo-cover.text-top .footer { margin-top: auto; }
+.photo-cover .safe { justify-content: flex-end; }
+.photo-cover [data-box] { flex: 0 1 auto; justify-content: flex-end; }
+.on-photo, .on-photo .label, .on-photo .subtitle, .on-photo .footer { color: var(--on-photo); }
+.on-photo .accent { color: var(--on-photo); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 0.08em; text-underline-offset: 0.12em; }
+
+/* photo-card: фото на всю площу, текстова картка поверх */
+.photo-card .photo-card-box { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.photo-card.card-top .photo-card-box { justify-content: flex-start; }
+.photo-card.card-center .photo-card-box { justify-content: center; }
+.photo-card .card { flex: 0 1 auto; background: var(--surface); color: var(--text); border-radius: var(--radius); padding: 44px; }
+.photo-card .card .footer { margin-top: 8px; }
+
+/* photo-split: фото зверху або зліва, текст поруч */
+.photo-split .split-photo { position: absolute; left: 0; top: 0; width: 100%; height: 50%; }
+.photo-split.split-top .safe { top: calc(50% + var(--gap)); }
+.photo-split.split-left .split-photo { width: 46%; height: 100%; }
+.photo-split.split-left .safe { left: calc(46% + var(--gap)); }
+.photo-split [data-box] { justify-content: center; }
