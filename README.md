@@ -21,7 +21,7 @@ AI LAB — простір, де викладачі, експерти й авто
 |---|---|
 | Instagram та контент | Стратегія, контент-плани, дописи, Reels, Stories і маркетингові матеріали |
 | Каруселі та дизайн | Концепції, структура слайдів, тексти й дизайн-специфікації |
-| Сітка профілю Instagram | Планування сітки з 3 колонок, обкладинок і кольорового ритму профілю |
+| Сітка профілю Instagram | Планування сітки з 3 колонок, обкладинок і кольорового ритму; прев'ю кількох постів разом з автоматичною перевіркою й черговістю публікації |
 | Відео | Монтаж готових відео: субтитри на погодження, словник термінів, чернетка склейок, План графіки «По секундах», контактний аркуш кадрів |
 | Застосунки | Проєктування навчальних застосунків, платформ і кабінетів |
 | Сайти | Структура, тексти, дизайн і адаптивні сайти (телефон і комп'ютер) |
@@ -88,4 +88,4 @@ AI LAB — простір, де викладачі, експерти й авто
 
 ### Instagram Visual Intelligence
 
-The Instagram Visual Grid Planner now includes a composition method, a visual-audit rubric, upstream integration notes and an expanded grid-plan template. It can guide 3x3, 3x4 and 3x5 layouts, cover art direction, crop checks and visual-rhythm reviews. Actual preview rendering and automated crop validation must be treated as unimplemented until separately built and tested. The module does not publish or schedule posts.
+The Instagram Visual Grid Planner now includes a composition method, a visual-audit rubric, upstream integration notes and an expanded grid-plan template. It can guide 3x3, 3x4 and 3x5 layouts, cover art direction, crop checks and visual-rhythm reviews. Grid Kit (`07-INSTAGRAM-CONTENT-STUDIO/grid-kit/`) renders the multi-post preview (profile, phone-size and annotated images) and runs automated checks: missing covers, crop of marked critical areas, pinned/existing order, placeholders, near-identical neighbours and publish order. Legibility at thumbnail size and overall impression still need human review. The module does not publish or schedule posts.

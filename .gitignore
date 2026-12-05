@@ -33,6 +33,7 @@ venv/
 
 # Carousel Kit output (rendered slides, reports)
 carousel-output/
+grid-output/
 
 # Private media — photos, video and audio never go to GitHub.
 # Video Studio takes input from Google Drive; Carousel photos stay in .user-profile/ or locally.

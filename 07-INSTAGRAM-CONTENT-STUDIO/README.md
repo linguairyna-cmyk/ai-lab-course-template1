@@ -46,3 +46,7 @@ These references extend the existing nine Marketing Skills and format-specific p
 ## Threads
 
 Для Threads додатково відкривай і перевіряй окрему папку матеріалів користувача (посилання зберігається лише локально в `.user-profile/sources.md`). Порядок перевірки джерел і правила створення/редагування описані в [THREADS-SOURCE-AND-WORKFLOW_UA.md](THREADS-SOURCE-AND-WORKFLOW_UA.md). Не вважай Drive-посилання прочитаним джерелом, доки файли фактично не відкриті.
+
+## Сітка профілю
+
+Планування сітки — `INSTAGRAM-VISUAL-GRID-PLANNER.md`. Прев'ю кількох постів разом (як у профілі, у розмірі телефона й з позначками) і автоматична перевірка — [grid-kit/README.md](grid-kit/README.md). Звіт містить і таблицю, у якому порядку публікувати пости.
