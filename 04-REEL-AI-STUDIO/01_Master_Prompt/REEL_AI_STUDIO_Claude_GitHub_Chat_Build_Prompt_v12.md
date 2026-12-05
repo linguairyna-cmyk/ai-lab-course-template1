@@ -2,7 +2,7 @@
 ## Canonical Build Master Prompt v12
 
 **Product direction:** chat-first AI video editing agent
-**Input:** user-authorised Google Drive folder
+**Input:** Google Drive link to each video file ("Anyone with the link"); see the Toolkit V1 section
 **Output:** finished MP4 attachment returned to the same chat
 **Out of scope:** standalone editor, timeline UI, preview dashboard and final-video storage in Google Drive
 
@@ -237,24 +237,38 @@ The repository includes a compact FFmpeg-based toolset at `VIDEO-EDITING-TOOLKIT
 - Execute setup and rendering only inside a supported Anthropic-hosted Claude Code cloud session connected to this repository. Do not ask the user to run commands or install software on their Mac.
 - Read `VIDEO-EDITING-TOOLKIT/README.md` and `.claude/skills/video-studio/SKILL.md`.
 - On a fresh cloud environment, run `bash VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh`. This installs FFmpeg/FFprobe, Python dependencies, faster-whisper and the Great Vibes font in the cloud VM. Confirm the setup output before proceeding.
-- Google Drive remains input-only. V1 does not yet provide Drive OAuth, automatic folder watching or polling. Process only a private source video securely available in the active cloud session through an authorised supported transfer mechanism. Never make a private Drive file public.
+- Google Drive remains input-only. V1 does not provide Drive OAuth, folder download, automatic folder watching or polling. Ask the user for a link to each video file with sharing set to "Anyone with the link" (role "Viewer") and download it with `video_toolkit.py fetch-drive "<link>" --out VIDEO-EDITING-TOOLKIT/job/source.mp4` — no Google account, OAuth or keys. Explain any error to the user in Ukrainian; after the download, advise switching sharing back to "Restricted". Never ask for credentials and never change sharing settings yourself.
 - Never store private videos, job files, generated audio, render outputs or user-specific media in GitHub. Keep job data inside the ignored `VIDEO-EDITING-TOOLKIT/job/` folder.
 
 ### V1 command workflow
+0. Get the source: `fetch-drive` for a Drive link (see above), or a file already available in the session.
 1. Inspect the source using `video_toolkit.py inspect`.
-2. Run multilingual transcription using `video_toolkit.py transcribe` (faster-whisper; model defaults to `small`, with word timestamps). This is a draft, not approved copy.
+2. Run multilingual transcription using `video_toolkit.py transcribe` (faster-whisper; model defaults to `small`, with word timestamps). This is a draft, not approved copy. If the speaker repeated a phrase, Take Selector (`take_selector.py`) may propose, from transcript text only, which take to keep; the user chooses, the rejected takes' text is removed from the subtitles before approval, and only then `suggest-cuts --take-analysis` adds their cuts to the draft.
 3. Display the complete transcript and subtitle proposal in chat, in the original spoken language. Correct only high-confidence ASR errors; flag uncertain wording. Wait for explicit approval or explicit no-subtitles decision.
 4. Save the exact approval using `video_toolkit.py approve --confirm-user-approval`. The approval record binds the current source SHA-256 and exact subtitle JSON SHA-256.
 5. Create the internal edit plan and user-facing four-column Graphic Plan plus separate Sound Design Plan.
-6. Build a V1 edit plan with cuts, restrained zoom events, simple timed titles and optional SFX. Choose cuts only in genuine pauses; start from the `suggest-cuts` draft (FFmpeg silencedetect, never inside subtitle segments) and review it, because quiet speech can look like silence. Do not cut speech.
+6. Build a V1 edit plan with cuts, restrained zoom events, simple timed titles, optional SFX, optional approved meme/GIF overlays and optional motion effects (see below). Choose cuts only in genuine pauses; start from the `suggest-cuts` draft (FFmpeg silencedetect, never inside subtitle segments) and review it, because quiet speech can look like silence. Do not cut speech.
 7. Render using `video_toolkit.py render`. The tool has a hard render lock: rendering is refused unless a current matching subtitle approval or explicit no-subtitles approval is present.
 8. Run `video_toolkit.py validate`, manually inspect playback, and compare the actual result with approved subtitles and plans.
 9. Attach the final MP4 in the **same Claude Code chat** as the original request, along with the exact four-column Graphic Plan and separate Sound Design Plan. Never substitute GitHub Actions artifacts, Drive URLs or a different chat. If the actual host cannot provide same-chat file attachments, report delivery as blocked and do not claim completion.
 
 ### Implemented V1 scope
-FFmpeg-based inspection, faster-whisper transcript draft, explicit hash-bound subtitle approval, clean cuts, restrained punch-in zoom up to 1.25, basic title overlays, ASS captions (white, gold #FFC95C and optional Great Vibes), optional user-provided/licensed SFX, vertical 1080×1920 H.264/AAC export and technical checks.
+FFmpeg-based inspection, Drive link download (`fetch-drive`), faster-whisper transcript draft, Take Selector proposals, explicit hash-bound subtitle approval, clean cuts, restrained punch-in zoom up to 1.25, basic title overlays, ASS captions (white, gold #FFC95C and optional Great Vibes), optional user-provided/licensed SFX, meme/GIF/clip overlays, 12 motion effects, vertical 1080×1920 H.264/AAC export and technical checks.
+
+### Memes, GIFs and clips (Meme & GIF Studio)
+Rules: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/README.md`.
+- Add an asset with `video_toolkit.py asset-add <source>` from one of four sources: the computer (via a Drive link, a file attached to the chat if the host supports it, or a folder connected through Remote Control), a Google Drive "Anyone with the link" link, a direct https link to the file, or a link to one public YouTube or TikTok video. Instagram is not supported.
+- YouTube/TikTok: no account login, cookies, passwords or bypassing blocks; one video only. From a cloud session these platforms often block downloads — then ask the user to save the clip themselves and add it via Drive or from the computer. Pass `--confirm-rights` only after the user answers in chat that the clip is their own or that they have permission; state plainly that YouTube and TikTok terms generally forbid downloading with third-party tools and that responsibility is the user's; never claim it is legal.
+- GIF search only through GIPHY with the user's **own** `GIPHY_API_KEY`; never ask for a key in chat and never use someone else's. Keep the exact query, the result order and "Powered by GIPHY".
+- Downloaded files stay only in the ignored `job/` folder and are deleted after consent. Show every overlay and approve it with `approve-overlays` using the exact set of ids; the subtitle approval lock is checked first and never changed. Every overlay appears in the Graphic Plan's `Камера / ефект` cell with its sub-timecode.
+
+### Motion effects
+`VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py` renders 12 of 18 effects, all behind the same subtitle approval lock:
+- without a mask: `digital-zoom`, `zoom-through-cut`, `checklist`;
+- with a person matte (MODNet on CPU; weights are downloaded with a SHA-256 check and never committed): `text-behind-head`, `headline-wall`, `couch-wall`, `green-screen`, `chart-grow`, `frame-break`, `cover-story`, `doodle-boil`, `paper-cut`.
+Before a matte effect, run `matte`, show the user the QA sheet and check by eye hair edges, hands and fast motion. Content (text, photos, background, numbers) comes only from the user, never invented. If an effect refuses (e.g. not enough free background), do not work around it. Matting a 90-second clip takes about 5–6 minutes on CPU. So far tested only on synthetic and AI-generated clips. `orbit`, `vertigo`, `glass-type`, `ui-world`, `phone-mockup`, `pull-back-reveal` and the upstream Chrome renderer are not implemented.
 
 ### Not included in V1
-No Drive OAuth/watcher, proactive notifications, guaranteed file-attachment capability (must be tested in the target Claude Code host), B-roll search, automatic asset generation, complex 3D/Remotion scenes, advanced masking/rotoscoping, face tracking or automatic background-music selection. Do not describe these as implemented. GitHub Actions is only for synthetic tests and must never receive private user media. No new background music unless explicitly requested.
+No Drive OAuth for private files, folder download or watcher, proactive notifications, guaranteed file-attachment capability (must be tested in the target Claude Code host), B-roll or stock-video search, Instagram downloads, logging in to or bypassing blocks of social networks, automatic asset generation, complex 3D/Remotion scenes, masking/rotoscoping beyond the person matte of the 9 matte effects, face tracking or automatic background-music selection. Do not describe these as implemented. GitHub Actions is only for synthetic tests and must never receive private user media. No new background music unless explicitly requested.
 
 Do not mark V1 READY until the setup succeeds in the actual cloud session, automated tests pass, manual playback is reviewed, and delivery of an actual MP4 attachment to the same Claude Code chat is proven. Distinguish PASS, FAIL and NOT RUN.
