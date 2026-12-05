@@ -39,6 +39,8 @@
           "end": {"type": "number"},
           "text": {"type": "string"},
           "position": {"enum": ["top", "center", "bottom"]},
+          "y": {"type": "integer", "minimum": 100, "maximum": 1700, "description": "Optional exact top edge in pixels; overrides position. Used for a two-line hook (main line + script line)."},
+          "font": {"enum": ["title", "script"], "description": "title = graphics.font_file (bold); script = graphics.script_font_file (Great Vibes)."},
           "font_size": {"type": "integer", "minimum": 24, "maximum": 120},
           "color": {"type": "string"}
         },

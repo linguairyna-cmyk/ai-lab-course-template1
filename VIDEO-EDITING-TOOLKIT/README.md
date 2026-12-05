@@ -203,6 +203,104 @@ V1 навмисно є простим монтажним інструменто�
 
 Регресійні тести: `tests/test_sfx_mix_loudness.py` (лише синтетичні сигнали FFmpeg lavfi). Вони перевіряють рівень голосу до, під час і після SFX із допуском 0,1 дБ на рівні фільтра і 0,5 дБ після повного рендера в AAC; один і кілька SFX, SFX, що перекриваються, SFX наприкінці ролика, гучний SFX, зсув у часі, незмінний граф без SFX та те, що беззвучний вхід не змінює звук. Тест на старому ланцюжку відтворює дефект.
 
+## Нарізка + озвучка і кліп-хук (`assemble-voiceover`)
+
+Для двох типів ролика, які звичайний `render` сам не збирає:
+- **нарізка + озвучка** — кілька власних кліпів учасника, поверх яких іде окремий файл голосу (m4a, mp3, wav або відео з голосом);
+- **експертне відео з кліпом-хуком** — окремий короткий кліп на початку, далі саме експертне відео синхронно з його голосом (спеціальна назва кліпу `VOICE`).
+
+Команда склеює кліпи за погодженою монтажною таблицею в **один проміжний** MP4 1080×1920, звук якого — погоджений голос. Далі працює звичайний `render` (субтитри, написи, мем-вставки, SFX) під тим самим Hard Render Lock.
+
+    # 1. Голос: розшифровка (аудіофайл без картинки підтримується) і погодження субтитрів у чаті
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py transcribe --input job/voice.m4a --output job/transcript.json
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py approve --source job/voice.m4a --subtitles job/approved_subtitles.json --approval job/subtitle-approval.json --confirm-user-approval
+    # 2. Погоджена в чаті монтажна таблиця -> job/montage-plan.json; склейка
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py assemble-voiceover --voice job/voice.m4a --montage job/montage-plan.json --subtitles job/approved_subtitles.json --approval job/subtitle-approval.json --output job/assembled.mp4 --derived-approval job/assembled-approval.json --confirm-montage-approval --confirm-rights
+    # 3. Звичайний рендер склеєного файлу з похідним погодженням
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py render --input job/assembled.mp4 --plan job/edit-plan.json --subtitles job/approved_subtitles.json --approval job/assembled-approval.json --output dist/final.mp4
+
+Монтажна таблиця (`schemas/montage-plan.schema.json`):
+
+    {"version": 1, "mode": "voiceover", "clip_audio": "mute",
+     "segments": [
+       {"id": "hook", "start": 0, "end": 2.5, "clip": "job/clips/01.mp4", "clip_in": 0.5, "role": "hook"},
+       {"start": 2.5, "end": 5.0, "clip": "job/clips/02.mov", "clip_in": 1.0, "zoom": 1.1},
+       {"start": 5.0, "end": 8.4, "clip": "job/clips/03.mp4"}
+     ]}
+
+Правила, які перевіряє команда:
+- спершу замок субтитрів голосу (точний SHA-256 голосу й файлу субтитрів); без нього нічого не склеюється;
+- `--confirm-montage-approval` — лише після явного погодження саме цієї таблиці в чаті; `--confirm-rights` — лише після відповіді учасника, що кліпи власні або є дозвіл;
+- відрізки покривають голос від 0 до кінця без пропусків і накладок, кожен ≥ 0,5 с і вміщається в свій кліп;
+- `VOICE` дозволений лише для голосу з картинкою і лише з `clip_in == start` (губи синхронні з голосом);
+- звук кліпів вимкнений (`mute`, типово) або тихо фоном (`background`, гучність ≤ 0,3); рівень голосу не змінюється (моно-голос дублюється в обидва канали, а не приглушується на −3 дБ; `amix normalize=0`);
+- після склейки тривалість звіряється з голосом, і пишеться похідне погодження `assembled-approval.json` (той самий статус і файл субтитрів, SHA-256 склеєного файлу, посилання на голос і таблицю). Початкове погодження голосу для склеєного файлу не підходить.
+
+**Переходи між кліпами.** Поле `transition` у відрізку — перехід **у** цей відрізок із попереднього; поле `transition` на рівні таблиці — типовий перехід для всіх меж (окремий відрізок може його змінити, наприклад на `"cut"`). Значення: назва (`"crossfade"`) або `{"type": "flash_white", "duration": 0.3}`; тривалість 0,15–1,0 с, типово 0,4 с.
+
+| Назва в таблиці | Як виглядає |
+|---|---|
+| `cut` | різка склейка (типово) |
+| `crossfade` | плавне перетікання одного кадру в інший |
+| `dissolve` | розчинення (зернисте перетікання) |
+| `flash_white` | білий спалах |
+| `dip_black` | через чорне |
+| `fade_grays` | через чорно-біле |
+| `slide_left`, `slide_right`, `slide_up`, `slide_down` | новий кадр виїжджає збоку, старий виїжджає геть |
+| `smooth_left`, `smooth_right`, `smooth_up`, `smooth_down` | м'який зсув з розмитою межею |
+| `wipe_left`, `wipe_right`, `wipe_up`, `wipe_down` | шторка з чіткою межею |
+| `circle_open`, `circle_close` | коло відкривається / закривається |
+| `zoom_in` | перехід-наближення |
+| `blur` | розмиття |
+| `pixelize` | пікселі |
+| `radial` | радар (по колу, як стрілка годинника) |
+| `squeeze` | стискання |
+
+Перехід відцентрований на межі: попередній кліп триває на половину переходу довше, наступний починається на половину раніше. Тому межі відрізків, а отже й синхрон із голосом і субтитрами, лишаються точно там, де їх погодили. Команда перевіряє, що в кліпах є цей запас (інакше підкаже, який `clip_in` поставити) і що перехід не довший за половину сусіднього відрізка. Звук кліпів (у режимі `background`) перемикається різко на межі; голос не змінюється. Технічно це фільтр FFmpeg `xfade` (FFmpeg ≥ 5.0).
+
+Для хука в `titles` плану рендера є два необов'язкові поля: `"y"` (верхній край напису в пікселях, 100–1700) і `"font": "script"` (шрифт `graphics.script_font_file`, типово Great Vibes з `setup_cloud_environment.sh`). Так робиться напис у два рівні: великий жирний рядок + рядок курсивом.
+
+Межі: команда не розуміє зміст кадру й не обирає кадри сама — таблицю погоджує людина; немає пошуку чи генерації B-roll; переходи — лише з переліку вище (без власних анімацій). Перевірено лише на синтетичних кліпах і голосі (`tests/test_voiceover_assembly.py`: переходи й запас у кліпах, пропуски/накладки, замок, похідне погодження, рівень голосу ±0,5 дБ, експертне відео з хуком, повний рендер); реальні ролики учасників — NOT RUN.
+
+## Обкладинка рілса (Cover Studio)
+
+PNG-обкладинка 1080×1920 з кадру відео, власного фото учасника або кольору, з текстовими блоками, які можна рухати, змінювати розмір, шрифт, колір, обведення й плашку. Після кожної зміни — нове прев'ю й автоматична перевірка. Потрібен Pillow (`requirements.txt`).
+
+    # кандидати кадрів (пропозиція за різкістю/яскравістю, обирає людина)
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py cover-frames --input job/source.mp4 --count 6
+    # обкладинка + прев'ю з напрямними + звіт (код 1, якщо є FAIL)
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py cover --spec job/cover.json [--tokens .user-profile/design-tokens.json]
+    # правки одного блоку
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py cover-edit --text title --move up:40 --size +12 --font serif
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py cover-edit --undo
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py cover-fonts
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py cover-approve --cover job/cover.png --confirm-user-approval
+
+Формат `job/cover.json`:
+
+    {"version": 1,
+     "background": {"type": "video_frame", "video": "job/source.mp4", "at": 3.2},
+     "focus": {"x": 0.5, "y": 0.4}, "zoom": 1.0, "darken": 0.3, "gradient": "bottom", "grid_crop": "3:4",
+     "texts": [
+       {"id": "title", "text": "лід-магніти\nбільше\n(не) працюють", "font": "serif", "size": 120,
+        "color": "#FFFFFF", "x": 540, "y": 700, "align": "center", "max_width": 900, "outline": 0},
+       {"id": "sub", "text": "як отримати заявки", "font": "regular", "size": 52, "color": "#FFFFFF",
+        "x": 540, "y": 1180, "box": {"color": "#B01E23", "opacity": 0.95, "padding": 24, "radius": 16}}
+     ]}
+
+- Фон: `video_frame` (кадр відео в секунду `at`), `image` (фото учасника; кадрується під 9:16 за `focus` і `zoom`) або `color`. `darken` 0–0,8 затемнює все або, з `gradient`, лише верх чи низ.
+- Текстовий блок: `x` — центр (для `align: center`), лівий або правий край; `y` — верхній край, у пікселях. `max_width` переносить рядки; `\n` — примусовий перенос. Також `line_spacing`, `outline` (0–16), `outline_color`, `box`, `uppercase`, `shadow`.
+- Шрифти (`cover-fonts`): `title` (DejaVu Sans Bold), `regular`, `serif`, `serif_regular`, `script` (Great Vibes після `setup_cloud_environment.sh`), шрифти з погоджених design tokens (`heading`, `body`, `script`), або шлях до власного .ttf/.otf учасника в `job/`. Кольори — `#RRGGBB` або назва кольору з design tokens. Design tokens зі статусом не `approved` відхиляються.
+- `cover-edit`: `--move up|down|left|right:PX` (можна кілька), `--place top|middle|bottom` (усередині видимої в сітці частини), `--align`, `--size 120|+12|-12|x1.2|15%`, `--font`, `--color`, `--outline`, `--box COLOR|off`, `--width`, `--set-text`, `--add`, `--remove`, `--undo` (попередня версія зберігається поруч як `cover.prev.json`).
+
+Перевірки `cover` (звіт `job/cover-report.md`, прев'ю `job/cover-guides.png`):
+- FAIL: текст виходить за край обкладинки; текст обріжеться в сітці профілю (`grid_crop`: 3:4 — видно y 240–1680; також 4:5 і 1:1);
+- WARN: ближче 60 px до боку; заходить у зони інтерфейсу Reels (верхня панель, підпис унизу, кнопки праворуч — приблизно); розмір < 48 px (дрібно в плитці сітки); контраст < 3:1 без обведення ≥ 3 px; блоки накладаються.
+
+Обкладинка першим кадром у відео: у плані рендера `"cover": {"image": "job/cover.png", "duration": 0.5}` і `render --cover-approval job/cover-approval.json`. Рендер вимагає погодження саме цього PNG (SHA-256), тривалості 0,1–3 с і не дозволяє обкладинці закрити перший погоджений субтитр. Обкладинка накладається поверх відео, звук не змінюється.
+
+Межі: зони інтерфейсу й обрізання сітки — орієнтир, перевір у застосунку; контраст рахується за середнім кольором під текстом; колажів із кількох фото немає; текст не генерується модулем. Перевірено тестами `tests/test_cover_studio.py` на синтетичних кадрах і фото; реальні обкладинки учасників — NOT RUN.
+
 ## Студія мемів і GIF (Meme & GIF Studio)
 
 Інструкція для учасника: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/README.md`. Технічні деталі: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/TECHNICAL-NOTES.md`. Правила GIPHY: `08-VIDEO-STUDIO/MEME-GIF-STUDIO/GIPHY-TERMS-REVIEW.md`.
@@ -266,6 +364,8 @@ V1 навмисно є простим монтажним інструменто�
 - Є: завантаження відео за посиланням Google Drive «Усі, хто має посилання» (`fetch-drive`, без акаунта й ключів; перевірено mock-тестами та реальним завантаженням публічних тестових файлів через proxy хмарної сесії), inspect, multilingual transcript draft with word timestamps, glossary hints and automatic [uncertain] marking, draft cut plan from silences, Graphic Plan check, contact sheet, explicit subtitle approval lock, clean cuts, restrained punch-in zoom, basic title overlays, styled subtitles, optional SFX, vertical MP4 export and technical validation.
 - Take Selector V1: лише аналіз транскрипції (схожість фраз + прозорі евристики); не оцінює відео/аудіо, не вирізає й не погоджує дублі сам; перевірено на синтетичних транскрипціях, не на реальних відео.
 - Motion Effects: `digital-zoom`, `zoom-through-cut`, `checklist` (FFmpeg, без маски) і 9 ефектів із маскою людини (MODNet, CPU). Їх перевірено лише на синтетичному відео й на AI-згенерованих портретних кліпах (CC-BY-SA-4.0), а не на реальних роликах учасників. `orbit`, `vertigo`, `glass-type`, `ui-world`, `phone-mockup`, `pull-back-reveal` і upstream Chrome-рушій не реалізовані.
+- Нарізка + озвучка і кліп-хук (`assemble-voiceover`): склейка власних кліпів учасника за погодженою таблицею під погоджений голос, далі звичайний `render`; перевірено лише на синтетичних кліпах і голосі.
+- Обкладинка рілса (Cover Studio): PNG із кадру, фото чи кольору, текст рухається/змінює розмір і шрифт через `cover-edit`, перевірка сітки й зон Reels, обкладинка першим кадром після погодження; перевірено на синтетичних даних.
 - Студія мемів і GIF: кліпи з комп'ютера, Google Drive, прямого https-посилання й одного відео YouTube/TikTok (`asset-add`; Instagram — ні), пошук лише GIF через GIPHY з ключем учасника, беззвучні вставки після окремого погодження; перевірено автоматичними тестами на синтетичних файлах, моках HTTP/yt-dlp/GIPHY; пряме посилання — на реальному файлі Wikimedia Commons; YouTube і TikTok у хмарній сесії блокували завантаження; реальний пошук із ключем і реальне відео учасника — NOT RUN.
 - Немає: Google Drive OAuth для приватних файлів, завантаження папок, watcher/опитування папки, proactive notifications, гарантованої автоматичної доставки attachment без перевірки host, пошуку B-roll чи стокового відео, завантаження з Instagram, обходу входу/блокувань соцмереж, складних 3D/Remotion-сцен, складних масок/ротоскопіювання (крім маски людини), автоматичного face tracking або автоматичного вибору музики.
 - faster-whisper створює машинну чернетку; користувач має перевірити повний текст і погодити його.

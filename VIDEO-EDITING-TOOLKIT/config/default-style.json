@@ -17,6 +17,7 @@
   },
   "graphics": {
     "font_file": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "script_font_file": "~/.local/share/fonts/GreatVibes-Regular.ttf",
     "title_font_size": 70,
     "title_color": "white"
   },

@@ -102,10 +102,12 @@ def run(command: list[str], *, capture: bool = False) -> subprocess.CompletedPro
         raise ToolkitError(f"Command failed ({exc.returncode}): {' '.join(command)}\n{details[-4000:]}") from exc
 
 
-def probe_video(path: Path) -> dict[str, Any]:
+def probe_video(path: Path, *, allow_audio_only: bool = False) -> dict[str, Any]:
+    """ffprobe summary. allow_audio_only=True accepts a voiceover file without a picture
+    (only transcribe, approve and assemble-voiceover use it; render still needs video)."""
     require_tool("ffprobe")
     if not path.is_file():
-        raise ToolkitError(f"Input video does not exist: {path}")
+        raise ToolkitError(f"Input file does not exist: {path}")
     result = run([
         "ffprobe", "-v", "error", "-show_entries",
         "format=duration,format_name,size:stream=index,codec_type,codec_name,width,height,pix_fmt,r_frame_rate,avg_frame_rate,sample_rate,channels",
@@ -118,7 +120,7 @@ def probe_video(path: Path) -> dict[str, Any]:
     streams = data.get("streams", [])
     video = next((s for s in streams if s.get("codec_type") == "video"), None)
     audio = next((s for s in streams if s.get("codec_type") == "audio"), None)
-    if not video:
+    if not video and not (allow_audio_only and audio):
         raise ToolkitError("The input file does not contain a video stream")
     duration = float(data.get("format", {}).get("duration") or 0)
     if duration <= 0:
@@ -143,9 +145,9 @@ def command_inspect(args: argparse.Namespace) -> None:
 
 def command_transcribe(args: argparse.Namespace) -> None:
     source = Path(args.input).expanduser().resolve()
-    info = probe_video(source)
+    info = probe_video(source, allow_audio_only=True)
     if not info["has_audio"]:
-        raise ToolkitError("The input video has no audio stream to transcribe")
+        raise ToolkitError("The input file has no audio stream to transcribe")
     try:
         from faster_whisper import WhisperModel
     except ImportError as exc:
@@ -375,7 +377,7 @@ def command_approve(args: argparse.Namespace) -> None:
     if not args.confirm_user_approval:
         raise ToolkitError("Refusing to save approval without --confirm-user-approval after explicit user approval in chat")
     source = Path(args.source).expanduser().resolve()
-    source_info = probe_video(source)
+    source_info = probe_video(source, allow_audio_only=True)
     record: dict[str, Any] = {
         "version": 1,
         "source_file": source.name,
@@ -394,7 +396,7 @@ def command_approve(args: argparse.Namespace) -> None:
         validate_subtitle_data(subtitles)
         for index, segment in enumerate(subtitles.get("segments", []), start=1):
             if float(segment["end"]) > float(source_info["duration_seconds"]) + 0.05:
-                raise ToolkitError(f"Subtitle segment {index} extends beyond the source video duration")
+                raise ToolkitError(f"Subtitle segment {index} extends beyond the source duration")
         record["status"] = "SUBTITLES_APPROVED"
         record["subtitle_file"] = str(subtitles_path)
         record["subtitle_sha256"] = sha256(subtitles_path)
@@ -633,6 +635,10 @@ def command_render(args: argparse.Namespace) -> None:
             raise ToolkitError(f"Title event {index} has invalid output-timeline times")
         if title.get("position", "top") not in {"top", "center", "bottom"}:
             raise ToolkitError(f"Title event {index} has an unsupported position")
+        if title.get("font", "title") not in {"title", "script"}:
+            raise ToolkitError(f"Title event {index} font must be 'title' or 'script'")
+        if "y" in title and (isinstance(title["y"], bool) or not isinstance(title["y"], int) or not 100 <= title["y"] <= 1700):
+            raise ToolkitError(f"Title event {index} y must be an integer between 100 and 1700 (pixels from the top)")
     for index, event in enumerate(plan.get("sfx", []), start=1):
         at = float(event.get("at", -1))
         volume = float(event.get("volume", 0.18))
@@ -647,6 +653,7 @@ def command_render(args: argparse.Namespace) -> None:
     output = Path(args.output).expanduser().resolve()
     if output == source:
         raise ToolkitError("Output path must not overwrite the source video")
+    cover_job = check_cover_for_render(plan, args, subtitles, cuts, output_duration)
     overlay_job = None
     if plan.get("version") == 2:
         overlay_job = prepare_overlays(plan, source, args, config, (width, height), output_duration, output)
@@ -687,17 +694,22 @@ def command_render(args: argparse.Namespace) -> None:
             y_expr = {"top": "220", "center": "(h-text_h)/2", "bottom": "h-text_h-560"}.get(position)
             if y_expr is None:
                 raise ToolkitError(f"Unsupported title position: {position}")
+            if "y" in title:
+                y_expr = str(int(title["y"]))
             title_color = str(title.get("color", "white"))
             if not all(ch.isalnum() or ch in "#@" for ch in title_color):
                 raise ToolkitError(f"Unsafe title color value: {title_color}")
             font_path = Path(title_font)
+            if title.get("font", "title") == "script":
+                font_path = Path(config.get("graphics", {}).get(
+                    "script_font_file", "~/.local/share/fonts/GreatVibes-Regular.ttf")).expanduser()
             if not font_path.is_file():
                 raise ToolkitError(f"Title font file is missing: {font_path}")
             next_label = f"vtitle{index}"
             filter_parts.append(
                 f"[{video_label}]drawtext=textfile='{ffmpeg_escape_path(text_path)}':"
                 f"fontfile='{ffmpeg_escape_path(font_path)}':fontsize={int(title.get('font_size', 70))}:"
-                f"fontcolor={title_color}:borderw=4:bordercolor=black@0.75:"
+                f"fontcolor={title_color}:borderw=4:bordercolor=black@0.75:line_spacing=12:"
                 f"x=(w-text_w)/2:y={y_expr}:enable='between(t,{float(title['start']):.3f},{float(title['end']):.3f})'[{next_label}]"
             )
             video_label = next_label
@@ -722,11 +734,19 @@ def command_render(args: argparse.Namespace) -> None:
         filter_parts.extend(build_audio_filter(sfx_events, sfx_input_indices))
 
         inputs.extend(overlay_inputs)  # after the SFX inputs, so SFX input numbers stay unchanged
+        if cover_job:
+            # Approved cover on top of everything for the first seconds (it never hides a subtitle: checked above).
+            cover_index = 1 + len(sfx_events) + overlay_inputs.count("-i")
+            inputs.extend(["-loop", "1", "-t", f"{cover_job['duration']:.3f}", "-i", str(cover_job["image"])])
+            filter_parts.append(f"[{cover_index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                                f"crop={width}:{height},fps={fps},setsar=1,format=yuva420p[coverimg]")
+            filter_parts.append(f"[{video_label}][coverimg]overlay=0:0:eof_action=pass[vcover]")
+            video_label = "vcover"
         filter_complex = ";".join(filter_parts)
         command = ["ffmpeg", "-hide_banner", "-y", *inputs,
                    "-filter_complex", filter_complex,
                    "-map", f"[{video_label}]", "-map", "[aout]",
-                   *(["-t", f"{output_duration:.3f}"] if overlay_inputs else []),
+                   *(["-t", f"{output_duration:.3f}"] if overlay_inputs or cover_job else []),
                    "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(output)]
         run(command)
@@ -738,6 +758,269 @@ def command_render(args: argparse.Namespace) -> None:
         for note in overlay_job["module"].license_notes(overlay_job["verified"]):
             print(f"Note: {note}")
     print("Next: run the validate command, then send the MP4 as an attachment in this same Claude Code chat.")
+
+
+def command_assemble_voiceover(args: argparse.Namespace) -> None:
+    """Clips + voiceover (or expert video + hook/B-roll) -> one intermediate MP4 for `render`.
+
+    Runs only after: the exact subtitle version of the voice is approved (Hard Render Lock),
+    the participant approved the montage table in chat (--confirm-montage-approval) and
+    confirmed the clips are theirs or used with permission (--confirm-rights).
+    """
+    require_tool("ffmpeg")
+    assembly = _media_module("voiceover_assembly")
+    voice = Path(args.voice).expanduser().resolve()
+    voice_info = probe_video(voice, allow_audio_only=True)
+    # The subtitle lock is checked first and is never relaxed by the montage step.
+    approval_path = Path(args.approval).expanduser().resolve()
+    subtitle_path = Path(args.subtitles).expanduser().resolve() if args.subtitles else None
+    check_render_lock(voice, approval_path, subtitle_path)
+    if not args.confirm_montage_approval:
+        raise CodedToolkitError("E_MONTAGE_NOT_APPROVED",
+                                "Refusing to assemble without --confirm-montage-approval after the participant "
+                                "approved this exact montage table in chat")
+    if not args.confirm_rights:
+        raise CodedToolkitError("E_RIGHTS_NOT_CONFIRMED",
+                                "Refusing to assemble without --confirm-rights: the participant must say in chat "
+                                "that the clips are their own or used with permission")
+    plan_path = Path(args.montage).expanduser().resolve()
+    plan = load_json(plan_path)
+    try:
+        normalised = assembly.validate_plan(plan, voice_info, probe_video,
+                                            lambda clip: Path(clip).expanduser().resolve())
+    except assembly.AssemblyError as exc:
+        raise CodedToolkitError("E_MONTAGE_PLAN", str(exc)) from exc
+    output = Path(args.output).expanduser().resolve()
+    if output == voice or str(output) in normalised["clips"]:
+        raise ToolkitError("Output path must not overwrite the voice or a clip")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    run(assembly.build_command(voice, normalised, output))
+    produced = probe_video(output)
+    if abs(float(produced["duration_seconds"]) - normalised["duration"]) > 0.15:
+        raise ToolkitError(f"Assembled duration {produced['duration_seconds']}s does not match the voice "
+                           f"({normalised['duration']:.3f}s); do not use this file")
+    record = assembly.derived_approval(
+        load_json(approval_path), voice_sha256=sha256(voice), output_name=output.name,
+        output_sha256=sha256(output), montage_sha256=assembly.plan_sha256(plan),
+        approved_at=datetime.now(timezone.utc).isoformat())
+    derived_path = Path(args.derived_approval).expanduser().resolve()
+    write_json(derived_path, record)
+    print(f"Assembled: {output} ({produced['duration_seconds']}s, {len(normalised['segments'])} segments)")
+    print(f"Derived approval: {derived_path} (status {record['status']})")
+    print("This is an intermediate file, not the deliverable. Next: Graphic Plan + check-graphic-plan, then "
+          f"render --input {output.name} --approval {derived_path.name} (same subtitles file).")
+
+
+# ---------- Cover Studio ----------
+
+def _cover_module():
+    try:
+        return _media_module("cover_studio")
+    except ImportError as exc:
+        raise ToolkitError("Pillow is not installed. Run scripts/setup_cloud_environment.sh") from exc
+
+
+def extract_frame(video: Path, at: float, output: Path) -> Path:
+    require_tool("ffmpeg")
+    info = probe_video(video)
+    if not 0 <= at < float(info["duration_seconds"]):
+        raise ToolkitError(f"Frame time {at}s is outside the video (0–{info['duration_seconds']}s)")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{at:.3f}", "-i", str(video),
+         "-frames:v", "1", str(output)])
+    if not output.is_file():
+        raise ToolkitError(f"Could not extract a frame at {at}s")
+    return output
+
+
+def command_cover_frames(args: argparse.Namespace) -> None:
+    """Suggest the sharpest, well-lit frames for a cover. A proposal: the participant chooses."""
+    cover = _cover_module()
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat
+    video = Path(args.input).expanduser().resolve()
+    duration = float(probe_video(video)["duration_seconds"])
+    count = max(1, min(12, args.count))
+    samples = max(count * 3, 9)
+    out_dir = Path(args.output_dir).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    candidates = []
+    with tempfile.TemporaryDirectory(prefix="cover-frames-") as temp_name:
+        for index in range(samples):
+            at = round(duration * (0.04 + 0.92 * index / max(1, samples - 1)), 2)
+            frame = extract_frame(video, min(at, duration - 0.05), Path(temp_name) / f"f{index:03d}.png")
+            with Image.open(frame) as image:
+                small = image.convert("L").resize((270, 480))
+                sharpness = ImageStat.Stat(small.filter(ImageFilter.FIND_EDGES)).var[0]
+                brightness = ImageStat.Stat(small).mean[0]
+            score = sharpness * (0.4 if brightness < 40 or brightness > 225 else 1.0)
+            candidates.append({"at": at, "score": score, "frame": frame, "brightness": round(brightness)})
+        min_gap = duration / (count * 2)
+        chosen: list[dict[str, Any]] = []
+        for item in sorted(candidates, key=lambda c: c["score"], reverse=True):
+            if all(abs(item["at"] - c["at"]) >= min_gap for c in chosen):
+                chosen.append(item)
+            if len(chosen) == count:
+                break
+        chosen.sort(key=lambda c: c["at"])
+        thumbs = []
+        font = ImageFont.truetype(cover.BUILTIN_FONTS["title"], 30)
+        for number, item in enumerate(chosen, start=1):
+            target = out_dir / f"frame-{number:02d}.png"
+            shutil.copyfile(item["frame"], target)
+            item["file"] = str(target)
+            with Image.open(target) as image:
+                thumb = image.convert("RGB")
+                thumb.thumbnail((270, 480))
+                canvas = Image.new("RGB", (270, 480 + 44), (20, 20, 20))
+                canvas.paste(thumb, ((270 - thumb.width) // 2, 0))
+                ImageDraw.Draw(canvas).text((10, 486), f"{number}  ·  {item['at']:.1f} с", font=font, fill=(255, 255, 255))
+                thumbs.append(canvas)
+    sheet = Image.new("RGB", (len(thumbs) * 280 + 10, 534), (245, 245, 245))
+    for number, thumb in enumerate(thumbs):
+        sheet.paste(thumb, (10 + number * 280, 5))
+    sheet_path = Path(args.sheet).expanduser().resolve()
+    sheet_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(sheet_path)
+    print(json.dumps({"sheet": str(sheet_path), "frames": [
+        {"number": n, "at": c["at"], "file": c["file"], "brightness": c["brightness"]}
+        for n, c in enumerate(chosen, start=1)]}, ensure_ascii=False, indent=2))
+    print("Proposal only: chosen by sharpness and brightness, not by meaning. Show the sheet; the participant picks.")
+
+
+def _load_cover_spec(path: Path) -> dict[str, Any]:
+    cover = _cover_module()
+    spec = load_json(path)
+    try:
+        cover.validate_spec(spec)
+    except cover.CoverError as exc:
+        raise CodedToolkitError("E_COVER_SPEC", str(exc)) from exc
+    return spec
+
+
+def command_cover(args: argparse.Namespace) -> int:
+    cover = _cover_module()
+    spec_path = Path(args.spec).expanduser().resolve()
+    spec = _load_cover_spec(spec_path)
+    try:
+        tokens = cover.load_tokens(Path(args.tokens).expanduser().resolve() if args.tokens else None)
+        with tempfile.TemporaryDirectory(prefix="cover-") as temp_name:
+            background = spec["background"]
+            image_path = None
+            if background["type"] == "video_frame":
+                image_path = extract_frame(Path(background["video"]).expanduser().resolve(), float(background["at"]),
+                                           Path(temp_name) / "frame.png")
+            elif background["type"] == "image":
+                image_path = Path(background["path"]).expanduser().resolve()
+                if not image_path.is_file():
+                    raise cover.CoverError(f"photo not found: {background['path']}")
+            image, bg, layouts = cover.render(spec, Path.cwd(), image_path, tokens)
+    except cover.CoverError as exc:
+        raise CodedToolkitError("E_COVER", str(exc)) from exc
+    output = Path(args.output).expanduser().resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    image.save(output)
+    results = cover.check_layout(spec, bg, layouts)
+    guides = Path(args.guides).expanduser().resolve()
+    cover.guides_image(image, spec, layouts).save(guides)
+    report = Path(args.report).expanduser().resolve()
+    report.write_text(cover.report_markdown(results, spec_path.name), encoding="utf-8")
+    fails = [r for r in results if r["status"] == "FAIL"]
+    warns = [r for r in results if r["status"] == "WARN"]
+    print(f"Cover: {output}")
+    print(f"Guides + grid preview: {guides}")
+    print(f"Report: {report} (FAIL {len(fails)}, WARN {len(warns)})")
+    for item in fails + warns:
+        print(f"{item['status']}: {item['check']} — {item['detail']}")
+    if fails:
+        print("Fix every FAIL (cover-edit) before showing the cover.")
+        return 1
+    print("Show the cover and the guides sheet in chat; change anything with cover-edit, then run cover again.")
+    return 0
+
+
+def command_cover_edit(args: argparse.Namespace) -> None:
+    cover = _cover_module()
+    spec_path = Path(args.spec).expanduser().resolve()
+    backup = spec_path.with_name(spec_path.stem + ".prev.json")
+    if args.undo:
+        if not backup.is_file():
+            raise ToolkitError("Nothing to undo: no previous version of the cover spec")
+        current = spec_path.read_text(encoding="utf-8")
+        spec_path.write_text(backup.read_text(encoding="utf-8"), encoding="utf-8")
+        backup.write_text(current, encoding="utf-8")
+        print("Undone: the previous version is back (run undo again to redo).")
+        return
+    spec = load_json(spec_path) if spec_path.is_file() else None
+    if spec is None:
+        raise ToolkitError(f"Cover spec not found: {spec_path}")
+    original = json.dumps(spec, ensure_ascii=False, indent=2) + "\n"
+    try:
+        tokens = cover.load_tokens(Path(args.tokens).expanduser().resolve() if args.tokens else None)
+        changes = cover.apply_edits(spec, args.text, add=args.add, remove=args.remove, text=args.set_text,
+                                    move=args.move, place=args.place, halign=args.align, size=args.size,
+                                    font=args.font, color=args.color, outline=args.outline, box=args.box,
+                                    width=args.width, base_dir=Path.cwd(), tokens=tokens)
+    except cover.CoverError as exc:
+        raise CodedToolkitError("E_COVER_EDIT", str(exc)) from exc
+    if not changes:
+        raise ToolkitError("No change requested")
+    backup.write_text(original, encoding="utf-8")
+    write_json(spec_path, spec)
+    print("Changed: " + "; ".join(changes))
+    print("Run the cover command again to see the new preview (cover-edit --undo returns the previous version).")
+
+
+def command_cover_fonts(args: argparse.Namespace) -> None:
+    cover = _cover_module()
+    tokens = cover.load_tokens(Path(args.tokens).expanduser().resolve() if args.tokens else None)
+    rows = []
+    for name, raw in sorted(cover.font_choices(tokens).items()):
+        path = Path(raw).expanduser()
+        rows.append({"name": name, "file": raw, "installed": path.is_file()})
+    print(json.dumps(rows, ensure_ascii=False, indent=2))
+    print("A participant's own .ttf/.otf file (e.g. from their design system) can be used by its path in job/.")
+
+
+def command_cover_approve(args: argparse.Namespace) -> None:
+    if not args.confirm_user_approval:
+        raise ToolkitError("Refusing to save cover approval without --confirm-user-approval after explicit approval in chat")
+    image = Path(args.cover).expanduser().resolve()
+    if not image.is_file():
+        raise ToolkitError(f"Cover image not found: {image}")
+    record = {"version": 1, "status": "COVER_APPROVED", "cover_file": image.name, "cover_sha256": sha256(image),
+              "approved_at": datetime.now(timezone.utc).isoformat(),
+              "approval_basis": "explicit_user_decision_in_current_Claude_Code_chat"}
+    approval = Path(args.approval).expanduser().resolve()
+    write_json(approval, record)
+    print(f"Cover approval saved: {approval}")
+
+
+def check_cover_for_render(plan: dict[str, Any], args: argparse.Namespace, subtitles: dict[str, Any] | None,
+                           cuts: list[dict[str, Any]], output_duration: float) -> dict[str, Any] | None:
+    """The approved cover as the first frames of the reel: exact PNG approval, never hides subtitles."""
+    cover = plan.get("cover")
+    if cover is None:
+        return None
+    if not isinstance(cover, dict) or set(cover) - {"image", "duration"}:
+        raise ToolkitError('plan "cover" must be {"image": ..., "duration": seconds}')
+    duration = float(cover.get("duration", 0.6))
+    if not 0.1 <= duration <= 3.0 or duration >= output_duration:
+        raise ToolkitError("Cover duration must be 0.1–3.0 s and shorter than the video")
+    image = Path(str(cover.get("image", ""))).expanduser().resolve()
+    approval_path = Path(args.cover_approval).expanduser().resolve() if getattr(args, "cover_approval", None) else None
+    if not image.is_file():
+        raise ToolkitError(f"Cover image not found: {image}")
+    if approval_path is None or not approval_path.is_file():
+        raise ToolkitError("The cover is not approved: run cover-approve after the participant approves it in chat")
+    approval = load_json(approval_path)
+    if approval.get("status") != "COVER_APPROVED" or approval.get("cover_sha256") != sha256(image):
+        raise ToolkitError("The cover image changed after approval. Show it again and re-approve.")
+    if subtitles is not None:
+        mapped = map_subtitles(subtitles, cuts)
+        if mapped and float(mapped[0]["start"]) < duration - 1e-6:
+            raise ToolkitError(f"The cover ({duration:.2f}s) would hide the first approved subtitle, which starts at "
+                               f"{float(mapped[0]['start']):.2f}s. Shorten the cover to at most that.")
+    return {"image": image, "duration": duration}
 
 
 def command_validate(args: argparse.Namespace) -> None:
@@ -1505,7 +1788,65 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--config")
     render.add_argument("--assets", help="Media manifest (only for version 2 plans with overlays)")
     render.add_argument("--overlay-approval", help="Overlay approval (only for version 2 plans with overlays)")
+    render.add_argument("--cover-approval", default="job/cover-approval.json",
+                        help="Cover approval (only when the plan has a cover as the first frames)")
     render.set_defaults(func=command_render)
+
+    assemble = sub.add_parser("assemble-voiceover",
+                              help="Clips + approved voice (voiceover file or expert video) -> intermediate MP4 for render")
+    assemble.add_argument("--voice", required=True, help="Voiceover audio file or expert video (the approved source)")
+    assemble.add_argument("--montage", required=True, help="Montage plan JSON (schemas/montage-plan.schema.json)")
+    assemble.add_argument("--subtitles", help="The approved subtitles file (omit for NO_SUBTITLES_APPROVED)")
+    assemble.add_argument("--approval", default="job/subtitle-approval.json", help="Subtitle approval of the voice")
+    assemble.add_argument("--output", default="job/assembled.mp4")
+    assemble.add_argument("--derived-approval", default="job/assembled-approval.json")
+    assemble.add_argument("--confirm-montage-approval", action="store_true")
+    assemble.add_argument("--confirm-rights", action="store_true")
+    assemble.set_defaults(func=command_assemble_voiceover)
+
+    frames = sub.add_parser("cover-frames", help="Suggest sharp, well-lit frames for a cover (a proposal)")
+    frames.add_argument("--input", required=True)
+    frames.add_argument("--count", type=int, default=6)
+    frames.add_argument("--output-dir", default="job/cover-frames")
+    frames.add_argument("--sheet", default="job/cover-frames.png")
+    frames.set_defaults(func=command_cover_frames)
+
+    cover_cmd = sub.add_parser("cover", help="Render a Reels cover PNG from a cover spec, with guides and checks")
+    cover_cmd.add_argument("--spec", default="job/cover.json")
+    cover_cmd.add_argument("--output", default="job/cover.png")
+    cover_cmd.add_argument("--guides", default="job/cover-guides.png")
+    cover_cmd.add_argument("--report", default="job/cover-report.md")
+    cover_cmd.add_argument("--tokens", help="Approved design tokens (.user-profile/design-tokens.json)")
+    cover_cmd.set_defaults(func=command_cover)
+
+    edit = sub.add_parser("cover-edit", help="Move, resize, re-font or re-colour one cover text block")
+    edit.add_argument("--spec", default="job/cover.json")
+    edit.add_argument("--text", help="Text block id")
+    edit.add_argument("--add", help="Add a new text block with this text")
+    edit.add_argument("--remove", action="store_true")
+    edit.add_argument("--set-text", help="Replace the block text (\\n = new line)")
+    edit.add_argument("--move", action="append", help="up|down|left|right:PIXELS, e.g. up:40 (repeatable)")
+    edit.add_argument("--place", choices=["top", "middle", "bottom"], help="Inside the part visible in the grid")
+    edit.add_argument("--align", choices=["left", "center", "right"])
+    edit.add_argument("--size", help="120, +12, -12, x1.2 or 15%%")
+    edit.add_argument("--font", help="Font name (cover-fonts) or a .ttf/.otf path")
+    edit.add_argument("--color", help="#RRGGBB or a design-token colour name")
+    edit.add_argument("--outline", type=int)
+    edit.add_argument("--box", help="Backing box colour, or off")
+    edit.add_argument("--width", type=int, help="Max line width in pixels (wrapping)")
+    edit.add_argument("--tokens")
+    edit.add_argument("--undo", action="store_true", help="Return the previous version of the spec")
+    edit.set_defaults(func=command_cover_edit)
+
+    fonts = sub.add_parser("cover-fonts", help="List the fonts a cover can use")
+    fonts.add_argument("--tokens")
+    fonts.set_defaults(func=command_cover_fonts)
+
+    cover_ok = sub.add_parser("cover-approve", help="Store explicit approval of the exact cover PNG")
+    cover_ok.add_argument("--cover", default="job/cover.png")
+    cover_ok.add_argument("--approval", default="job/cover-approval.json")
+    cover_ok.add_argument("--confirm-user-approval", action="store_true")
+    cover_ok.set_defaults(func=command_cover_approve)
 
     validate = sub.add_parser("validate", help="Validate final MP4 streams and format")
     validate.add_argument("--input", required=True)

@@ -1,1 +1,3 @@
 # Core renderer uses Python standard library plus FFmpeg/FFprobe system packages.
+# Cover Studio (cover, cover-edit, cover-frames) draws text with Pillow.
+Pillow>=10,<14            # MIT-CMU (HPND)

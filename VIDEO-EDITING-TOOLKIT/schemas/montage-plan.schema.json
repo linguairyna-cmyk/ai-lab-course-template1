@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AI LAB montage plan V1 (assemble-voiceover)",
+  "description": "Places the participant's own clips on the timeline of one approved voice source (a voiceover file or an expert video). Segments cover the voice from 0 to its end without gaps or overlaps. Validated by scripts/voiceover_assembly.py.",
+  "type": "object",
+  "required": [
+    "version",
+    "segments"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "mode": {
+      "enum": [
+        "voiceover",
+        "expert"
+      ],
+      "description": "Informational: voiceover = clips + separate voice file; expert = talking-head video with a hook or B-roll inserts."
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 24,
+      "maximum": 60
+    },
+    "clip_audio": {
+      "enum": [
+        "mute",
+        "background"
+      ],
+      "description": "Sound of the clips: muted (default) or quietly under the voice."
+    },
+    "clip_audio_volume": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.3
+    },
+    "note": {
+      "type": "string"
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 120,
+      "items": {
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "clip"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "start": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Voice timeline, seconds."
+          },
+          "end": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "clip": {
+            "type": "string",
+            "description": "Path to the participant's clip in job/, or \"VOICE\" for the expert video itself (then clip_in must equal start)."
+          },
+          "clip_in": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Where to start inside the clip, seconds."
+          },
+          "zoom": {
+            "type": "number",
+            "minimum": 1.0,
+            "maximum": 1.25
+          },
+          "role": {
+            "enum": [
+              "hook",
+              "main",
+              "broll",
+              "closing"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "What is in the frame (from the participant)."
+          },
+          "transition": {
+            "description": "Transition INTO this segment from the previous one (or, at plan level, the default for every boundary). A name, or {type, duration}. Centred on the boundary: each neighbour lends half. cut = hard cut (default).",
+            "oneOf": [
+              {
+                "enum": [
+                  "cut",
+                  "crossfade",
+                  "dissolve",
+                  "flash_white",
+                  "dip_black",
+                  "fade_grays",
+                  "slide_left",
+                  "slide_right",
+                  "slide_up",
+                  "slide_down",
+                  "smooth_left",
+                  "smooth_right",
+                  "smooth_up",
+                  "smooth_down",
+                  "wipe_left",
+                  "wipe_right",
+                  "wipe_up",
+                  "wipe_down",
+                  "circle_open",
+                  "circle_close",
+                  "zoom_in",
+                  "blur",
+                  "pixelize",
+                  "radial",
+                  "squeeze"
+                ]
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "cut",
+                      "crossfade",
+                      "dissolve",
+                      "flash_white",
+                      "dip_black",
+                      "fade_grays",
+                      "slide_left",
+                      "slide_right",
+                      "slide_up",
+                      "slide_down",
+                      "smooth_left",
+                      "smooth_right",
+                      "smooth_up",
+                      "smooth_down",
+                      "wipe_left",
+                      "wipe_right",
+                      "wipe_up",
+                      "wipe_down",
+                      "circle_open",
+                      "circle_close",
+                      "zoom_in",
+                      "blur",
+                      "pixelize",
+                      "radial",
+                      "squeeze"
+                    ]
+                  },
+                  "duration": {
+                    "type": "number",
+                    "minimum": 0.15,
+                    "maximum": 1.0
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "transition": {
+      "description": "Transition INTO this segment from the previous one (or, at plan level, the default for every boundary). A name, or {type, duration}. Centred on the boundary: each neighbour lends half. cut = hard cut (default).",
+      "oneOf": [
+        {
+          "enum": [
+            "cut",
+            "crossfade",
+            "dissolve",
+            "flash_white",
+            "dip_black",
+            "fade_grays",
+            "slide_left",
+            "slide_right",
+            "slide_up",
+            "slide_down",
+            "smooth_left",
+            "smooth_right",
+            "smooth_up",
+            "smooth_down",
+            "wipe_left",
+            "wipe_right",
+            "wipe_up",
+            "wipe_down",
+            "circle_open",
+            "circle_close",
+            "zoom_in",
+            "blur",
+            "pixelize",
+            "radial",
+            "squeeze"
+          ]
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "cut",
+                "crossfade",
+                "dissolve",
+                "flash_white",
+                "dip_black",
+                "fade_grays",
+                "slide_left",
+                "slide_right",
+                "slide_up",
+                "slide_down",
+                "smooth_left",
+                "smooth_right",
+                "smooth_up",
+                "smooth_down",
+                "wipe_left",
+                "wipe_right",
+                "wipe_up",
+                "wipe_down",
+                "circle_open",
+                "circle_close",
+                "zoom_in",
+                "blur",
+                "pixelize",
+                "radial",
+                "squeeze"
+              ]
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0.15,
+              "maximum": 1.0
+            }
+          }
+        }
+      ]
+    }
+  }
+}
