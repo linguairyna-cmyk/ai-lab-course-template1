@@ -245,6 +245,7 @@ AI LAB — це не один застосунок, а набір взаємоп
 - TEXT-AND-SUBTITLE-SYSTEM.md — типи тексту, субтитри, адаптивне розміщення та safe zones для 9:16.
 - CUT-TRANSITION-LIBRARY.md — склейки, камера, переходи та B-roll.
 - MOTION-GRAPHICS-LIBRARY.md — картки, скриншоти, callouts, kinetic typography, 3D та інфографіка.
+- MOTION-EFFECTS-CATALOG_UA.md — каталог 12 робочих motion-ефектів простою мовою: як виглядає кожен, коли доречний і що потрібно надати. Щоб побачити його в чаті, напишіть «які є ефекти?».
 - SOUND-DESIGN-LIBRARY.md — запропонована бібліотека SFX, правила мікшування та окремий Sound Design Plan.
 - VIDEO-STUDIO-QUALITY-CHECKLIST.md — перевірки монтажу, графіки, safe zones, звуку й експорту.
 - templates/VIDEO_BRIEF_TEMPLATE.md — бриф для конкретного відео.

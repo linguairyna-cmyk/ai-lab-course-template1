@@ -46,7 +46,9 @@ These are desired chat aliases; implement a dispatcher before claiming they exec
 
 ## CLI wrappers — статус Motion Effects V1
 
-> **Статус: частково реалізовано (V1, лише FFmpeg, без матів).** `VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py` існує й покритий тестами на синтетичному відео (`VIDEO-EDITING-TOOLKIT/tests/test_motion_effects.py`). Він рендерить **3 з 17** ефектів як спрощені FFmpeg-наближення. Це власна реалізація AI LAB, а не upstream-рушій: код upstream не скопійовано, headless Chrome і моделі матів не використовуються. На реальному відео людини й у реальному host V1 ще не перевірявся — статус ефектів не вище RENDERABLE (див. нижче), не PRODUCTION_READY.
+> **Оновлення:** ефекти з маскою людини вже додані — разом 12 з 18 (розділ «Person matte і matte-ефекти» нижче). Каталог для учасниць — `MOTION-EFFECTS-CATALOG_UA.md`. Цей блок описує лише FFmpeg-частину V1.
+>
+> **Статус FFmpeg-частини: частково реалізовано (V1, без матів).** `VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py` існує й покритий тестами на синтетичному відео (`VIDEO-EDITING-TOOLKIT/tests/test_motion_effects.py`). Він рендерить **3 з 17** ефектів як спрощені FFmpeg-наближення. Це власна реалізація AI LAB, а не upstream-рушій: код upstream не скопійовано, headless Chrome і моделі матів не використовуються. На реальному відео людини й у реальному host V1 ще не перевірявся — статус ефектів не вище RENDERABLE (див. нижче), не PRODUCTION_READY.
 >
 > Це мінімальний FFmpeg V1. Окрема архітектура motion-ефектів (M1: власний каталог ефектів, схеми й валідатори) існує в незлитій гілці власника `feature/motion-effects-m1` і може замінити цей V1. Поки її не злито, джерелом правди для ID ефектів лишається таблиця вище.
 
