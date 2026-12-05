@@ -19,7 +19,7 @@
 
 Claude читає персональні профілі з `.user-profile/`, ставить лише відсутні запитання по одному, не вигадує кейси чи результати та зберігає вже затверджені формулювання.
 
-Для спеціалізованого виробництва передає погоджений бриф у відповідний Skill: `/ig-reel`, `/ig-caption`, `/ig-story`, `/ig-plan`, `/ig-repurpose`, `/carousel-studio`, `/threads-studio` (Threads) тощо.
+Для спеціалізованого виробництва передає погоджений бриф у відповідний Skill: `/ig-reel`, `/ig-caption`, `/ig-story`, `/ig-plan`, `/ig-repurpose`, `/carousel-studio`, `/threads-studio` (Threads), `/telegram-studio` (Telegram-канал) тощо.
 
 
 ## Marketing Skills layer

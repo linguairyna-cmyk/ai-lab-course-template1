@@ -1,0 +1,2 @@
+{ "title": "Перехід між слайдами — зламаний", "tokens": "../../tokens.example.json",
+  "slides": [ { "type": "custom", "html": "bridge-broken-1.html" }, { "type": "custom", "html": "bridge-broken-2.html" }, { "type": "custom", "html": "bridge-broken-3.html" } ] }

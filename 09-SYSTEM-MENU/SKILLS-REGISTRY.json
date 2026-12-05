@@ -119,6 +119,22 @@
       ]
     },
     {
+      "name": "telegram-studio",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "AI LAB",
+      "purpose": "Telegram-канал: дописи, рубрики, закріп, опитування, прогрів; технічна перевірка тексту",
+      "triggers": [
+        "телеграм",
+        "Telegram",
+        "телеграм-канал",
+        "допис у телеграм",
+        "прогрів у Telegram",
+        "закріп для каналу"
+      ]
+    },
+    {
       "name": "competitor-research",
       "group": "core",
       "status": "active",
