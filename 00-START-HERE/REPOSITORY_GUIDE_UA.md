@@ -22,7 +22,7 @@ AI LAB — це не один застосунок, а набір взаємоп
 
 ### .claude/hooks/ — автоматичні тригери
 
-Містить onboarding-trigger.py. Окремо в `.claude/settings.json` зареєстровано пам'ять між чатами: на початку чату (`SessionStart`) і після кожної відповіді (`Stop`) запускається `scripts/memory.py` (`00-START-HERE/MEMORY-BETWEEN-CHATS_UA.md`).
+Містить onboarding-trigger.py. Окремо в `.claude/settings.json` зареєстровано пам'ять між чатами: на початку чату (`SessionStart`) і після кожної відповіді (`Stop`) запускається `scripts/memory.py` (`00-START-HERE/MEMORY-BETWEEN-CHATS_UA.md`). Також на початку чату `scripts/env_check.py --hook` перевіряє, що працює в цій сесії (`00-START-HERE/SESSION-CHECK_UA.md`).
 
 Скрипт перевіряє, чи користувач надіслав окреме привітання та чи завершений його локальний онбординг. Якщо профіль ще не налаштований, hook передає Claude контекст для запуску повного привітання та першого кроку онбордингу. Якщо профіль налаштований і в `.user-profile/session-log.md` є відкриті справи — пропонує продовжити першу з них («що далі»).
 
@@ -113,13 +113,13 @@ AI LAB — це не один застосунок, а набір взаємоп
 
 Ця папка містить документи та промпти для налаштування Instagram AI Manager. Це матеріали для розробки системи, а не самостійна інтеграція з Instagram.
 
-### documents/
+### guides/
 
-Містить три документи Word:
+Містить три документи у форматі Markdown (раніше були файлами Word):
 
-- Instagram_AI_Manager_How_To_UA.docx — інструкція з налаштування системи;
-- Instagram_AI_Manager_Prompts_UA.docx — промпти для роботи з Instagram AI Manager;
-- Instagram_AI_Manager_Roadmap_UA.docx — послідовність етапів розробки та налаштування.
+- HOW-TO_UA.md — інструкція з налаштування системи;
+- PROMPTS_UA.md — промпти для роботи з Instagram AI Manager (кожен промпт — окремий блок, який зручно скопіювати);
+- ROADMAP_UA.md — послідовність етапів розробки та налаштування.
 
 **Що можна зробити:**
 

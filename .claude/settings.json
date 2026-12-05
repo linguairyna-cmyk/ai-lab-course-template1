@@ -7,6 +7,11 @@
             "type": "command",
             "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/memory.py\" sync --hook session-start",
             "timeout": 45
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/env_check.py\" --hook",
+            "timeout": 10
           }
         ]
       }
