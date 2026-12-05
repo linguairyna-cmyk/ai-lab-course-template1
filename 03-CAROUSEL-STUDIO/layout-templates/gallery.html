@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>25 макетів каруселей</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Caveat:wght@600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a designer's swatch book of layouts, calm and exact
+   IDEA a printed contact sheet: each layout is a strip of real 4:5 slides laid side by side
+   PICTURE the strips themselves; seamless ones are one canvas cut at exact slide borders
+   COLOUR white sheet, ink, cobalt #2f4bff leading, coral #ff5a3c and butter #ffd84d inside slides
+   TYPE Unbounded display + Inter text
+   LAYOUT title and filter on top, then one full-width card per layout: strip, then three short columns; phone: strip scrolls sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121216);--ink:light-dark(#17171c,#f1f0ec);--mute:light-dark(#5d5c63,#a9a8b0);--line:light-dark(#e4e2dc,#2c2c33);--card:light-dark(#f6f5f1,#1b1b21);--acc:light-dark(#2f4bff,#8c9cff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,50px)/1.05 Unbounded,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lead{max-width:62ch;color:var(--mute);margin:0 0 22px}
+.note{font-size:14px;color:var(--mute);border-left:3px solid var(--acc);padding:4px 0 4px 12px;margin:0 0 22px;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bar label{display:flex;gap:8px;align-items:center;font-size:15px;margin-left:auto;cursor:pointer;min-height:44px}
+.bar input{width:20px;height:20px;accent-color:var(--acc)}
+.card{background:var(--card);border-radius:20px;padding:clamp(18px,2.4vw,30px);margin:0 0 22px}
+.head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:baseline;margin-bottom:16px}
+.head h2{font:700 clamp(21px,2.4vw,27px)/1.15 Unbounded,Inter,sans-serif;letter-spacing:-.01em;margin:0}
+.tag{font-size:13px;font-weight:600;padding:3px 11px;border-radius:999px;white-space:nowrap}
+.tag.s{background:var(--acc);color:var(--bg)}
+.tag.c{border:1.5px solid var(--mute);color:var(--mute)}
+.cnt{font-size:14px;color:var(--mute);white-space:nowrap}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;transition:gap .35s ease}
+.joined .strip.sm{gap:0}
+.sl{flex:1 0 0;min-width:150px;scroll-snap-align:start;position:relative;border-radius:10px;overflow:hidden;transition:border-radius .35s ease;box-shadow:0 1px 0 var(--line)}
+.joined .sm .sl{border-radius:0}
+.sl svg{display:block;width:100%;height:auto;aspect-ratio:4/5;overflow:hidden}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 26px;margin-top:18px}
+.cols h3{font-size:14px;font-weight:700;margin:0 0 4px}
+.cols p{margin:0;font-size:15px;color:var(--mute)}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 30px}
+.rules h2,.src h2{font:700 clamp(22px,2.6vw,30px)/1.1 Unbounded,Inter,sans-serif;margin:0 0 14px;grid-column:1/-1}
+.rules ol{margin:0;padding-left:22px}
+.rules li{margin-bottom:8px}
+.geo{background:var(--card);border-radius:16px;padding:18px}
+.geo svg{width:100%;height:auto;display:block}
+.src a{color:var(--acc)}
+.src ul{padding-left:20px;margin:0}
+.hide{display:none}
+@media(max-width:820px){.cols{grid-template-columns:1fr}.rules{grid-template-columns:1fr}.bar label{margin-left:0}}
+@media(max-width:600px){.sl{flex:0 0 62%}}
+@media(prefers-reduced-motion:reduce){.strip,.sl{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>25 макетів для каруселей</h1>
+<p class="lead">Десять безшовних і п'ятнадцять класичних схем, з них п'ятнадцять — з фото, зокрема свіжі тренди 2026: скрапбук, бенто-сітка, фотодамп, мудборд, маршрут на мапі. Вони підходять майже до будь-якої теми: від експертних порад до особистої історії. Кожна стрічка показує слайди у форматі 4:5 у порядку свайпу.</p>
+<p class="note">Кольори й шрифти тут умовні: вашу Design System ще не затверджено, тож макети нейтральні й легко перефарбовуються у ваш стиль. Тексти на слайдах — зразки, щоб було видно ієрархію.</p>
+<div class="bar" role="group" aria-label="Фільтр макетів">
+<button id="f-all" data-f="all" aria-pressed="true">Усі 25</button>
+<button id="f-s" data-f="s" aria-pressed="false">Безшовні</button>
+<button id="f-c" data-f="c" aria-pressed="false">Класичні</button>
+<button id="f-p" data-f="p" aria-pressed="false">З фото</button>
+<label for="join"><input type="checkbox" id="join"> Склеїти безшовні слайди</label>
+</div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap" id="list"></div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap rules">
+<h2>Як не зламати безшовну карусель</h2>
+<ol>
+<li>Спершу план усієї стрічки: скільки слайдів і що переходить через кожну межу.</li>
+<li>Робоче полотно = кількість слайдів × 1080 px по ширині, 1350 px по висоті (для 4:5). Ріжте рівно по 1080, 2160, 3240… — не на око.</li>
+<li>Текст, обличчя й логотипи тримайте в безпечній зоні кожного слайда, приблизно 80–100 px від країв. Через межу йде лише фон, лінія чи форма.</li>
+<li>Кожен слайд має читатися сам по собі: людина бачить його окремо, а обкладинка ще й у сітці профілю.</li>
+<li>Перевірте всі частини поруч і по одній. Якщо перехід видно лише в панорамі — переробіть.</li>
+</ol>
+<div class="geo">
+<svg viewBox="0 0 640 230" role="img" aria-label="Схема полотна 3240 на 1350, розрізаного на три слайди">
+<rect x="10" y="20" width="620" height="160" rx="6" fill="#cddcff"/>
+<path d="M10 150 C120 60 230 170 330 110 S520 50 630 120" stroke="#2f4bff" stroke-width="5" fill="none"/>
+<g fill="none" stroke="#17171c" stroke-width="1.5" stroke-dasharray="5 5"><rect x="26" y="36" width="174" height="128"/><rect x="233" y="36" width="174" height="128"/><rect x="440" y="36" width="174" height="128"/></g>
+<g stroke="#ff5a3c" stroke-width="3"><line x1="216.7" y1="10" x2="216.7" y2="190"/><line x1="423.3" y1="10" x2="423.3" y2="190"/></g>
+<g font-family="Inter,sans-serif" font-size="14" fill="currentColor"><text x="216.7" y="212" text-anchor="middle">1080</text><text x="423.3" y="212" text-anchor="middle">2160</text><text x="630" y="212" text-anchor="end">3240 px</text><text x="10" y="212">0</text></g>
+</svg>
+<p style="margin:10px 0 0;font-size:14px;color:var(--mute)">Червоні лінії — точні місця розрізу. Пунктир — безпечна зона для тексту в кожному слайді.</p>
+</div>
+</div></section>
+
+<section class="band src" style="padding-top:0"><div class="wrap">
+<h2>Звідки ідеї</h2>
+<ul>
+<li>Бібліотека AI LAB: <code>03-CAROUSEL-STUDIO/VISUAL-CAROUSEL-CONCEPTS.md</code> і <code>03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md</code></li>
+<li><a href="https://www.blendnow.com/blog/hwo-to-create-seamless-instagram-carousel">Blendnow — як зробити безшовну карусель</a></li>
+<li><a href="https://www.krumzi.com/blog/seamless-instagram-carousel">Krumzi — безшовна карусель покроково</a></li>
+<li><a href="https://www.plannthat.com/seamless-instagram-carousel-guide/">Plann — гайд по безшовних каруселях</a></li>
+<li><a href="https://sproutsocial.com/insights/instagram-carousel/">Sprout Social — одна думка на слайд</a></li>
+<li><a href="https://www.adobe.com/express/learn/blog/carousels-stand-out">Adobe Express — як виділити карусель</a></li>
+<li><a href="https://contentstudio.io/blog/instagram-carousel">ContentStudio — не змішувати 1:1 і 4:5</a></li>
+</ul>
+</div></section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb08a"/><stop offset="1" stop-color="#ffe6c9"/></linearGradient>
+<linearGradient id="ph" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9d4ca"/><stop offset="1" stop-color="#a9a297"/></linearGradient>
+<linearGradient id="pw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4cfb2"/><stop offset="1" stop-color="#c58866"/></linearGradient>
+<linearGradient id="pc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c3d0ea"/><stop offset="1" stop-color="#6c80ad"/></linearGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17171c" stop-opacity="0"/><stop offset="1" stop-color="#17171c" stop-opacity=".85"/></linearGradient>
+</defs></svg>
+
+<script>
+{
+const P='#f4f1ea',K='#17171c',B='#2f4bff',C='#ff5a3c',S='#cddcff',Y='#ffd84d',G='#c9c5bc',Wt='#ffffff';
+const DF='Unbounded,Inter,sans-serif',TF='Inter,sans-serif';
+const t=(x,y,s,o={})=>{const fs=o.fs||24,lh=o.lh||fs*1.15,a=[].concat(s);
+return `<text x="${x}" y="${y}" font-size="${fs}" fill="${o.c||K}" font-family="${o.d?DF:TF}" font-weight="${o.w||(o.d?700:600)}" text-anchor="${o.a||'start'}"${o.o?` opacity="${o.o}"`:''}>${a.map((l,i)=>`<tspan x="${x}" dy="${i?lh:0}">${l}</tspan>`).join('')}</text>`};
+const bars=(x,y,ws,c=G,h=10,g=20)=>ws.map((w,i)=>`<rect x="${x}" y="${y+i*g}" width="${w}" height="${h}" rx="5" fill="${c}"/>`).join('');
+const pg=(i,n,c=K,ox=0)=>t(ox+360,48,`${i+1}/${n}`,{fs:14,c,a:'end',w:500,o:.7});
+const wave=(w,f,step=10)=>{let d='';for(let x=-20;x<=w+20;x+=step)d+=(d?'L':'M')+x.toFixed(1)+' '+f(x).toFixed(1);return d};
+const hill=(w,f,c,o=1)=>`<path d="${wave(w,f,8)} L${w+20} 520 L-20 520Z" fill="${c}" opacity="${o}"/>`;
+const FIG={ph:'#8d867b',pw:'#9a5f45',pc:'#4c5f8c'};
+const photo=(x,y,w,h,g='ph')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${g})"/><circle cx="${x+w/2}" cy="${y+h*.42}" r="${Math.min(w,h)*.14}" fill="${FIG[g]}"/><path d="M${x+w*.24} ${y+h} Q${x+w/2} ${y+h*.5} ${x+w*.76} ${y+h}Z" fill="${FIG[g]}"/>`;
+let uid=0;
+const play=(cx,cy)=>`<circle cx="${cx}" cy="${cy}" r="34" fill="rgba(255,255,255,.85)"/><path d="M${cx-10} ${cy-16} L${cx+16} ${cy} L${cx-10} ${cy+16}Z" fill="#17171c"/>`;
+const pin=(x,y,n)=>`<path d="M${x} ${y} C${x-26} ${y-30} ${x-24} ${y-62} ${x} ${y-62} C${x+24} ${y-62} ${x+26} ${y-30} ${x} ${y}Z" fill="#ff5a3c"/><circle cx="${x}" cy="${y-40}" r="12" fill="#fff"/><text x="${x}" y="${y-35}" font-size="14" font-weight="700" text-anchor="middle" font-family="Inter,sans-serif" fill="#17171c">${n}</text>`;
+const note=(x,y,w,h,date,head,items)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#fff"/><text x="${x+20}" y="${y+34}" font-size="13" fill="#e0a800" font-family="Inter,sans-serif" font-weight="600">‹ Нотатки</text><text x="${x+w/2}" y="${y+60}" font-size="12" fill="#8a8990" text-anchor="middle" font-family="Inter,sans-serif">${date}</text>`+head.map((l,i)=>`<text x="${x+20}" y="${y+100+i*30}" font-size="24" font-weight="700" fill="#17171c" font-family="Inter,sans-serif">${l}</text>`).join('')+items.map((l,i)=>`<text x="${x+20}" y="${y+100+head.length*30+20+i*34}" font-size="18" fill="#17171c" font-family="Inter,sans-serif">${l.startsWith('☑')||l.startsWith('☐')?l:'• '+l}</text>`).join('');
+const rc=(x,y,w,h,g)=>clip(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16"/>`,x,y,w,h,g);
+const tile=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${c}"/>`;
+const hw=(x,y,s,fs,a=0,c=K)=>`<text x="${x}" y="${y}" font-family="Caveat,cursive" font-weight="600" font-size="${fs}" fill="${c}" transform="rotate(${a} ${x} ${y})">${s}</text>`;
+const tp=(cx,cy,w,h,a,g)=>`<g transform="rotate(${a} ${cx} ${cy})"><rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" fill="#fff"/>${photo(cx-w/2+8,cy-h/2+8,w-16,h-16,g)}<rect x="${cx-34}" y="${cy-h/2-12}" width="68" height="24" fill="rgba(255,216,77,.75)" transform="rotate(${-a*1.5} ${cx} ${cy-h/2})"/></g>`;
+const photoBg=g=>`<rect width="400" height="500" fill="url(#${g})"/>`;
+const fig=(cx,g)=>`<circle cx="${cx}" cy="248" r="62" fill="${FIG[g]}"/><path d="M${cx-150} 520 C${cx-140} 375 ${cx-70} 328 ${cx} 328 C${cx+70} 328 ${cx+140} 375 ${cx+150} 520Z" fill="${FIG[g]}"/>`;
+const clip=(shape,x,y,w,h,g)=>{const id='c'+(++uid);return `<clipPath id="${id}">${shape}</clipPath><g clip-path="url(#${id})">${photo(x,y,w,h,g)}</g>`};
+const arch=(x,y,w,h,g)=>clip(`<path d="M${x} ${y+h} V${y+w/2} A${w/2} ${w/2} 0 0 1 ${x+w} ${y+w/2} V${y+h}Z"/>`,x,y,w,h,g);
+const circ=(cx,cy,r,g)=>clip(`<circle cx="${cx}" cy="${cy}" r="${r}"/>`,cx-r,cy-r,2*r,2*r,g);
+const pola=(cx,cy,a,g,land)=>`<g transform="rotate(${a} ${cx} ${cy})"><rect x="${cx-95}" y="${cy-115}" width="190" height="230" fill="#fff" stroke="#e2ded6"/>${land?`<rect x="${cx-80}" y="${cy-100}" width="160" height="165" fill="url(#${g})"/><path d="M${cx-80} ${cy+65} L${cx-30} ${cy+5} L${cx+10} ${cy+40} L${cx+40} ${cy+15} L${cx+80} ${cy+65}Z" fill="${FIG[g]}"/><circle cx="${cx+45}" cy="${cy-60}" r="14" fill="#fff6e3"/>`:photo(cx-80,cy-100,160,165,g)}</g>`;
+const cut=(hx,skin,top)=>`<path d="M${hx-190} 520 C${hx-180} 360 ${hx-90} 300 ${hx} 300 C${hx+130} 300 ${hx+230} 360 ${hx+240} 520Z" fill="${top}"/><rect x="${hx-28}" y="240" width="56" height="70" rx="20" fill="${skin}"/><ellipse cx="${hx}" cy="190" rx="64" ry="76" fill="${skin}"/><path d="M${hx-66} 190 C${hx-74} 100 ${hx+74} 96 ${hx+68} 180 C${hx+40} 140 ${hx-30} 132 ${hx-66} 190Z" fill="#3a2a22"/>`;
+
+const L=[
+{name:'Лінія-маршрут',k:'s',n:4,
+when:'Покрокові інструкції, шлях учня, план на місяць, «5 кроків до…». Лінія сама тягне погляд на наступний слайд.',
+how:'Одна плавна лінія або стрілка йде через усі слайди, на ній — точки-кроки. Заголовок кожного кроку стоїть угорі, окремо від лінії.',
+tip:'Точку кроку не ставте на самій межі слайдів: її розріже навпіл.',
+art:()=>{const f=x=>300+80*Math.sin(x/1600*Math.PI*3);let s=`<rect x="0" y="0" width="1600" height="500" fill="${P}"/><path d="${wave(1600,f)}" stroke="${B}" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+s+=t(40,110,['5 кроків','до розмови'],{d:1,fs:40,lh:48})+t(40,200,'без страху помилок',{fs:20,w:500,c:'#55545a'});
+['Слухай щодня','Повторюй вголос','Говори з людьми'].forEach((h,j)=>{const i=j+1,cx=i*400+250;s+=t(i*400+40,86,'Крок '+i,{fs:16,c:C,w:700})+t(i*400+40,122,h,{fs:26,w:700})+`<circle cx="${cx}" cy="${f(cx)}" r="26" fill="${C}"/>`+t(cx,f(cx)+8,String(i),{fs:22,c:Wt,a:'middle',w:700})+bars(i*400+40,420,[250,190]);});
+for(let i=0;i<4;i++)s+=pg(i,4,K,i*400);return s}},
+
+{name:'Панорама',k:'s',p:1,n:3,
+when:'Особиста історія, «було → стало», подорож, атмосферний запуск курсу. Найсильніше працює з вашим справжнім фото.',
+how:'Одне широке фото або ілюстрація на полотні 3240×1350, розрізане на три рівні частини. Текст лежить у спокійних ділянках неба чи фону.',
+tip:'Обличчя людини має повністю бути в межах одного слайда.',
+art:()=>{let s=`<rect x="0" y="0" width="1200" height="500" fill="url(#sky)"/><circle cx="400" cy="255" r="72" fill="#fff4dc"/>`;
+s+=hill(1200,x=>335+28*Math.sin(x/170),'#ef9a78',.9)+hill(1200,x=>378+38*Math.sin(x/240+1),'#b4566c')+hill(1200,x=>430+26*Math.sin(x/140+2),'#4a2c4f');
+s+=t(40,100,['Мій шлях','у професію'],{d:1,fs:32,lh:40})+t(440,100,'Три роки тому',{d:1,fs:24})+t(440,134,'я боялась почати',{fs:18,w:500})+t(840,100,'Сьогодні',{d:1,fs:24})+t(840,134,'навчаю інших',{fs:18,w:500});
+for(let i=0;i<3;i++)s+=bars(i*400+40,458,[180],'rgba(255,255,255,.7)')+pg(i,3,K,i*400);return s}},
+
+{name:'Колірні блоки',k:'s',n:4,
+when:'Короткі тези, маніфест, анонси, «правила мого уроку». Виглядає дорого навіть без фото.',
+how:'Великі прості форми (коло, прямокутник, півколо) свідомо переходять через межі слайдів. Текст — угорі на чистому фоні.',
+tip:'2–3 кольори з вашої палітри, не більше. Форма не має лягати під текст.',
+art:()=>{let s=`<rect x="0" y="0" width="1600" height="500" fill="${P}"/><circle cx="400" cy="315" r="190" fill="${B}"/><rect x="720" y="170" width="360" height="360" rx="28" fill="${C}"/><circle cx="1200" cy="520" r="230" fill="${Y}"/><circle cx="1530" cy="400" r="46" fill="${K}"/>`;
+s+=t(40,78,['Мова —','це навичка'],{d:1,fs:28,lh:36})+t(440,78,'Не талант',{d:1,fs:26})+t(440,108,'а щоденна практика',{fs:17,w:500})+t(840,78,'Помилки — це ок',{d:1,fs:22})+t(840,108,'так мозок вчиться',{fs:17,w:500})+t(1240,78,'Збережи',{d:1,fs:26})+t(1240,108,'і повертайся сюди',{fs:17,w:500});
+for(let i=0;i<4;i++)s+=pg(i,4,K,i*400);return s}},
+
+{name:'Прогресивне розкриття',k:'s',n:4,
+when:'Прогрес учня, етапи курсу, «як росте словниковий запас», трансформація. Інтрига: з кожним свайпом картинка «доростає».',
+how:'Одна фігура (хвиля, графік, коло) розвивається через усі слайди. На кожному — підпис етапу. Останній слайд показує фігуру на піку.',
+tip:'Не малюйте цифр, яких у вас немає: підписуйте етапи словами.',
+art:()=>{const f=x=>470-330*Math.pow(Math.max(0,x)/1600,1.35);let s=`<rect x="0" y="0" width="1600" height="500" fill="${K}"/><path d="${wave(1600,f)} L1620 520 L-20 520Z" fill="${B}"/><path d="${wave(1600,f)}" stroke="${Y}" stroke-width="5" fill="none"/>`;
+[['Тиждень 1','старт'],['Тиждень 4','звичка'],['Тиждень 8','впевненість'],['Тиждень 12','результат']].forEach(([a,b],i)=>{s+=t(i*400+40,86,a,{fs:16,c:Y,w:700})+t(i*400+40,124,b,{d:1,fs:26,c:Wt})+pg(i,4,Wt,i*400)});return s}},
+
+{name:'Велике слово через межу',k:'s',n:3,
+when:'Сильна думка, заклик, тема тижня. Великі контурні літери стають фоном, а не основним текстом.',
+how:'Гігантське слово контуром тягнеться через усю стрічку як декор. Читабельний заголовок кожного слайда — окремо, суцільним кольором.',
+tip:'Сенс слайда не повинен залежати від обрізаної літери. Велике слово — лише фон.',
+art:()=>{let s=`<rect x="0" y="0" width="1200" height="500" fill="${B}"/><text x="10" y="430" font-family="${DF}" font-weight="700" font-size="290" textLength="1180" lengthAdjust="spacingAndGlyphs" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="2.5">ГОВОРИ</text>`;
+s+=t(40,92,['Не вчи','правила'],{d:1,fs:30,lh:38,c:Wt})+t(440,92,['Вчи готові','фрази'],{d:1,fs:30,lh:38,c:Wt})+t(840,92,['І говори','щодня'],{d:1,fs:30,lh:38,c:Y});
+for(let i=0;i<3;i++)s+=pg(i,3,Wt,i*400);return s}},
+
+{name:'Великі цифри',k:'c',n:4,
+when:'Списки: помилки, поради, ресурси, міфи. Найбільш універсальний і найлегший для «збережень».',
+how:'Обкладинка з цифрою в заголовку, далі кожен слайд — одна велика цифра, коротка теза й 2–3 рядки пояснення.',
+tip:'Чергуйте положення цифри (ліворуч / праворуч), щоб стрічка не була монотонною.',
+slides:[
+()=>`<rect width="400" height="500" fill="${P}"/>`+t(40,190,['3 помилки,'],{d:1,fs:40})+t(40,240,['які заважають','заговорити'],{fs:24,lh:30,w:600})+`<circle cx="330" cy="420" r="44" fill="${C}"/>`+t(330,430,'→',{fs:30,c:Wt,a:'middle'}),
+()=>`<rect width="400" height="500" fill="${P}"/>`+t(30,250,'1',{d:1,fs:230,c:C})+t(40,320,'Чекати «ідеалу»',{fs:24,w:700})+bars(40,350,[300,260,200]),
+()=>`<rect width="400" height="500" fill="${P}"/>`+t(370,250,'2',{d:1,fs:230,c:C,a:'end'})+t(40,320,'Вчити лише слова',{fs:24,w:700})+bars(40,350,[300,240,180]),
+()=>`<rect width="400" height="500" fill="${K}"/>`+t(30,250,'3',{d:1,fs:230,c:Y})+t(40,320,'Мовчати на уроці',{fs:24,w:700,c:Wt})+bars(40,350,[300,250,190],'#4a4a52')],
+},
+
+{name:'Питання → відповідь',k:'c',n:3,
+when:'Розбір запитань учнів, «як правильно сказати», міф і факт, тест для аудиторії.',
+how:'Слайд поділено навпіл: угорі кольорова плашка з питанням, внизу спокійна відповідь. Останній слайд — заклик.',
+tip:'Питання — дослівно мовою аудиторії, відповідь — максимум 3 рядки.',
+slides:[
+()=>`<rect width="400" height="250" fill="${K}"/><rect y="250" width="400" height="250" fill="${Y}"/>`+t(40,150,['Ти теж так','кажеш?'],{d:1,fs:32,lh:40,c:Wt})+t(360,440,'?',{d:1,fs:150,c:K,a:'end'}),
+()=>`<rect width="400" height="230" fill="${S}"/><rect y="230" width="400" height="270" fill="${P}"/>`+t(40,100,['«Я маю','питання до вас»'],{fs:26,lh:32,w:700})+t(40,290,'Природніше:',{fs:16,c:C,w:700})+t(40,330,['«Можна', 'вас запитати?»'],{fs:24,lh:30,w:700})+bars(40,410,[260,200]),
+()=>`<rect width="400" height="500" fill="${B}"/>`+t(40,200,['Збережи','й потренуй','сьогодні'],{d:1,fs:32,lh:42,c:Wt})+`<rect x="40" y="360" width="200" height="54" rx="27" fill="${Wt}"/>`+t(140,394,'Зберегти',{fs:18,a:'middle',w:700})],
+},
+
+{name:'Журнальний розворот',k:'c',p:1,n:4,
+when:'Експертні пояснення, історія з уроку, рецензія на книгу чи серіал, особистий бренд. Відчуття «журналу», а не реклами.',
+how:'Обкладинка: фото + заголовок під ним. Далі чергування: текст у дві колонки, велика цитата, фото на весь слайд із підписом.',
+tip:'Потрібні ваші справжні фото: стокові фото руйнують цей стиль.',
+slides:[
+()=>`<rect width="400" height="500" fill="${Wt}"/>`+photo(40,40,320,290)+t(40,380,['Чому діти','вчать мову швидше'],{fs:26,lh:31,w:700})+t(40,456,'Розбір · 4 слайди',{fs:14,c:'#77767c',w:500}),
+()=>`<rect width="400" height="500" fill="${Wt}"/>`+t(40,130,'Д',{d:1,fs:80,c:C})+bars(110,80,[100,100,100],G,9,18)+bars(40,150,[150,140,150,130,150,120,150,140],G,9,18)+bars(210,150,[150,150,130,150,140,150,110],G,9,18)+t(40,370,'Вони не бояться',{fs:22,w:700})+t(40,398,'помилятися',{fs:22,w:700}),
+()=>`<rect width="400" height="500" fill="${P}"/>`+t(30,190,'“',{d:1,fs:180,c:C})+t(40,250,['Помилка — це','не провал,','а крок уперед'],{fs:28,lh:36,w:700})+t(40,400,'— ваша цитата',{fs:15,c:'#77767c',w:500}),
+()=>photo(0,0,400,500)+`<rect y="400" width="400" height="100" fill="${K}"/>`+t(40,446,'Спробуйте вчитися',{fs:20,c:Wt,w:700})+t(40,474,'як дитина: граючи',{fs:16,c:'#c9c8cf',w:500})],
+},
+
+{name:'До / Після',k:'c',n:3,
+when:'Порівняння фраз, правильно / неправильно, результати учнів (лише реальні), стара й нова звичка.',
+how:'Слайд розділено вертикально: ліворуч «було» у сірому, праворуч «стало» в акцентному кольорі. Підсумковий слайд пояснює різницю.',
+tip:'Однакові розміри й позиції в обох половинах, щоб око порівнювало зміст, а не дизайн.',
+slides:[
+()=>`<rect width="400" height="500" fill="${P}"/>`+t(40,170,'Було',{d:1,fs:40,c:'#9a978f'})+t(40,250,'→',{d:1,fs:40,c:C})+t(40,330,'Стало',{d:1,fs:40,c:B})+bars(40,400,[240,180]),
+()=>`<rect width="200" height="500" fill="#e6e3dc"/><rect x="200" width="200" height="500" fill="${B}"/>`+t(24,80,'Було',{fs:16,c:'#77767c',w:700})+t(224,80,'Стало',{fs:16,c:S,w:700})+t(24,200,['I very','like it'],{fs:24,lh:30,w:700,c:'#77767c'})+t(224,200,['I really','like it'],{fs:24,lh:30,w:700,c:Wt})+t(100,360,'✕',{fs:56,c:'#9a978f',a:'middle'})+t(300,360,'✓',{fs:56,c:Y,a:'middle'}),
+()=>`<rect width="400" height="500" fill="${K}"/>`+t(40,150,'Чому так?',{d:1,fs:30,c:Wt})+t(40,210,['«Very» не стоїть','перед дієсловом'],{fs:22,lh:28,c:'#d7d6dc',w:500})+bars(40,300,[300,270,220],'#4a4a52')],
+},
+
+{name:'Схема-процес',k:'c',n:4,
+when:'Методика, структура уроку, етапи роботи з вами, як проходить курс. Показує систему без зайвих слів.',
+how:'Одна й та сама схема з 3–4 вузлів на кожному слайді, але підсвічено поточний крок. Людина завжди бачить, де вона в процесі.',
+tip:'Вузли — однакові за розміром і місцем на всіх слайдах, інакше схема «стрибає».',
+slides:(()=>{const st=['Діагностика','План','Практика'];const sch=a=>`<line x1="70" y1="170" x2="70" y2="410" stroke="${G}" stroke-width="3"/>`+st.map((s,i)=>{const y=170+i*120,on=i===a;return `<circle cx="70" cy="${y}" r="${on?22:14}" fill="${on?B:Wt}" stroke="${on?B:G}" stroke-width="3"/>`+t(110,y+8,s,{fs:on?24:18,w:on?700:500,c:on?K:'#8a8990'})}).join('');
+return [()=>`<rect width="400" height="500" fill="${Wt}"/>`+t(40,100,['Як проходить','перший місяць'],{d:1,fs:26,lh:34})+sch(-1),
+...st.map((s,i)=>()=>`<rect width="400" height="500" fill="${Wt}"/>`+t(40,96,'Етап '+(i+1),{fs:16,c:C,w:700})+sch(i)+bars(110,(170+i*120)+26,[200,160],'#dcd9d2',8,16))]})(),
+},
+{name:'Фото + плашка',k:'c',p:1,n:4,
+when:'Поради з життя, «один день викладача», рекомендації книг чи місць. Найпростіший фото-макет, працює з будь-якими гарними кадрами.',
+how:'Обкладинка — фото на весь слайд із затемненням знизу й заголовком. Далі фото з плаваючою картою тексту, фото зверху + текст знизу, фінал на затемненому фото.',
+tip:'Карта не закриває обличчя. Затемнення — лише там, де лежить текст.',
+slides:[
+()=>photo(0,0,400,500,'pw')+`<rect y="250" width="400" height="250" fill="url(#shade)"/>`+t(40,400,['Мій ранок','викладачки'],{d:1,fs:30,lh:38,c:Wt})+t(40,470,'5 звичок, що тримають ритм',{fs:16,c:'#f1e6dc',w:500}),
+()=>photo(0,0,400,500,'pc')+`<rect x="30" y="330" width="340" height="140" rx="18" fill="${Wt}"/>`+t(54,378,'1',{d:1,fs:30,c:C})+t(94,374,'Кава без телефону',{fs:20,w:700})+bars(94,392,[230,180],G,9,18),
+()=>`<rect width="400" height="500" fill="${P}"/>`+photo(0,0,400,300,'pw')+t(40,350,'Подкаст у дорозі',{fs:22,w:700})+bars(40,375,[300,250,200]),
+()=>photo(0,0,400,500,'pc')+`<rect width="400" height="500" fill="rgba(23,23,28,.55)"/>`+t(40,210,['А який ваш','ранок?'],{d:1,fs:30,lh:38,c:Wt})+t(40,310,'Напишіть у коментарях',{fs:18,c:'#e2e1e6',w:500})]},
+
+{name:'Вирізаний портрет через межу',k:'s',p:1,n:3,
+when:'Знайомство, особистий бренд, анонс курсу чи ефіру. Людина «виходить» за межі слайда, і хочеться свайпнути.',
+how:'Фото людини без фону (вирізане) стоїть на кольоровому полотні 3 × 1080 px. Обличчя повністю на першому слайді, плече чи рука переходить на другий. Текст — поруч, на чистому фоні.',
+tip:'Потрібне якісне фото з чітким контуром. Обличчя ніколи не ріжеться межею.',
+art:()=>{let s=`<rect width="1200" height="500" fill="${B}"/><circle cx="360" cy="340" r="195" fill="${Y}"/>`+cut(300,'#f0c7a6','#2b2b33');
+s+=t(40,80,['Привіт,','це я'],{d:1,fs:28,lh:36,c:Wt})+t(590,110,['Вчу','дорослих','говорити'],{d:1,fs:22,lh:30,c:Wt})+bars(590,240,[170,130],'rgba(255,255,255,.55)')+`<circle cx="1000" cy="250" r="120" fill="${Wt}"/>`+t(1000,240,'Старт',{d:1,fs:22,a:'middle'})+t(1000,272,'курсу',{fs:18,a:'middle',w:500})+t(840,450,'Деталі — у профілі',{fs:18,c:Wt,w:600});
+for(let i=0;i<3;i++)s+=pg(i,3,Wt,i*400);return s}},
+
+{name:'Фотоколаж',k:'c',p:1,n:3,
+when:'Звіт про подію, «як пройшов місяць», закулісся уроків, кілька кадрів однієї історії.',
+how:'Сітка 2×2 або «одне велике + два малих» з однаковими відступами. Заголовок — на окремій смузі або плашці, а не поверх облич.',
+tip:'У колажі максимум 4 фото на слайд, інакше нічого не видно на телефоні.',
+slides:[
+()=>`<rect width="400" height="500" fill="${Wt}"/>`+photo(20,20,175,200,'pw')+photo(205,20,175,200,'pc')+photo(20,280,175,200,'pc')+photo(205,280,175,200,'pw')+`<rect x="0" y="222" width="400" height="56" fill="${K}"/>`+t(200,258,'Мій листопад',{d:1,fs:20,c:Wt,a:'middle'}),
+()=>`<rect width="400" height="500" fill="${Wt}"/>`+photo(20,20,360,250,'pc')+photo(20,280,175,130,'pw')+photo(205,280,175,130,'ph')+t(20,450,'Перший розмовний клуб',{fs:20,w:700})+bars(20,466,[220],G,9),
+()=>`<rect width="400" height="500" fill="${P}"/>`+photo(20,20,175,220,'ph')+photo(205,20,175,220,'pw')+t(20,290,['Що далі','у грудні'],{d:1,fs:26,lh:34})+bars(20,370,[320,280,240])]},
+
+{name:'Поляроїди',k:'s',p:1,n:3,
+when:'Спогади, подорож, учні та моменти з уроків (зі згодою), «мій рік». Тепла, особиста атмосфера.',
+how:'Фото в рамках-поляроїдах розкидані по полотні під легким нахилом. Одна рамка свідомо лежить на межі слайдів і з\'єднує їх. Підписи — короткі, як від руки.',
+tip:'На межі має лежати рамка без обличчя (пейзаж, деталь, предмет).',
+art:()=>{let s=`<rect width="1200" height="500" fill="${P}"/>`+pola(150,300,-6,'pw')+pola(400,210,5,'ph',1)+pola(640,330,-4,'pc')+pola(800,170,7,'ph',1)+pola(1040,300,-5,'pw');
+s+=t(40,70,'Мій рік у фото',{d:1,fs:24})+t(440,450,'Лондон, березень',{fs:18,w:600})+t(840,450,'Перший онлайн-курс',{fs:18,w:600});
+for(let i=0;i<3;i++)s+=pg(i,3,K,i*400);return s}},
+
+{name:'Фото в арці',k:'c',p:1,n:4,
+when:'Особистий бренд, експертні пости, цитати, анонс. Елегантний журнальний стиль, навіть з простим фото.',
+how:'Фото вписане у форму: арка, коло або заокруглений прямокутник. Форма однакова в усій каруселі, змінюється лише розмір і положення.',
+tip:'Обирайте одну форму. Арка + коло + зірка в одній каруселі виглядають випадково.',
+slides:[
+()=>`<rect width="400" height="500" fill="${P}"/>`+arch(90,40,220,290,'pw')+t(200,380,['Як я перестала','боятися помилок'],{fs:22,lh:28,w:700,a:'middle'})+t(200,460,'Історія',{fs:14,c:'#77767c',a:'middle',w:500}),
+()=>`<rect width="400" height="500" fill="${P}"/>`+arch(30,60,160,220,'pc')+t(210,110,['Мені було','страшно','говорити'],{fs:22,lh:28,w:700})+bars(30,320,[340,300,320,240]),
+()=>`<rect width="400" height="500" fill="${K}"/>`+circ(200,150,90,'pw')+t(200,310,['«Помилка — це','частина мови»'],{fs:22,lh:28,w:700,c:Wt,a:'middle'}),
+()=>`<rect width="400" height="500" fill="${P}"/>`+arch(40,60,145,200,'ph')+arch(215,60,145,200,'pw')+t(112,290,'тоді',{fs:16,a:'middle',w:600,c:'#77767c'})+t(287,290,'зараз',{fs:16,a:'middle',w:700,c:C})+t(40,370,'Хочете так само?',{d:1,fs:20})+bars(40,400,[260])]},
+
+{name:'Скрапбук',k:'s',p:1,n:3,
+when:'Особисті історії, висновки з поїздки чи курсу, «що я зрозуміла», лайфстайл експерта. Один із найпомітніших трендів 2026: виглядає живо, а не «рекламно».',
+how:'Паперовий фон, фото приклеєні скотчем під нахилом, рукописні нотатки, стрілки й обведення від руки. Стрілка або стікер переходить на наступний слайд і веде погляд.',
+tip:'Рукописний шрифт — лише для коротких приміток. Основна думка — чітким шрифтом, щоб читалось з телефону.',
+art:()=>{let s=`<rect width="1200" height="500" fill="#efe9df"/>`;for(let i=0;i<60;i++){const x=(i*197)%1200,y=(i*89)%500;s+=`<circle cx="${x}" cy="${y}" r="1.4" fill="#d6cdbd"/>`}
+s+=tp(230,300,200,230,-5,'pw')+tp(600,250,210,180,4,'pc')+tp(1010,310,170,200,6,'ph');
+s+=`<path d="M310 150 C380 90 470 100 520 140" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M506 124 L522 142 L498 148" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+s+=t(40,74,['Що я взяла','з Лондона'],{d:1,fs:26,lh:34})+hw(190,160,'дуже чесно :)',22,-4)+hw(470,410,'кава + small talk',26,-3)+hw(480,446,'= найкраща практика',22,-3);
+s+=`<g transform="rotate(-4 900 150)"><rect x="830" y="70" width="150" height="130" fill="${Y}"/>${hw(848,120,'Спробуй',28,0)}${hw(848,158,'сама',28,0)}</g>`+t(840,470,'Збережи на потім',{fs:16,w:600});
+for(let i=0;i<3;i++)s+=pg(i,3,K,i*400);return s}},
+
+{name:'Бенто-сітка',k:'c',p:1,n:3,
+when:'Огляд ідей, «все про мій курс», знайомство, добірки. Сучасний «продуктовий» вигляд, як картки в презентації нового гаджета.',
+how:'Слайд складений із заокруглених плиток різного розміру з однаковими відступами: фото, колірна плитка з великим словом, плитка з текстом. На кожному слайді — інша комбінація плиток.',
+tip:'Одна плитка — одна думка. Відступи й радіус кутів однакові на всіх слайдах.',
+slides:[
+()=>`<rect width="400" height="500" fill="${P}"/>`+rc(16,16,236,280,'pw')+tile(262,16,122,135,Y)+t(323,110,'5',{d:1,fs:70,a:'middle'})+tile(262,161,122,135,K)+t(323,236,'ідей',{d:1,fs:22,c:Wt,a:'middle'})+tile(16,306,368,178,Wt)+t(40,370,['Ідеї для','розмовного клубу'],{d:1,fs:24,lh:32}),
+()=>`<rect width="400" height="500" fill="${P}"/>`+rc(16,16,368,220,'pc')+tile(16,246,179,238,B)+t(36,290,'Ідея 1',{fs:15,c:S,w:700})+t(36,326,['Гра','«Хто я?»'],{d:1,fs:20,lh:28,c:Wt})+bars(36,420,[130,100],'rgba(255,255,255,.5)',8,16)+rc(205,246,179,238,'pw'),
+()=>`<rect width="400" height="500" fill="${P}"/>`+tile(16,16,368,230,K)+t(40,100,['Збережи,','щоб не загубити'],{d:1,fs:24,lh:32,c:Wt})+`<rect x="40" y="170" width="150" height="44" rx="22" fill="${Y}"/>`+t(115,198,'Зберегти',{fs:16,a:'middle',w:700})+rc(16,256,179,228,'ph')+rc(205,256,179,228,'pc')]},
+
+{name:'Текст за людиною',k:'c',p:1,n:3,
+when:'Сильна заява, особистий бренд, анонс, мотиваційна думка. Ефект журнальної обкладинки: величезне слово стоїть позаду людини на фото.',
+how:'Гігантський заголовок розміщено між фоном і людиною: людина частково перекриває нижню частину літер. Решта тексту — дрібно, в одному куті. Потрібне фото, де людину відокремлено від фону окремим шаром.',
+tip:'Людина перекриває не більше ніж третину слова, інакше його не прочитати.',
+slides:[
+()=>photoBg('pw')+t(200,192,'ГОВОРИ',{d:1,fs:68,c:Wt,a:'middle'})+fig(200,'pw')+t(40,470,'Навіть з помилками',{fs:16,c:Wt,w:600}),
+()=>photoBg('pc')+t(200,122,['БЕЗ','СТРАХУ'],{d:1,fs:62,lh:72,c:Wt,a:'middle'})+fig(200,'pc')+t(40,470,'3 кроки — далі',{fs:16,c:Wt,w:600}),
+()=>`<rect width="400" height="500" fill="${K}"/>`+t(200,170,'ПОЧНИ',{d:1,fs:70,c:Y,a:'middle'})+t(200,240,'з однієї фрази на день',{fs:20,c:Wt,a:'middle',w:600})+`<rect x="110" y="320" width="180" height="50" rx="25" fill="${Wt}"/>`+t(200,352,'Зберегти',{fs:17,a:'middle',w:700})]},
+
+{name:'Поступове розкриття фото',k:'c',p:1,n:4,
+when:'Інтрига, розбір помилки на фото, «що не так на цьому фото?», «збираємо образ». Тренд hold-and-scroll: кожен свайп щось додає до тієї самої картинки.',
+how:'Одне й те саме фото в тій самій позиції на всіх слайдах. З кожним свайпом додається шар: підпис, обведення, стрілка, нотатка. Останній слайд — повна картина й висновок.',
+tip:'Фото не зсувається ні на піксель між слайдами, інакше ефект «оживання» зникає. 3–4 слайди достатньо.',
+slides:[0,1,2,3].map(k=>()=>`<rect width="400" height="500" fill="${P}"/>`+rc(30,30,340,330,'pw')+(k>=1?`<rect x="48" y="300" width="150" height="40" rx="20" fill="${Wt}"/>`+t(123,326,'Знайди 2 помилки',{fs:14,a:'middle',w:700}):'')+(k>=2?`<circle cx="200" cy="140" r="54" stroke="${C}" stroke-width="4" fill="none"/>`+hw(262,96,'ось одна!',26,-6,C):'')+(k>=3?`<path d="M330 245 C350 225 345 205 322 190" stroke="${C}" stroke-width="3" fill="none" stroke-linecap="round"/>`+hw(318,262,'і ось',26,-4,C):'')+t(30,410,['Що не так?','Подивимось разом','Перша є','Обидві знайдено'][k],{d:1,fs:22})+bars(30,432,[[200],[240],[220],[260]][k],G,9))},
+
+{name:'Фотодамп',k:'c',p:1,n:4,
+when:'Підсумок тижня чи місяця, поїздка, закулісся уроків. Майже необроблені кадри: щиро й «по-людськи».',
+how:'4–10 фото й коротких відео без рамок і плашок. Мінімум тексту: короткий підпис на першому кадрі або дрібна примітка. Порядок кадрів продуманий: від найсильнішого до деталей.',
+tip:'«Необроблене» не означає випадкове: однакова температура кольору й жодного розмитого кадру.',
+slides:[
+()=>photo(0,0,400,500,'pw')+t(30,470,'листопад, коротко',{fs:18,c:Wt,w:600}),
+()=>photo(0,0,400,500,'ph')+hw(30,470,'кава перед першим уроком',26,0,Wt),
+()=>`<rect width="400" height="500" fill="#ebe6dd"/>`+photo(0,0,400,300,'pc')+photo(0,306,400,194,'pw'),
+()=>photo(0,0,400,500,'pc')+play(200,250)+`<rect x="20" y="470" width="360" height="4" rx="2" fill="rgba(255,255,255,.4)"/><rect x="20" y="470" width="130" height="4" rx="2" fill="${Wt}"/>`+t(380,456,'0:12',{fs:14,c:Wt,a:'end',w:600})]},
+
+{name:'Змішані медіа',k:'c',p:1,n:4,
+when:'Анонс курсу, урок «у дії», подорож, будь-яка історія, де рух важливий. Фото, графіка й короткі відео в одній каруселі.',
+how:'Обкладинка — фото із заголовком. Далі чергуйте: відеокліп 5–15 с, графічний слайд із думкою, ще один кліп із субтитрами. Усе в одній кольоровій гамі.',
+tip:'Перше відео — не раніше другого слайда: обкладинка має бути статичною й читатися в сітці профілю.',
+slides:[
+()=>photo(0,0,400,500,'pw')+`<rect y="300" width="400" height="200" fill="url(#shade)"/>`+t(30,430,['Один урок','за 60 секунд'],{d:1,fs:28,lh:36,c:Wt}),
+()=>photo(0,0,400,500,'pc')+play(200,230)+`<rect x="40" y="400" width="320" height="56" rx="10" fill="rgba(23,23,28,.75)"/>`+t(200,435,'«Let\'s start with a warm-up»',{fs:16,c:Wt,a:'middle',w:600}),
+()=>`<rect width="400" height="500" fill="${B}"/>`+t(40,200,['Розминка —','3 хвилини'],{d:1,fs:32,lh:40,c:Wt})+t(40,300,'і мозок уже говорить англійською',{fs:17,c:S,w:500}),
+()=>photo(0,0,400,500,'ph')+play(200,230)+`<rect x="20" y="470" width="360" height="4" rx="2" fill="rgba(255,255,255,.4)"/><rect x="20" y="470" width="250" height="4" rx="2" fill="${Wt}"/>`+t(30,60,'Відео',{fs:14,c:Wt,w:700})]},
+
+{name:'Нотатки в телефоні',k:'c',n:3,
+when:'Списки фраз, чеклісти, «що я записала після уроку», чесні думки. Знайомий інтерфейс одразу викликає довіру.',
+how:'Слайд стилізовано під сторінку нотаток: біла картка, дата сірим, текст звичайним системним шрифтом, маркери або галочки. Фон — однотонний або ваше фото.',
+tip:'Малюйте нотатку у своєму стилі, а не копіюйте точний інтерфейс чужої програми з логотипами.',
+slides:[
+()=>`<rect width="400" height="500" fill="${Y}"/>`+note(30,70,340,400,'5 грудня, 08:14',['Фрази, які я б','вивчила першими:'],['Could you say that again?','I\'m not sure, but…','What do you mean by…?']),
+()=>`<rect width="400" height="500" fill="${S}"/>`+note(30,70,340,400,'5 грудня, 08:20',['Чекліст','на тиждень'],['☑ 10 хв подкасту','☑ 1 голосове англ.','☐ 1 розмова наживо']),
+()=>photo(0,0,400,500,'pw')+note(50,140,300,250,'сьогодні',['Збережи,','щоб повторити'],['і надішли подрузі'])]},
+
+{name:'Мудборд',k:'s',p:1,n:3,
+when:'Цілі на рік, атмосфера курсу, «мій ідеальний день англійською», натхнення. Багатошарово й естетично.',
+how:'Фото, нотатки, кольорові кружечки-палітра й короткі фрази накладаються одне на одне в різному масштабі. Композиція тягнеться через межі слайдів, але кожен слайд має свій центр.',
+tip:'Не більше 5–6 елементів на слайд і повторювана палітра, інакше виходить хаос.',
+art:()=>{let s=`<rect width="1200" height="500" fill="#f3efe8"/>`;
+s+=`<g transform="rotate(-3 150 260)">${photo(40,120,220,280,'pw')}</g>`+`<g transform="rotate(4 330 200)">${photo(260,90,180,150,'ph')}</g>`+`<g transform="rotate(-2 560 320)">${photo(470,220,190,240,'pc')}</g>`+`<g transform="rotate(3 720 170)">${photo(640,80,170,190,'pw')}</g>`+`<g transform="rotate(-4 1000 270)">${photo(900,140,210,260,'ph')}</g>`;
+s+=`<rect x="300" y="300" width="150" height="80" fill="${Wt}" transform="rotate(-6 375 340)"/>`+hw(318,348,'говорити вільно',22,-6);
+[[880,90,'#e8a684'],[920,90,'#6c80ad'],[960,90,'#c9c5bc'],[1000,90,'#17171c']].forEach(([x,y,c])=>s+=`<circle cx="${x}" cy="${y}" r="16" fill="${c}"/>`);
+s+=t(40,70,'Мій 2027',{d:1,fs:30})+`<rect x="700" y="330" width="170" height="40" fill="${Y}"/>`+t(712,358,'B2 до літа',{fs:18,w:700})+hw(940,460,'і більше подорожей',26,-3);
+for(let i=0;i<3;i++)s+=pg(i,3,K,i*400);return s}},
+
+{name:'Сітка 2×2 з текстом у центрі',k:'c',p:1,n:2,
+when:'Обкладинка особистої історії, «чому я…», анонс теми. Чотири фото створюють настрій, а думка стоїть у центрі.',
+how:'Чотири фото заповнюють слайд сіткою 2×2 без відступів або з тонким. У центрі — біла картка чи нотатка з однією фразою. Наступні слайди — звичайні.',
+tip:'Центральна картка не закриває облич: обирайте фото, де головне — ближче до кутів.',
+slides:[
+()=>photo(0,0,200,250,'pw')+photo(200,0,200,250,'pc')+photo(0,250,200,250,'ph')+photo(200,250,200,250,'pw')+`<rect x="70" y="190" width="260" height="120" rx="18" fill="${Wt}"/>`+t(200,240,'Чому я пішла',{fs:20,a:'middle',w:700})+t(200,272,'зі школи',{fs:20,a:'middle',w:700}),
+()=>photo(0,0,200,250,'ph')+photo(200,0,200,250,'pw')+photo(0,250,200,250,'pc')+photo(200,250,200,250,'ph')+note(80,170,240,160,'сьогодні',['Історія','в 5 слайдах'],[])]},
+
+{name:'Маршрут на мапі',k:'s',n:4,
+when:'Ваш шлях в англійській, кар\'єра, подорож, етапи курсу. Мапа одразу пояснює, що це історія з початком і кінцем.',
+how:'Спрощена мапа у вашій палітрі тягнеться через усі слайди, пунктирний маршрут з\'єднує точки-мітки. На кожному слайді — одна зупинка з підписом.',
+tip:'Мапа — власна стилізована, без логотипів і інтерфейсу реальних картографічних сервісів. Мітки — всередині слайдів, не на межі.',
+art:()=>{let s=`<rect width="1600" height="500" fill="#e9efe4"/><path d="M-20 420 C200 380 300 470 520 430 S900 360 1100 440 S1450 470 1620 410 L1620 520 L-20 520Z" fill="#cfe0ef"/>`;
+for(let i=0;i<14;i++){const x=i*120+30;s+=`<line x1="${x}" y1="0" x2="${x+60}" y2="500" stroke="#fff" stroke-width="5"/>`}
+for(let i=0;i<5;i++){s+=`<line x1="0" y1="${i*110+40}" x2="1600" y2="${i*110+70}" stroke="#fff" stroke-width="4"/>`}
+const st=[[230,300],[640,220],[1050,300],[1440,200]];
+s+=`<path d="M${st[0][0]} ${st[0][1]} C430 360 480 180 ${st[1][0]} ${st[1][1]} S900 360 ${st[2][0]} ${st[2][1]} S1300 160 ${st[3][0]} ${st[3][1]}" stroke="${C}" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round" fill="none"/>`;
+const lab=[['2019','Перший урок'],['2021','Сертифікат'],['2023','Перші учні'],['2026','Свій курс']];
+st.forEach(([x,y],i)=>{s+=pin(x,y,i+1)+t(i*400+40,80,lab[i][0],{fs:16,c:C,w:700})+t(i*400+40,116,lab[i][1],{d:1,fs:24})+pg(i,4,K,i*400)});return s}}
+];
+
+const N=L.length,list=document.getElementById('list');
+list.innerHTML=L.map((l,idx)=>{let sl='';
+if(l.k==='s'){const a=l.art();for(let i=0;i<l.n;i++)sl+=`<div class="sl"><svg viewBox="${i*400} 0 400 500" role="img" aria-label="${l.name}, слайд ${i+1} з ${l.n}">${a}</svg></div>`}
+else sl=l.slides.map((f,i)=>`<div class="sl"><svg viewBox="0 0 400 500" role="img" aria-label="${l.name}, слайд ${i+1} з ${l.n}">${f()}${pg(i,l.n,/^<rect [^>]*fill="(#17171c|#2f4bff)"/.test(f())?Wt:K)}</svg></div>`).join('');
+return `<article class="card" data-k="${l.k}" data-p="${l.p?1:0}" id="m${idx+1}"><div class="head"><h2>${idx+1}. ${l.name}</h2><span class="tag ${l.k}">${l.k==='s'?'Безшовна':'Класична'}</span>${l.p?'<span class="tag c">З фото</span>':''}<span class="cnt">${l.n} слайди у прикладі</span></div>
+<div class="strip ${l.k==='s'?'sm':''}">${sl}</div>
+<div class="cols"><div><h3>Коли брати</h3><p>${l.when}</p></div><div><h3>Як зібрати</h3><p>${l.how}</p></div><div><h3>Обережно</h3><p>${l.tip}</p></div></div></article>`}).join('');
+
+const btns=[...document.querySelectorAll('.bar button')];
+btns.forEach(b=>b.addEventListener('click',()=>{btns.forEach(x=>x.setAttribute('aria-pressed',x===b));const f=b.dataset.f;document.querySelectorAll('.card').forEach(c=>c.classList.toggle('hide',f==='p'?c.dataset.p!=='1':f!=='all'&&c.dataset.k!==f))}));
+document.getElementById('join').addEventListener('change',e=>document.body.classList.toggle('joined',e.target.checked));
+}
+</script>
+</body>
+</html>

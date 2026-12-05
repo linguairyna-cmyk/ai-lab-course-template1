@@ -1,0 +1,168 @@
+// Тести Carousel Kit: node --test 03-CAROUSEL-STUDIO/carousel-kit/tests/
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { run, validateTokens, checkTextLimits, parseArgs } from "../carousel_kit.mjs";
+import { plainLength, inline, slideHtml, focusPosition } from "../templates/templates.mjs";
+import { createRequire } from "node:module";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const KIT = path.resolve(HERE, "..");
+const tokens = JSON.parse(fs.readFileSync(path.join(KIT, "tokens.example.json"), "utf8"));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "carousel-kit-"));
+
+test("plainLength ignores emphasis markers", () => {
+  assert.equal(plainLength("5 помилок у **плануванні**"), "5 помилок у плануванні".length);
+  assert.equal(plainLength("*скрипт*"), 6);
+});
+
+test("inline escapes HTML and maps emphasis", () => {
+  assert.equal(inline("<b>**так**</b>", false), '&lt;b&gt;<span class="accent">так</span>&lt;/b&gt;');
+  assert.match(inline("*фраза*", true), /class="script"/);
+  assert.match(inline("*фраза*", false), /<em>фраза<\/em>/);
+});
+
+test("slideHtml uses tokens and never hardcodes brand colours", () => {
+  const html = slideHtml({ slide: { type: "text", title: "Т", body: "Б" }, tokens, index: 0, total: 1, baseCss: "" });
+  assert.match(html, new RegExp(tokens.colors.accent));
+  assert.match(html, /--w: 1080px; --h: 1350px/);
+});
+
+test("validateTokens reports missing values and draft status", () => {
+  const bad = { ...tokens, status: "draft", colors: { ...tokens.colors, text: "чорний" } };
+  const { problems, warnings } = validateTokens(bad);
+  assert.ok(problems.some((p) => p.startsWith("colors.text")));
+  assert.ok(warnings.length === 1);
+  assert.deepEqual(validateTokens(tokens).problems, []);
+});
+
+test("checkTextLimits catches long fields and too many items", () => {
+  const issues = checkTextLimits([
+    { type: "cover", title: "x".repeat(61) },
+    { type: "list", title: "ok", items: ["a", "b", "c", "d", "e", "f"] },
+    { type: "mystery" },
+  ], tokens.limits);
+  assert.deepEqual(issues.map((i) => [i.slide, i.code]), [[1, "text_limit"], [2, "text_limit"], [3, "unknown_type"]]);
+});
+
+test("parseArgs", () => {
+  assert.deepEqual(parseArgs(["a.json", "--out", "o", "--tokens", "t.json"]), { spec: "a.json", tokens: "t.json", out: "o" });
+});
+
+test("demo carousel renders and passes all checks", async () => {
+  const out = tmp();
+  const { report } = await run({ spec: path.join(KIT, "examples", "demo-carousel.json"), out });
+  assert.equal(report.status, "PASS", JSON.stringify(report.slides.flatMap((s) => s.issues), null, 2));
+  assert.equal(report.slides.length, 9);
+  for (const f of ["contact-sheet.png", "grid-preview.png", "report.md", "report.json", "png/slide-01.png", "html/slide-09.html", "html/assets/01-demo-photo.svg"]) {
+    assert.ok(fs.existsSync(path.join(out, f)), f);
+  }
+  const png = fs.readFileSync(path.join(out, "png", "slide-01.png"));
+  assert.equal(png.readUInt32BE(16), 1080);
+  assert.equal(png.readUInt32BE(20), 1350);
+});
+
+test("broken carousel: every problem type is detected", async () => {
+  const { report } = await run({ spec: path.join(HERE, "fixtures", "broken-carousel.json"), out: tmp() });
+  assert.equal(report.status, "FAIL");
+  const codes = (n) => new Set(report.slides[n - 1].issues.map((i) => i.code));
+  assert.ok(codes(1).has("text_limit"), "cover title limit");
+  assert.ok(codes(2).has("overflow"), "text overflow");
+  assert.ok(codes(3).has("text_limit"), "list item count");
+  const custom = codes(4);
+  for (const c of ["safe_zone", "contrast", "min_font", "font_missing"]) assert.ok(custom.has(c), c);
+});
+
+test("cover text inside 3:4 grid crop is required", async () => {
+  const dir = tmp();
+  const t = { ...tokens, spacing: { ...tokens.spacing, safe_left: 10, safe_right: 10 } };
+  fs.writeFileSync(path.join(dir, "tokens.json"), JSON.stringify(t));
+  fs.writeFileSync(path.join(dir, "c.json"), JSON.stringify({ tokens: "tokens.json", slides: [{ type: "cover", title: "Широкий заголовок обкладинки тут" }] }));
+  const { report } = await run({ spec: path.join(dir, "c.json"), out: path.join(dir, "out") });
+  assert.ok(report.slides[0].issues.some((i) => i.code === "grid_crop"));
+});
+
+// ---------- фото ----------
+
+function writeCarousel(dir, slides, tokensOverride) {
+  const tokPath = path.join(dir, "tokens.json");
+  fs.writeFileSync(tokPath, JSON.stringify(tokensOverride || tokens));
+  fs.copyFileSync(path.join(HERE, "fixtures", "bright-busy.svg"), path.join(dir, "bright.svg"));
+  fs.copyFileSync(path.join(KIT, "examples", "assets", "demo-photo.svg"), path.join(dir, "demo.svg"));
+  fs.writeFileSync(path.join(dir, "c.json"), JSON.stringify({ tokens: "tokens.json", slides }));
+  return path.join(dir, "c.json");
+}
+
+test("focusPosition accepts words and percentages, rejects junk", () => {
+  assert.equal(focusPosition("top"), "50% 0%");
+  assert.equal(focusPosition("30% 70%"), "30% 70%");
+  assert.equal(focusPosition(undefined), "50% 50%");
+  assert.throws(() => focusPosition("upper-ish"));
+});
+
+test("text on a bright busy photo without overlay fails pixel contrast", async () => {
+  const dir = tmp();
+  const spec = writeCarousel(dir, [
+    { type: "photo-cover", image: "bright.svg", overlay: 0, title: "Білий текст на світлому фото" },
+  ]);
+  const { report } = await run({ spec, out: path.join(dir, "out") });
+  const contrast = report.slides[0].issues.filter((i) => i.code === "contrast");
+  assert.ok(contrast.length > 0, JSON.stringify(report.slides[0].issues));
+  assert.match(contrast[0].message, /фон неоднорідний/);
+});
+
+test("the same photo with a text card passes contrast", async () => {
+  const dir = tmp();
+  const spec = writeCarousel(dir, [
+    { type: "photo-card", image: "bright.svg", title: "Текст на картці", body: "Картка дає однотонне тло під текстом." },
+  ]);
+  const { report } = await run({ spec, out: path.join(dir, "out") });
+  assert.ok(!report.slides[0].issues.some((i) => i.code === "contrast"), JSON.stringify(report.slides[0].issues));
+});
+
+test("stronger overlay raises measured contrast", async () => {
+  const dir = tmp();
+  const slide = (overlay) => ({ type: "photo-cover", image: "demo.svg", overlay, title: "Заголовок", subtitle: "Підзаголовок на фото" });
+  const spec = writeCarousel(dir, [slide(0), slide(1)]);
+  const { report } = await run({ spec, out: path.join(dir, "out") });
+  const fails = report.slides.map((s) => s.issues.filter((i) => i.code === "contrast").length);
+  assert.ok(fails[1] < fails[0] || (fails[0] === 0 && fails[1] === 0), JSON.stringify(fails));
+  assert.equal(fails[1], 0);
+});
+
+test("photo-split left and top layouts render within safe zone", async () => {
+  const dir = tmp();
+  const spec = writeCarousel(dir, [
+    { type: "photo-split", image: "demo.svg", layout: "left", title: "Зліва фото", body: "Текст праворуч." },
+    { type: "photo-split", image: "demo.svg", title: "Фото зверху", body: "Текст знизу." },
+  ]);
+  const { report } = await run({ spec, out: path.join(dir, "out") });
+  assert.equal(report.status, "PASS", JSON.stringify(report.slides.flatMap((s) => s.issues)));
+});
+
+test("missing photo, unsupported format and bad focus are reported", async () => {
+  const dir = tmp();
+  await assert.rejects(run({ spec: writeCarousel(dir, [{ type: "photo-cover", image: "nope.jpg", title: "x" }]), out: path.join(dir, "o1") }), /фото не знайдено/);
+  fs.writeFileSync(path.join(dir, "phone.heic"), "fake");
+  await assert.rejects(run({ spec: writeCarousel(dir, [{ type: "photo-cover", image: "phone.heic", title: "x" }]), out: path.join(dir, "o2") }), /Конвертуй/);
+  const { report } = await run({ spec: writeCarousel(dir, [{ type: "photo-cover", image: "demo.svg", focus: "upper-ish", title: "x" }]), out: path.join(dir, "o3") });
+  assert.ok(report.slides[0].issues.some((i) => i.code === "image_focus"));
+  const { report: r2 } = await run({ spec: writeCarousel(dir, [{ type: "photo-card", title: "без фото" }]), out: path.join(dir, "o4") });
+  assert.ok(r2.slides[0].issues.some((i) => i.code === "image_missing"));
+});
+
+test("low-resolution raster photo gets a warning", async () => {
+  const dir = tmp();
+  const { chromium } = createRequire(import.meta.url)("playwright");
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 200, height: 250 } });
+  await page.setContent('<body style="margin:0;background:linear-gradient(#335,#a87)"></body>');
+  await page.screenshot({ path: path.join(dir, "small.png") });
+  await browser.close();
+  const spec = writeCarousel(dir, [{ type: "photo-card", image: "small.png", title: "Маленьке фото" }]);
+  const { report } = await run({ spec, out: path.join(dir, "out") });
+  assert.ok(report.slides[0].issues.some((i) => i.code === "image_lowres" && i.level === "WARN"), JSON.stringify(report.slides[0].issues));
+});

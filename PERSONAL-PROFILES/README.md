@@ -1,0 +1,34 @@
+# Personal profiles — templates only
+
+Ця папка містить **нейтральні шаблони**, а не персональні дані конкретної людини.
+
+Під час першого запуску Claude проводить онбординг через Skill `/onboarding` і створює персональні файли локально в корені проєкту:
+
+`.user-profile/`
+- `voice.md` — Voice Profile;
+- `brand-dna.md` — Brand DNA;
+- `audience.md` — аудиторія;
+- `profile.json` — структуровані налаштування;
+- `onboarding-status.json` — стан онбордингу.
+
+Папка `.user-profile/` додана до `.gitignore` та виключена з експортованого ZIP. Не додавай туди паролі, токени або приватні дані, які не потрібні для роботи Toolkit.
+
+Кожен користувач має створювати власний профіль і затверджувати його. Не передавай персональний профіль автора Toolkit наступному користувачу.
+
+
+## Додаткові нейтральні шаблони
+
+- business-profile.template.md — діяльність і модель роботи;
+- offers.template.md — каталог оферів;
+- proof-bank.template.md — докази та дозволи на публікацію;
+- voice-evidence.template.md — порожній Tone of Voice evidence ledger;
+- design-system.template.md — дизайн-система зі статусом draft/approved.
+- sources.template.md — особисті посилання на папки з матеріалами (наприклад, Threads-папка).
+- design-tokens.template.json — точні параметри дизайн-системи для Carousel Kit (`.user-profile/design-tokens.json`);
+- corrections-log.template.md — журнал правок, з якого повторювані коментарі стають правилами (після погодження);
+- approved-example.template.md — формат прикладу для банку погоджених і відхилених матеріалів (`.user-profile/approved-examples/`).
+- video-glossary.template.md — словник термінів для субтитрів відео (`.user-profile/video-glossary.txt`).
+- session-log.template.md — журнал сесій для «що далі» (`.user-profile/session-log.md`);
+- content-results.template.md — розбір статистики публікацій і запропоновані зміни (`.user-profile/content-results/`).
+
+Заповнені персональні версії створюй тільки в локальному .user-profile/; їх не можна комітити або включати до спільного ZIP.

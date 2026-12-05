@@ -1,0 +1,15 @@
+# Keep local personal profile data out of shared exports.
+.user-profile export-ignore
+
+# Unmodified original source snapshot is kept for audit only, not for redistribution.
+COURSE_AI_ASSETS_01-03 export-ignore
+COURSE_AI_ASSETS_01-03/** export-ignore
+COURSE_AI_ASSETS_01-03.zip export-ignore
+
+# Avoid nesting generated exports inside future exports.
+dist export-ignore
+
+# Owner-only: stop-list of the owner's personal data and the template sync tool stay in the private working repo.
+.owner-denylist.txt export-ignore
+scripts/sync_template.sh export-ignore
+PERSONAL-PROFILES/OWNER-WORKING-RULES.md export-ignore
