@@ -76,7 +76,7 @@ def probe_video(path: Path) -> dict[str, Any]:
         raise ToolkitError(f"Input video does not exist: {path}")
     result = run([
         "ffprobe", "-v", "error", "-show_entries",
-        "format=duration,format_name,size:stream=index,codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,sample_rate,channels",
+        "format=duration,format_name,size:stream=index,codec_type,codec_name,width,height,pix_fmt,r_frame_rate,avg_frame_rate,sample_rate,channels",
         "-of", "json", str(path)
     ], capture=True)
     try:
@@ -669,12 +669,30 @@ def command_validate(args: argparse.Namespace) -> None:
         "audio_stream_present": audio is not None,
         "vertical_9_16": int(video.get("width", 0)) == 1080 and int(video.get("height", 0)) == 1920,
         "h264_video": video.get("codec_name") == "h264",
+        "pixel_format_yuv420p": video.get("pix_fmt") == "yuv420p",
         "aac_audio": audio is not None and audio.get("codec_name") == "aac",
         "positive_duration": info["duration_seconds"] > 0,
         "file_nonempty": path.stat().st_size > 0,
     }
-    report = {"file": str(path), "duration_seconds": info["duration_seconds"], "checks": checks,
-              "status": "PASS" if all(checks.values()) else "FAIL"}
+    report = {
+        "file": str(path),
+        "duration_seconds": info["duration_seconds"],
+        "file_size_bytes": path.stat().st_size,
+        "video": {
+            "codec": video.get("codec_name"),
+            "width": video.get("width"),
+            "height": video.get("height"),
+            "pixel_format": video.get("pix_fmt"),
+            "frame_rate": video.get("avg_frame_rate") or video.get("r_frame_rate"),
+        },
+        "audio": None if audio is None else {
+            "codec": audio.get("codec_name"),
+            "sample_rate": audio.get("sample_rate"),
+            "channels": audio.get("channels"),
+        },
+        "checks": checks,
+        "status": "PASS" if all(checks.values()) else "FAIL",
+    }
     if args.output:
         write_json(Path(args.output), report)
     print(json.dumps(report, ensure_ascii=False, indent=2))

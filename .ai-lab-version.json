@@ -1,5 +1,5 @@
 {
- "version": "2026-12-05-451f4cc",
+ "version": "2026-12-05-391395f",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "33430fc4c7b398250fbcea0f84304ede46a3a636dfdda0003caa7d8f2d7517fd",
   ".claude/settings.json": "617dfd942bf3f0af9ec0f95c462e4331127519fd5db6ba3fc464d19bd72876d9",
@@ -248,11 +248,11 @@
   "VIDEO-EDITING-TOOLKIT/schemas/edit-plan.schema.json": "5b9ec5b76c87132ea2b34bd41d9d4c13922b0b6d260217f070e279580b36bd3f",
   "VIDEO-EDITING-TOOLKIT/scripts/motion_effects.py": "2a8b8351a840c0ca0c9dadaae4ed760ab506309a006394fb10796bb4a6473ddb",
   "VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh": "623e44212715965c9015cdd8d948ca083207f0909e18b8d433d2991d50b669fb",
-  "VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py": "8984591d44a0477a07b0a043053def09caab41408497e9686bf4ca4e27007337",
+  "VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py": "34658be70b388006ac5bef5a6b1ad13aff1c13badf037474f2bcaa801c860ada",
   "VIDEO-EDITING-TOOLKIT/tests/smoke_render.sh": "966bd1996e1e57476f37019eac8c3184a859e3d1b53b9e837acffcef46355fda",
   "VIDEO-EDITING-TOOLKIT/tests/test_motion_effects.py": "b83edd56cc146a60c632591fc55d111db9529d73225fc7e2a21ca1e5947fd175",
   "VIDEO-EDITING-TOOLKIT/tests/test_review_tools.py": "e521ff9fd1e60d12beee6009e62ac488b1565ec84e084dfa265446cbfa42ebad",
-  "VIDEO-EDITING-TOOLKIT/tests/test_video_toolkit.py": "0e205c5420a16f7eb1b97c58b07b689afadd1c017bbf1e31557b868dca6a9592",
+  "VIDEO-EDITING-TOOLKIT/tests/test_video_toolkit.py": "c56fd35d77f3da75ddcce7a12a54f2cd8d6cbb0216237e442d27664d5f1bf0d1",
   "scripts/check_repo.py": "6b46e7cc8e97004bce45c37eb0e2f51a7482656c1107501e71f626d9a9179885",
   "scripts/export-toolkit.sh": "94fd3954bb4b66d9aad0a82d025d0f72bda0c1ed2bb8eb666168df77211e831c",
   "scripts/prototype_check.mjs": "d04bfcffe768864810243cf23f731ecd9b2635385a802c6c7371a6a40f13bef3",

@@ -1,5 +1,10 @@
+import contextlib
 import importlib.util
+import io
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "video_toolkit.py"
@@ -52,6 +57,48 @@ class SubtitleTests(unittest.TestCase):
         ]}
         with self.assertRaises(vt.ToolkitError):
             vt.validate_subtitle_data(data)
+
+
+
+class ValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.output = Path(self.temp.name) / "final.mp4"
+        self.output.write_bytes(b"synthetic-video")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def make_info(self, pixel_format="yuv420p"):
+        return {
+            "duration_seconds": 12.0,
+            "video": {
+                "codec_name": "h264",
+                "width": 1080,
+                "height": 1920,
+                "pix_fmt": pixel_format,
+                "avg_frame_rate": "30/1",
+            },
+            "audio": {
+                "codec_name": "aac",
+                "sample_rate": "48000",
+                "channels": 2,
+            },
+        }
+
+    def make_args(self):
+        return type("Args", (), {"input": str(self.output), "output": None})()
+
+    def test_validate_passes_for_yuv420p_vertical_h264_aac(self):
+        with patch.object(vt, "probe_video", return_value=self.make_info()):
+            with contextlib.redirect_stdout(io.StringIO()):
+                vt.command_validate(self.make_args())
+
+    def test_validate_rejects_non_yuv420p_pixel_format(self):
+        with patch.object(vt, "probe_video", return_value=self.make_info("yuv444p")):
+            with contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(vt.ToolkitError):
+                    vt.command_validate(self.make_args())
 
 
 if __name__ == "__main__":
