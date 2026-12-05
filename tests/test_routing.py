@@ -25,6 +25,7 @@ CASES = {
     "онови AI LAB": "ai-lab-update",
     "хочу пост в Instagram про те, як перестати відкладати важливі справи": "instagram-content",
     "склади контент-план на тиждень": "instagram-content",
+    "контент": "instagram-content",
     "ідея для Reels про те, як почати новий проєкт": "instagram-content",
     "зроби карусель про 5 помилок у плануванні": "carousel-studio",
     "напиши тред про страх помилок": "threads-studio",
