@@ -17,7 +17,7 @@ The planner is the entry point to the **Instagram Visual Intelligence** workflow
 3. Build a tile inventory and map every post to its message and strategic role.
 4. Extract visual DNA: fixed rules, flexible range, palette roles, typography, imagery and motifs.
 5. Compose candidate layouts using `references/GRID-COMPOSITION-ENGINE.md`.
-6. Render the three-column preview with Grid Kit (`07-INSTAGRAM-CONTENT-STUDIO/grid-kit/README.md`): grid-preview.png, grid-phone.png, grid-annotated.png, report.md with automated checks and publish order. Fix FAILs before showing. If it cannot run, use the plan template and say so.
+6. Build the grid on a Design canvas (`03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md`, section 6), then render the three-column preview with Grid Kit (`07-INSTAGRAM-CONTENT-STUDIO/grid-kit/README.md`): grid-preview.png, grid-phone.png, grid-annotated.png, report.md with automated checks and publish order. Fix FAILs before showing. If it cannot run, use the plan template and say so.
 7. Run `references/GRID-VISUAL-AUDIT.md` and report evidence, scores, hard-fail checks and prioritised fixes.
 8. Revise and save only the approved version.
 
