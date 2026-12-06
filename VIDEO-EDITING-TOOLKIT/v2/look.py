@@ -8,7 +8,12 @@ FFmpeg at render time, so no third-party audio files are needed.
 from __future__ import annotations
 
 import re
+import sys
+from pathlib import Path
 from typing import Any, Callable
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fonts"))
+import font_library  # noqa: E402  (AI LAB font library: VIDEO-EDITING-TOOLKIT/fonts/)
 
 W, H = 1080, 1920
 GOLD = "&H005CC9FF"      # #FFC95C (ASS is BGR)
@@ -178,6 +183,17 @@ def _token_text(tok: dict[str, Any], esc: Callable[[str], str], *, current: bool
 CUSTOM_FONTS = {"sans": {300: "Inter Light", 600: "Inter SemiBold", 900: "Inter Black"},
                 "serif": {300: "PT Serif", 600: "PT Serif", 900: "PT Serif"},
                 "script": {300: "Great Vibes", 600: "Great Vibes", 900: "Great Vibes"}}
+# fonts from the AI LAB font library (all with і ї є ґ), keyed as in VIDEO-EDITING-TOOLKIT/fonts/font-library.json
+LIBRARY_FONTS = font_library.fonts()
+for _key in LIBRARY_FONTS:
+    CUSTOM_FONTS[_key] = {w: font_library.instance_name(_key, w) for w in (300, 600, 900)}
+
+
+def font_scale(font: str) -> float:
+    """Size factor so small-looking faces read as large as Inter (Great Vibes 1.25, library: size_scale)."""
+    if font == "script":
+        return 1.25
+    return float(LIBRARY_FONTS.get(font, {}).get("size_scale", 1.0))
 CUSTOM_DEFAULT = {"font": "sans", "weight": 600, "color": "#FFFFFF", "accent_mode": "color", "outline": 1,
                   "shadow": True, "plate": "none", "plate_color": "#000000", "plate_opacity": 0.6,
                   "position": "low", "align": "center", "highlight": False}
@@ -277,7 +293,7 @@ def _custom_ass(subtitles: dict[str, Any], transcript: dict[str, Any] | None, co
                 to_out: Callable[[float], float], ass_time: Callable[[float], str], esc: Callable[[str], str],
                 colours: dict[str, str], c: dict[str, Any], words: dict[tuple[int, int], dict[str, Any]]) -> str:
     font = CUSTOM_FONTS[c["font"]][c["weight"]]
-    base = CUSTOM_BASE * (1.25 if c["font"] == "script" else 1)
+    base = CUSTOM_BASE * font_scale(c["font"])
     acc, text_col = ass_color(colours["hex"]), ass_color(c["color"])
     bold = 1 if (c["font"] == "serif" and c["weight"] == 900) else 0
     align = {("low", "center"): 2, ("low", "left"): 1, ("middle", "center"): 5, ("middle", "left"): 4,
@@ -545,6 +561,9 @@ def required_fonts(preset: str, custom: dict[str, Any] | None = None,
                    words: dict[tuple[int, int], dict[str, Any]] | None = None) -> list[str]:
     if preset == "custom" or words:
         need = {FONT_HEAVY, "Inter Black", "Great Vibes", "PT Serif"} if words else set()
+        for ws in (words or {}).values():
+            if ws.get("font"):
+                need.add(CUSTOM_FONTS[ws["font"]][900 if ws.get("bold") else 600])
         if preset == "custom":
             c = custom_style(custom)
             need |= {CUSTOM_FONTS[c["font"]][c["weight"]], "Great Vibes"}
@@ -565,7 +584,7 @@ def missing_fonts(families: list[str]) -> list[str]:
         listed = subprocess.run(["fc-list", ":", "family", "fullname"], capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         return families
-    names = {n.strip() for line in listed.splitlines() for part in line.split(":") for n in part.split(",")}
+    names = {n.strip() for line in listed.splitlines() for part in line.split(":") for n in part.removeprefix("fullname=").split(",")}
     return [f for f in families if f not in names]
 
 

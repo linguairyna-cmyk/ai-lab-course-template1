@@ -95,7 +95,7 @@
 - 09-SYSTEM-MENU/ — головне меню та `SKILLS-REGISTRY.json` — єдиний реєстр усіх Skills (група, статус, тригери, маршрут).
 - PROJECTS/ — вихідні файли окремих проєктів.
 - PERSONAL-PROFILES/ — нейтральні шаблони; справжні профілі лише в .user-profile/.
-- VIDEO-EDITING-TOOLKIT/ — виконуваний FFmpeg-тулкіт для монтажу (V1), зокрема Take Selector для повторних дублів.
+- VIDEO-EDITING-TOOLKIT/ — виконуваний FFmpeg-тулкіт для монтажу (V1), зокрема Take Selector для повторних дублів. Бібліотека шрифтів для субтитрів, обкладинок і каруселей (усі з і ї є ґ) — `VIDEO-EDITING-TOOLKIT/fonts/`, опис для учасника — `00-START-HERE/FONT-LIBRARY_UA.md`.
 - 00-START-HERE/ — інструкції для учасника, глосарій `GLOSSARY_UA.md`, acceptance tests і `SMOKE-SCENARIOS_UA.md`.
 - scripts/, tests/ — перевірка репозиторію (`python3 scripts/check_repo.py`), «що далі» (`python3 scripts/status.py`), «що працює в цій сесії» (`python3 scripts/env_check.py`), перевірка повторів тем (`python3 scripts/topic_check.py`), Prototype Check для сайтів і застосунків (`scripts/prototype_check.mjs`) і тести; запускаються на GitHub Actions.
 

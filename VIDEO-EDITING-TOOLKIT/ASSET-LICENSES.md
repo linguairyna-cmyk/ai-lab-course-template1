@@ -5,8 +5,13 @@ No media files are committed to this repository. Before adding an SFX, font or g
 | Asset | Source / creator | Licence / permission | Attribution required | Date checked |
 |---|---|---|---|---|
 | Great Vibes font | Google Fonts / The Great Vibes Pro Project Authors | SIL Open Font License 1.1 | Keep licence with font when redistributing | 2026-11-29 |
+| AI LAB font library: Montserrat, Manrope, Onest, Playfair Display, Lora, Cormorant Garamond, Unbounded, Oswald, Fira Sans Extra Condensed, Caveat, Marck Script, Pacifico | Google Fonts (github.com/google/fonts, `ofl/`) / each font's authors | SIL Open Font License 1.1 | Keep licence with font when redistributing; the files are not redistributed here | 2026-12-06 |
 
 Great Vibes is downloaded at setup time; its binary font file is not committed to this repository. Source and licence: https://github.com/googlefonts/great-vibes and https://github.com/googlefonts/great-vibes/blob/master/OFL.txt.
+
+The font library files are downloaded by `fonts/font_library.py install` from the URLs in `fonts/font-library.json`,
+each pinned by SHA-256 and checked for the Ukrainian letters і ї є ґ (capitals too); nothing is committed.
+Licence texts: the `OFL.txt` next to each font in https://github.com/google/fonts/tree/main/ofl.
 
 ## AI LAB sound library — REEL AI STUDIO V2
 

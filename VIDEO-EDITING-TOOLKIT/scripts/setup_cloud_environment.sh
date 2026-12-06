@@ -48,6 +48,9 @@ install_font "PlayfairDisplay[wght].ttf" "$GF/playfairdisplay/PlayfairDisplay%5B
 install_font "Caveat[wght].ttf" "$GF/caveat/Caveat%5Bwght%5D.ttf" 0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988
 install_font "Oswald[wght].ttf" "$GF/oswald/Oswald%5Bwght%5D.ttf" 5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817
 fc-cache -f "$FONT_DIR" || true
+# AI LAB font library for subtitles, covers and carousels (OFL, і ї є ґ checked, SHA-256 pinned).
+python3 "$TOOLKIT_DIR/fonts/font_library.py" install --all \
+  || echo "WARNING: some library fonts were not installed; the others still work (see the list above)." >&2
 
 # MODNet weights (Apache-2.0), pinned URL + SHA-256, cached in ~/.cache/ai-lab-video/models.
 "$TOOLKIT_DIR/.venv/bin/python" "$TOOLKIT_DIR/scripts/motion_effects.py" matte-setup >/dev/null \

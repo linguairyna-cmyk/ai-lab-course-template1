@@ -118,6 +118,7 @@ node 03-CAROUSEL-STUDIO/carousel-kit/carousel_kit.mjs <папка-перевір
 - Значення беруться тільки з затвердженої `.user-profile/design-system.md`. Не вигадуй кольори й шрифти.
 - `status: "approved"` — лише після явного погодження людини. Інакше звіт попереджає, що це чернетка.
 - Власні шрифти: поклади файл (наприклад, у `.user-profile/fonts/`) і вкажи шлях у `fonts.*.file` відносно tokens.
+- Шрифти з бібліотеки AI LAB (`00-START-HERE/FONT-LIBRARY_UA.md`) — лише на вибір людини або коли їх називає її дизайн-система: `python3 VIDEO-EDITING-TOOLKIT/fonts/font_library.py install lora` завантажує файл, `font_library.py tokens lora --role heading --weight 700` друкує готовий запис `fonts.heading` (змінні шрифти отримують товщину з `weight`).
 - `tokens.example.json` — демо-параметри лише для тестів і прикладу; не чиясь дизайн-система.
 
 ## Тести

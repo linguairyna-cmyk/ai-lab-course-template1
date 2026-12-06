@@ -18,7 +18,7 @@
    - «вгору / посередині / внизу» → `--place top|middle|bottom` (усередині частини, яку видно в сітці);
    - «по лівому краю / по центру / праворуч» → `--align left|center|right`;
    - «більше / менше» → `--size +12` / `--size -12`, «удвічі більше» → `--size x2`, точний розмір → `--size 120`;
-   - «інший шрифт» → `cover-fonts` покаже доступні; `--font serif|title|regular|script|heading|...` або шлях до власного .ttf/.otf людини в `job/`;
+   - «інший шрифт» → `cover-fonts` покаже доступні; `--font serif|title|regular|script|heading|...`, шрифт із бібліотеки AI LAB (`montserrat`, `playfair`, `caveat`… — `00-START-HERE/FONT-LIBRARY_UA.md`) з `--weight 100–900` або шлях до власного .ttf/.otf людини в `job/`;
    - колір, обведення, плашка, ширина рядка, новий чи прибраний блок → `--color`, `--outline`, `--box '#B01E23'`/`--box off`, `--width`, `--add`, `--remove`; новий текст → `--set-text`;
    - «поверни як було» → `cover-edit --undo`.
    Змінюй лише те, що просили; решту погодженого не чіпай.

@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@500&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&family=Great+Vibes&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@500&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&family=Great+Vibes&family=Montserrat:wght@300..900&family=Manrope:wght@300..800&family=Onest:wght@300..900&family=Playfair+Display:wght@400..900&family=Lora:wght@400..700&family=Cormorant+Garamond:wght@300..700&family=Unbounded:wght@300..900&family=Oswald:wght@300..700&family=Fira+Sans+Extra+Condensed:wght@700&family=Caveat:wght@400..700&family=Marck+Script&family=Pacifico&display=swap">
 <style>
 /* Layout: review console — 9:16 stage with transport and the "final version" card on the left; comment composer, comment feed and fix action on the right; stacks on phones. Light «Чистий» look: light-grey page, white cards, graphite buttons, gold accents. */
 :root{
@@ -277,7 +277,8 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
 .s-custom{font:600 13px/1.2 "PT Serif",serif;color:#fff}.s-custom .g{color:var(--acc,#ffc95c)}
 .inner{background:var(--panel)}
 .crow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center}
-.crow>span{font-size:13px;color:var(--muted)}
+.crow>span,.crow>label{font-size:13px;color:var(--muted)}
+.fontSel{font:inherit;font-size:16px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);width:100%;max-width:320px}
 .crow .seg span{padding:6px 10px;font-size:12.5px}
 .crow input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;vertical-align:middle}
 .crow .inl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -487,10 +488,7 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
               <summary>Конструктор «Свій вигляд» <span class="cur" id="ctorCur"></span></summary>
               <div class="subBody">
                 <p class="hint">Змініть будь-що тут, і субтитри перейдуть на «Свій вигляд». Прев'ю вгорі показує результат одразу.</p>
-                <div class="crow"><span>Шрифт</span><div class="seg" role="radiogroup" aria-label="Шрифт">
-                  <label><input type="radio" name="ctFont" value="sans"><span>Без засічок</span></label>
-                  <label><input type="radio" name="ctFont" value="serif"><span>З засічками</span></label>
-                  <label><input type="radio" name="ctFont" value="script"><span>Рукописний</span></label></div></div>
+                <div class="crow"><label for="ctFont">Шрифт</label><div class="inl"><select id="ctFont" class="fontSel"><optgroup label="Базові"><option value="sans">Без засічок (Inter)</option><option value="serif">З засічками (PT Serif)</option><option value="script">Рукописний (Great Vibes)</option></optgroup><optgroup label="Сучасні без засічок"><option value="montserrat">Montserrat</option><option value="manrope">Manrope</option><option value="onest">Onest</option></optgroup><optgroup label="Елегантні із засічками"><option value="playfair">Playfair Display</option><option value="lora">Lora</option><option value="cormorant">Cormorant Garamond</option></optgroup><optgroup label="Акцентні"><option value="unbounded">Unbounded</option><option value="oswald">Oswald</option><option value="fira">Fira Sans Extra Condensed</option></optgroup><optgroup label="Рукописні"><option value="caveat">Caveat</option><option value="marck">Marck Script</option><option value="pacifico">Pacifico</option></optgroup></select></div></div>
                 <div class="crow" id="ctWeightRow"><span>Товщина</span><div class="seg" role="radiogroup" aria-label="Товщина">
                   <label><input type="radio" name="ctWeight" value="300"><span>Тонкий</span></label>
                   <label><input type="radio" name="ctWeight" value="600"><span>Середній</span></label>
@@ -537,11 +535,7 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
                     <label><input type="radio" name="wSize" value="1"><span>Звичайний</span></label>
                     <label><input type="radio" name="wSize" value="1.3"><span>Більший</span></label>
                     <label><input type="radio" name="wSize" value="1.6"><span>Великий</span></label></div></div>
-                  <div class="crow"><span>Шрифт</span><div class="seg" role="radiogroup" aria-label="Шрифт слова">
-                    <label><input type="radio" name="wFont" value=""><span>Як у стилі</span></label>
-                    <label><input type="radio" name="wFont" value="sans"><span>Без засічок</span></label>
-                    <label><input type="radio" name="wFont" value="serif"><span>З засічками</span></label>
-                    <label><input type="radio" name="wFont" value="script"><span>Рукописний</span></label></div></div>
+                  <div class="crow"><label for="wFont">Шрифт</label><div class="inl"><select id="wFont" class="fontSel"><option value="">Як у стилі</option><optgroup label="Базові"><option value="sans">Без засічок (Inter)</option><option value="serif">З засічками (PT Serif)</option><option value="script">Рукописний (Great Vibes)</option></optgroup><optgroup label="Сучасні без засічок"><option value="montserrat">Montserrat</option><option value="manrope">Manrope</option><option value="onest">Onest</option></optgroup><optgroup label="Елегантні із засічками"><option value="playfair">Playfair Display</option><option value="lora">Lora</option><option value="cormorant">Cormorant Garamond</option></optgroup><optgroup label="Акцентні"><option value="unbounded">Unbounded</option><option value="oswald">Oswald</option><option value="fira">Fira Sans Extra Condensed</option></optgroup><optgroup label="Рукописні"><option value="caveat">Caveat</option><option value="marck">Marck Script</option><option value="pacifico">Pacifico</option></optgroup></select></div></div>
                   <div class="inl" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
                     <label class="chk"><input type="checkbox" id="wUpper"> ВЕЛИКІ літери</label>
                     <label class="chk"><input type="checkbox" id="wBold"> Жирний</label>
@@ -837,10 +831,21 @@ const CUSTOM_DEFAULT = { font: "sans", weight: 600, color: "#ffffff", accent_mod
 const LOOK_DEFAULT = { subtitle_preset: "editorial", text_case: "as_approved", subtitle_scale: 1, accent: "gold", shade: "none", shade_strength: 0.5, brightness: 1, contrast: 1, voice_clean: false, sfx: false, custom: { ...CUSTOM_DEFAULT }, word_styles: {} };
 const STYLE_NAMES = { editorial: "Журнал", karaoke: "Слово за словом", label: "Заголовок на плашці", custom: "Свій вигляд" };
 const FONT_CSS = { sans: "Inter,sans-serif", serif: "'PT Serif',serif", script: "'Great Vibes',cursive" };
+// AI LAB font library: same keys, weights and size_scale as VIDEO-EDITING-TOOLKIT/fonts/font-library.json (a test keeps them equal)
+const FONT_LIB = {"montserrat":{"family":"Montserrat","group":"sans","weights":[100,200,300,400,500,600,700,800,900],"scale":1},"manrope":{"family":"Manrope","group":"sans","weights":[200,300,400,500,600,700,800],"scale":1},"onest":{"family":"Onest","group":"sans","weights":[100,200,300,400,500,600,700,800,900],"scale":1},"playfair":{"family":"Playfair Display","group":"serif","weights":[400,500,600,700,800,900],"scale":1},"lora":{"family":"Lora","group":"serif","weights":[400,500,600,700],"scale":1},"cormorant":{"family":"Cormorant Garamond","group":"serif","weights":[300,400,500,600,700],"scale":1.2},"unbounded":{"family":"Unbounded","group":"accent","weights":[200,300,400,500,600,700,800,900],"scale":1},"oswald":{"family":"Oswald","group":"accent","weights":[200,300,400,500,600,700],"scale":1.15},"fira":{"family":"Fira Sans Extra Condensed","group":"accent","weights":[700],"scale":1.05},"caveat":{"family":"Caveat","group":"script","weights":[400,700],"scale":1.25},"marck":{"family":"Marck Script","group":"script","weights":[400],"scale":1.1},"pacifico":{"family":"Pacifico","group":"script","weights":[400],"scale":1.2}};
+const FONT_KEYS = ["sans", "serif", "script", ...Object.keys(FONT_LIB)];
+const FONT_FALLBACK = { sans: "sans-serif", serif: "serif", accent: "sans-serif", script: "cursive" };
+const fontCSS = k => FONT_CSS[k] || (FONT_LIB[k] ? "'" + FONT_LIB[k].family + "'," + FONT_FALLBACK[FONT_LIB[k].group] : FONT_CSS.sans);
+const fontScale = k => k === "script" ? 1.25 : (FONT_LIB[k] ? FONT_LIB[k].scale : 1);
+const nearW = (k, w) => { const ws = FONT_LIB[k].weights; return ws.reduce((a, b) => Math.abs(b - w) < Math.abs(a - w) || (Math.abs(b - w) === Math.abs(a - w) && b > a) ? b : a); };
+// the CSS weight that matches the renderer's font for this choice (look.CUSTOM_FONTS)
+const cssWeight = (k, w) => FONT_LIB[k] ? nearW(k, w) : k === "serif" ? (w === 900 ? 700 : 400) : k === "script" ? 400 : w;
+const oneWeight = k => k === "script" || (FONT_LIB[k] && new Set([300, 600, 900].map(w => nearW(k, w))).size === 1);
+const fontLabel = k => FONT_LIB[k] ? FONT_LIB[k].family : { sans: "без засічок", serif: "з засічками", script: "рукописний" }[k];
 function cleanCustom(c){
   c = { ...CUSTOM_DEFAULT, ...(c && typeof c === "object" ? c : {}) };
   const pick = (v, ok, d) => ok.includes(v) ? v : d;
-  return { font: pick(c.font, ["sans","serif","script"], "sans"), weight: pick(+c.weight, [300,600,900], 600),
+  return { font: pick(c.font, FONT_KEYS, "sans"), weight: pick(+c.weight, [300,600,900], 600),
     color: isHex(c.color) ? c.color.toLowerCase() : "#ffffff", accent_mode: pick(c.accent_mode, ["color","bigger","caps","serif"], "color"),
     outline: pick(+c.outline, [0,1,2], 1), shadow: !!c.shadow, plate: pick(c.plate, ["none","line"], "none"),
     plate_color: isHex(c.plate_color) ? c.plate_color.toLowerCase() : "#000000", plate_opacity: Math.min(1, Math.max(.2, +(+c.plate_opacity || .6).toFixed(2))),
@@ -853,7 +858,7 @@ function cleanWords(w){
     const o = {};
     if (v.color === "accent" || v.color === "text") o.color = v.color; else if (isHex(v.color)) o.color = v.color.toLowerCase();
     if ([1.3, 1.6].includes(+v.size)) o.size = +v.size;
-    if (["sans","serif","script"].includes(v.font)) o.font = v.font;
+    if (FONT_KEYS.includes(v.font)) o.font = v.font;
     if (v.upper) o.upper = true; if (v.bold) o.bold = true;
     if (Object.keys(o).length) out[k] = o;
     if (Object.keys(out).length >= 400) break;
@@ -884,7 +889,7 @@ function lookSummary(l){
 }
 function customSummary(c){
   c = cleanCustom(c);
-  return [{ sans: "без засічок", serif: "з засічками", script: "рукописний" }[c.font] + (c.font === "script" ? "" : " " + { 300: "тонкий", 600: "середній", 900: "жирний" }[c.weight]),
+  return [fontLabel(c.font) + (oneWeight(c.font) ? "" : " " + { 300: "тонкий", 600: "середній", 900: "жирний" }[c.weight]),
     "текст " + c.color, { color: "наголос кольором", bigger: "наголос більшим", caps: "наголос великими", serif: "наголос курсивом" }[c.accent_mode],
     c.plate === "line" ? "плашка " + c.plate_color + " " + Math.round(c.plate_opacity * 100) + "%" : ["без обведення", "тонке обведення", "товсте обведення"][c.outline] + (c.shadow ? ", тінь" : ""),
     { low: "нижче", middle: "по центру", high: "вище" }[c.position], c.align === "left" ? "зліва" : "по центру", c.highlight ? "підсвічування слова" : ""].filter(Boolean).join(", ");
@@ -1003,29 +1008,29 @@ function hexA(h, a){ const n = parseInt(h.slice(1), 16); return "rgba(" + (n >> 
 function customTileCSS(c){
   c = cleanCustom(c);
   const plate = c.plate === "line" ? "background:" + hexA(c.plate_color, c.plate_opacity) + ";padding:2px 5px;box-decoration-break:clone;-webkit-box-decoration-break:clone;" : "";
-  return "font-family:" + FONT_CSS[c.font] + ";font-weight:" + (c.font === "serif" ? (c.weight === 900 ? 700 : 400) : c.font === "script" ? 400 : c.weight) + ";font-size:" + (c.font === "script" ? 17 : 13) + "px;color:" + c.color + ";" + plate + (c.plate === "none" && c.outline ? "text-shadow:0 0 2px #141414,0 0 2px #141414;" : "");
+  return "font-family:" + fontCSS(c.font) + ";font-weight:" + cssWeight(c.font, c.weight) + ";font-size:" + (c.font === "script" ? 17 : Math.round(13 * fontScale(c.font))) + "px;color:" + c.color + ";" + plate + (c.plate === "none" && c.outline ? "text-shadow:0 0 2px #141414,0 0 2px #141414;" : "");
 }
 function readCtor(){
-  return cleanCustom({ font: radioVal("ctFont"), weight: +radioVal("ctWeight"), color: $("ctColor").value, accent_mode: radioVal("ctAccent"),
+  return cleanCustom({ font: $("ctFont").value, weight: +radioVal("ctWeight"), color: $("ctColor").value, accent_mode: radioVal("ctAccent"),
     outline: +radioVal("ctOutline"), shadow: $("ctShadow").checked, plate: radioVal("ctPlate"), plate_color: $("ctPlateColor").value,
     plate_opacity: $("ctPlateOp").value / 100, position: radioVal("ctPos"), align: radioVal("ctAlign"), highlight: $("ctHl").checked });
 }
 function showCtor(){
   const c = cleanCustom(look.custom);
-  setRadio("ctFont", c.font); setRadio("ctWeight", c.weight); $("ctColor").value = c.color; setRadio("ctAccent", c.accent_mode);
+  $("ctFont").value = c.font; setRadio("ctWeight", c.weight); $("ctColor").value = c.color; setRadio("ctAccent", c.accent_mode);
   setRadio("ctOutline", c.outline); $("ctShadow").checked = c.shadow; setRadio("ctPlate", c.plate); $("ctPlateColor").value = c.plate_color;
   $("ctPlateOp").value = Math.round(c.plate_opacity * 100); setRadio("ctPos", c.position); setRadio("ctAlign", c.align); $("ctHl").checked = c.highlight;
   ctorUI(c);
 }
 function ctorUI(c){
-  $("ctWeightRow").hidden = c.font === "script"; $("ctPlateOpRow").hidden = c.plate !== "line";
+  $("ctWeightRow").hidden = oneWeight(c.font); $("ctPlateOpRow").hidden = c.plate !== "line";
   $("ctPlateOpV").textContent = $("ctPlateOp").value + "%"; $("ctPlateColor").hidden = c.plate !== "line";
   document.querySelectorAll('input[name="ctOutline"], #ctShadow').forEach(el => { el.disabled = c.plate === "line"; });
   $("customTile").setAttribute("style", customTileCSS(c));
   $("ctorCur").textContent = look.subtitle_preset === "custom" ? "· увімкнено" : "· не вибрано";
 }
 function onCtor(){ setRadio("subStyle", "custom"); readLookControls(); ctorUI(cleanCustom(look.custom)); }
-document.querySelectorAll('#ctorBox input[type=radio], #ctShadow, #ctHl').forEach(el => el.addEventListener("change", onCtor));
+document.querySelectorAll('#ctorBox input[type=radio], #ctFont, #ctShadow, #ctHl').forEach(el => el.addEventListener("change", onCtor));
 ["ctColor", "ctPlateColor", "ctPlateOp"].forEach(id => $(id).addEventListener("input", onCtor));
 // ---- single words: look only, keyed "segment:word" in the approved subtitles
 let wSel = null;   // { n, a, b } word range inside one segment
@@ -1069,20 +1074,20 @@ function showWordBar(){
   $("wSel").textContent = "«" + (sg ? sg.words.slice(Math.min(wSel.a, wSel.b), Math.max(wSel.a, wSel.b) + 1).map(w => w.t).join(" ") : "") + "»";
   const ws = (look.word_styles || {})[keys[0]] || {};
   setRadio("wColor", ws.color ? (ws.color === "accent" || ws.color === "text" ? ws.color : "own") : ""); if (isHex(ws.color)) $("wOwn").value = ws.color;
-  setRadio("wSize", String(ws.size || 1)); setRadio("wFont", ws.font || ""); $("wUpper").checked = !!ws.upper; $("wBold").checked = !!ws.bold;
+  setRadio("wSize", String(ws.size || 1)); $("wFont").value = ws.font || ""; $("wUpper").checked = !!ws.upper; $("wBold").checked = !!ws.bold;
 }
 function applyWord(){
   const keys = selKeys(); if (!keys.length) return;
   const col = radioVal("wColor"), o = {};
   if (col === "accent" || col === "text") o.color = col; else if (col === "own") o.color = $("wOwn").value;
   if (+radioVal("wSize") !== 1) o.size = +radioVal("wSize");
-  if (radioVal("wFont")) o.font = radioVal("wFont");
+  if ($("wFont").value) o.font = $("wFont").value;
   if ($("wUpper").checked) o.upper = true; if ($("wBold").checked) o.bold = true;
   const W = { ...(look.word_styles || {}) };
   for (const k of keys) { if (Object.keys(o).length) W[k] = { ...o }; else delete W[k]; }
   look.word_styles = cleanWords(W); saveWordsSoon();
 }
-document.querySelectorAll('#wbar input[type=radio], #wUpper, #wBold').forEach(el => el.addEventListener("change", applyWord));
+document.querySelectorAll('#wbar input[type=radio], #wFont, #wUpper, #wBold').forEach(el => el.addEventListener("change", applyWord));
 $("wOwn").addEventListener("input", () => { setRadio("wColor", "own"); applyWord(); });
 $("wClear").onclick = () => { const W = { ...(look.word_styles || {}) }; for (const k of selKeys()) delete W[k]; look.word_styles = W; saveWordsSoon(); };
 $("wClearAll").onclick = () => { look.word_styles = {}; wSel = null; saveWordsSoon(); };
@@ -1150,8 +1155,8 @@ function wordCSS(ws, basePx, A, textHex){
   if (!ws) return "";
   let c = "";
   if (ws.color) c += "color:" + (ws.color === "accent" ? A.hex : ws.color === "text" ? textHex : ws.color) + ";";
-  if (ws.font) c += "font-family:" + FONT_CSS[ws.font] + ";font-style:normal;" + (ws.bold ? "" : "font-weight:" + (ws.font === "sans" ? 600 : 400) + ";");
-  if (ws.bold) c += "font-weight:" + (ws.font === "serif" || ws.font === "script" ? 700 : 900) + ";";
+  if (ws.font) c += "font-family:" + fontCSS(ws.font) + ";font-style:normal;" + (ws.bold ? "" : "font-weight:" + (FONT_LIB[ws.font] ? cssWeight(ws.font, 600) : ws.font === "sans" ? 600 : 400) + ";");
+  if (ws.bold) c += "font-weight:" + (FONT_LIB[ws.font] ? cssWeight(ws.font, 900) : ws.font === "serif" || ws.font === "script" ? 700 : 900) + ";";
   if (ws.size && ws.size !== 1) c += "font-size:" + cq(basePx * ws.size) + ";";
   return c;
 }
@@ -1172,7 +1177,7 @@ function pvHTML(seg, t, st, acc, n){
     return css ? "<span style=\"" + css + "\">" + txt + "</span>" : txt;
   };
   if (st === "custom") {
-    const c = cleanCustom(look.custom), base = 58 * (c.font === "script" ? 1.25 : 1);
+    const c = cleanCustom(look.custom), base = 58 * fontScale(c.font);
     const outl = c.plate === "none" && c.outline ? Array(4).fill("0 0 " + cq(c.outline === 2 ? 5 : 2.5) + " #141414").join(",") : "";
     const shd = c.plate === "none" && c.shadow ? "0 " + cq(3) + " " + cq(4) + " rgba(0,0,0,.55)" : "";
     const shadowCSS = (outl || shd) ? "text-shadow:" + [outl, shd].filter(Boolean).join(",") + ";" : "";
@@ -1187,7 +1192,7 @@ function pvHTML(seg, t, st, acc, n){
     }).join(" ");
     const html = c.plate === "line" ? "<span style=\"background:" + hexA(c.plate_color, c.plate_opacity) + ";padding:" + cq(6) + " " + cq(12) + ";box-decoration-break:clone;-webkit-box-decoration-break:clone;line-height:1.5\">" + words2 + "</span>" : words2;
     return { cls: (c.align === "left" ? "left " : "") + (c.position === "middle" ? "pos-mid" : c.position === "high" ? "pos-high" : ""),
-      css: "font-family:" + FONT_CSS[c.font] + ";font-weight:" + (c.font === "serif" ? (c.weight === 900 ? 700 : 400) : c.font === "script" ? 400 : c.weight) + ";font-size:" + cq(base) + ";color:" + c.color + ";line-height:1.2;" + shadowCSS, html };
+      css: "font-family:" + fontCSS(c.font) + ";font-weight:" + cssWeight(c.font, c.weight) + ";font-size:" + cq(base) + ";color:" + c.color + ";line-height:1.2;" + shadowCSS, html };
   }
   if (st === "karaoke") return { cls: "", css: "font-weight:700;font-size:" + cq(62) + ";" + shadow, html: words.map((w, i) => tok(w, i, { cur: true, scale: true })).join(" ") };
   const words_ = words.map((w, i) => ({ ...w, _i: i }));

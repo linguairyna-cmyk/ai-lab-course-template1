@@ -11,10 +11,14 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fonts"))
+import font_library  # noqa: E402  (AI LAB font library: free fonts with і ї є ґ)
 
 WIDTH, HEIGHT = 1080, 1920
 SAFE_SIDE = 60
@@ -33,7 +37,7 @@ BUILTIN_FONTS = {
     "script": "~/.local/share/fonts/GreatVibes-Regular.ttf",
 }
 TEXT_FIELDS = {"id", "text", "font", "size", "color", "x", "y", "align", "max_width", "line_spacing",
-               "outline", "outline_color", "box", "uppercase", "shadow"}
+               "outline", "outline_color", "box", "uppercase", "shadow", "weight"}
 ALIGNS = {"left", "center", "right"}
 
 
@@ -100,6 +104,9 @@ def validate_spec(spec: dict[str, Any]) -> None:
             value = block.get(key, 0)
             if isinstance(value, bool) or not isinstance(value, int) or not -WIDTH <= value <= 2 * HEIGHT:
                 raise CoverError(f"text block {block['id']}: {key} must be an integer (pixels)")
+        weight = block.get("weight", 400)
+        if isinstance(weight, bool) or not isinstance(weight, int) or not 100 <= weight <= 900:
+            raise CoverError(f"text block {block['id']}: weight must be an integer 100–900")
         if not 0 <= int(block.get("outline", 0)) <= 16:
             raise CoverError(f"text block {block['id']}: outline must be 0–16")
         box = block.get("box")
@@ -124,8 +131,11 @@ def parse_color(value: Any, tokens: dict[str, Any] | None = None) -> tuple[int, 
 
 
 def font_choices(tokens: dict[str, Any] | None = None) -> dict[str, str]:
-    """Named fonts: built-ins plus the approved design-token fonts (heading, body, script)."""
+    """Named fonts: built-ins, the AI LAB font library (montserrat, lora, caveat, ...) and the approved
+    design-token fonts (heading, body, script)."""
     choices = dict(BUILTIN_FONTS)
+    for key in font_library.fonts():
+        choices[key] = str(font_library.font_file(key))
     for name, entry in ((tokens or {}).get("fonts") or {}).items():
         if isinstance(entry, dict) and entry.get("file"):
             choices[name] = entry["file"]
@@ -146,6 +156,24 @@ def resolve_font(name: str, base_dir: Path, tokens: dict[str, Any] | None = None
     if path.suffix.lower() not in {".ttf", ".otf", ".ttc"}:
         raise CoverError(f"font must be a .ttf, .otf or .ttc file: {path.name}")
     return path
+
+
+def _set_weight(font: ImageFont.FreeTypeFont, weight: int) -> None:
+    """Variable fonts (most of the library) get the weight on their wght axis; static fonts stay as they are."""
+    try:
+        axes = font.get_variation_axes()
+    except (OSError, AttributeError):
+        return
+    values = []
+    for axis in axes:
+        name = axis.get("name", b"")
+        name = name.decode() if isinstance(name, bytes) else str(name)
+        if name.lower() == "weight":
+            values.append(min(max(weight, axis["minimum"]), axis["maximum"]))
+        else:
+            values.append(axis["default"])
+    if values:
+        font.set_variation_by_axes(values)
 
 
 # ---------- layout ----------
@@ -174,6 +202,7 @@ def layout_block(block: dict[str, Any], base_dir: Path, tokens: dict[str, Any] |
     font_path = resolve_font(block.get("font", "title"), base_dir, tokens)
     size = int(block.get("size", 96))
     font = ImageFont.truetype(str(font_path), size)
+    _set_weight(font, int(block.get("weight", 400)))
     text = block["text"].upper() if block.get("uppercase") else block["text"]
     max_width = int(block.get("max_width", WIDTH - 2 * 90))
     lines = _wrap(text, font, max_width)
@@ -406,7 +435,7 @@ def apply_edits(spec: dict[str, Any], text_id: str | None, *, add: str | None = 
                 halign: str | None = None, size: str | None = None, font: str | None = None,
                 color: str | None = None, outline: int | None = None, box: str | None = None,
                 width: int | None = None, base_dir: Path | None = None,
-                tokens: dict[str, Any] | None = None) -> list[str]:
+                tokens: dict[str, Any] | None = None, weight: int | None = None) -> list[str]:
     """Change one text block in place; returns a human-readable change list (Ukrainian)."""
     changes: list[str] = []
     spec.setdefault("texts", [])
@@ -433,6 +462,11 @@ def apply_edits(spec: dict[str, Any], text_id: str | None, *, add: str | None = 
             resolve_font(font, base_dir, tokens)
         block["font"] = font
         changes.append(f"шрифт: {font}")
+    if weight is not None:
+        if not 100 <= weight <= 900:
+            raise CoverError("weight must be 100–900")
+        block["weight"] = weight
+        changes.append(f"товщина: {weight}")
     if size is not None:
         current = int(block.get("size", 96))
         value = size.strip()

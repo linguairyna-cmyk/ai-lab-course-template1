@@ -226,6 +226,24 @@ class LookTests(unittest.TestCase):
         segs = look.preview_segments(subs, None, lambda t: t)
         self.assertEqual(segs[0]["n"], 1)
 
+    def test_library_fonts(self):
+        subs = {"segments": [{"start": 0.0, "end": 2.0, "parts": [{"text": "їжак ґудзик", "style": "normal"}]}]}
+        ass = look.subtitle_preset_ass("custom", subs, None, {}, lambda t: t, v2.vt.ass_time, v2.vt.ass_escape,
+                                       custom={"font": "montserrat", "weight": 900})
+        style = [l for l in ass.splitlines() if l.startswith("Style:")][0].split(",")
+        self.assertEqual((style[1], style[2]), ("Montserrat Black", "58"))
+        ass = look.subtitle_preset_ass("custom", subs, None, {}, lambda t: t, v2.vt.ass_time, v2.vt.ass_escape,
+                                       custom={"font": "caveat", "weight": 300})
+        style = [l for l in ass.splitlines() if l.startswith("Style:")][0].split(",")
+        self.assertEqual((style[1], style[2]), ("Caveat Regular", str(round(58 * 1.25))))   # size_scale
+        words = look.word_styles({"0:1": {"font": "playfair", "bold": True}})
+        self.assertIn("Playfair Display Black", look.required_fonts("editorial", None, words))
+        self.assertIn("\\fnPlayfair Display Black", look.subtitle_preset_ass("karaoke", subs, None, {}, lambda t: t,
+                      v2.vt.ass_time, v2.vt.ass_escape, words=words))
+        texts = v2.cover.page_texts([{"id": "title", "text": "Ґрунт", "font": "lora", "weight": 900}])
+        self.assertTrue(texts[0]["font"].endswith("Lora[wght].ttf"))
+        self.assertEqual(texts[0]["weight"], 700)
+
     def test_font_check(self):
         self.assertEqual(look.required_fonts("karaoke"), [])
         self.assertIn("PT Serif", look.required_fonts("editorial"))
