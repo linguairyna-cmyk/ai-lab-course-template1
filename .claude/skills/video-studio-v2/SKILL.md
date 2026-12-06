@@ -9,7 +9,8 @@ disable-model-invocation: true
 ## Activation
 
 - This is the main editing workflow. `/video-studio` routes ready-made video files here after its first questions (type of video, hook) and the Drive download. In this file «the person» means whoever uses this AI LAB copy and edits their own video.
-- Stay on the V1 chat flow from `.claude/skills/video-studio/SKILL.md` when the review page cannot be used (no Artifact tool in this host, the page does not open, or the person asks to work only in chat) and for jobs V2 does not render: «Нарізка + озвучка», a hook clip, Motion Effects that are not in V2 (see «Effects in V2» below), Take Selector, the meme/GIF studio (`asset-add`, GIPHY) and the person's own sound files (V2 mixes only the AI LAB sound library, see «Sound library and rules»). Say in one line which path is used and why.
+- Stay on the V1 chat flow from `.claude/skills/video-studio/SKILL.md` when the review page cannot be used (no artifact tools in this host, the page does not open, or the person asks to work only in chat) and for jobs V2 does not render: «Нарізка + озвучка», a hook clip, Motion Effects that are not in V2 (see «Effects in V2» below), Take Selector, the meme/GIF studio (`asset-add`, GIPHY) and the person's own sound files (V2 mixes only the AI LAB sound library, see «Sound library and rules»). Say in one line which path is used and why.
+- **«Artifact tool» means any artifact tools in this host, whatever their name**: a built-in `Artifact` tool, or the `claude-artifacts` server tools (`mcp__claude-artifacts__publish_files` / `publish_version`, `upload_asset`, `db_write` / `db_get`, `watch`, `read_comments`), which may be deferred and need loading with ToolSearch first. Check the tool list and ToolSearch before deciding the page cannot be used. Never fall back to V1 silently: if the page really cannot be used, say so in chat in one line with the reason.
 - All V1 rules from `CLAUDE.md` (Video Studio) still apply: no render before the subtitle version is approved, full transcript in chat, the four-column Graphic Plan, a separate Sound Design Plan, no background music unless asked, processing only in the cloud session, the final MP4 in the same chat.
 - Do not describe V2 as production-ready. Say what was verified (see the review page section) and what was not.
 
@@ -22,7 +23,7 @@ Minimize the person's Claude Usage by consolidating analysis, review feedback an
 1. Receive the source video and supporting assets in the current Claude chat.
 2. Inspect the media once. Reuse valid transcripts, timestamps, media inspection and other analysis outputs whenever their source dependencies have not changed.
 3. Produce one consolidated Editing Plan covering cuts, pacing, subtitles, on-screen text, effects, transitions, motion graphics, sound design and export settings. Transcribe with the V1 `transcribe` (default model `large-v3-turbo`, language from `video_language` in the profile) and include the Take Selector and Mistake Finder proposals in the same plan, so the person decides takes, stutters and false starts in one pass. Follow `.claude/skills/video-studio/references/editing-rules.md`: cuts between phrases only, fillers only with silence on both sides, a «Перші 3 секунди» block before the Graphic Plan table, and **never speed up the voice unless the person explicitly asked**.
-4. Once the subtitles and the cut list are both approved and recorded in job state, render the first version and put it on the **REEL AI STUDIO review page** (below). Do not send the MP4 to chat.
+4. Once the subtitles and the cut list are both approved and recorded in job state, render the first version and put it on the **REEL AI STUDIO review page** (below). Do not send the MP4 to chat. Tell the person about the page as described in «Telling the person about the review page» — never leave it unmentioned.
 5. Let the person leave timestamped comments on the page and press «Виправ». Additional chat instructions count too. If the page cannot be used, fall back to a timestamped feedback list in the current chat.
 6. Consolidate all comments and instructions into one ordered change list. Resolve compatible edits together; ask only about blocking ambiguity or conflicting instructions.
 7. Apply the complete change set in one main render cycle where technically possible. Use targeted preview renders only when a specific change genuinely needs verification. Do not render the full video after every individual comment.
@@ -30,6 +31,18 @@ Minimize the person's Claude Usage by consolidating analysis, review feedback an
 9. Run final visual, audio and technical quality checks.
 10. Deliver the final MP4 as a downloadable attachment in the same chat **only after the person presses «Фінальна версія в чат» on the page** (or writes «фінал» in chat). Intermediate versions go only to the page player, never to chat. Report delivery only after the host confirms the attachment is available.
 11. Right after the final MP4 is delivered, offer once to make the reel cover in Design (see «Reel cover in Design»). Do not start it without a yes.
+
+## Telling the person about the review page (mandatory)
+
+The person does not know the page exists unless Claude says so. Mention it at three moments, each briefly, in Ukrainian:
+
+1. **Path announcement** — in the first message after the video is downloaded (or with the Editing Plan): «Працюємо в REEL AI STUDIO V2: субтитри й план погоджуємо тут, у чаті, а першу версію ролика я покажу на вашій приватній сторінці «Перегляд ролика» — посилання надішлю, щойно версія буде готова.» If the page cannot be used, say instead which path is used and why.
+2. **Before the first upload** — the consent question from «Consent» below.
+3. **When the page is ready** — right after the upload and `state/video` are written, send the link and what to do there, for example:
+   > ✅ Версія 1 готова. Відкрийте сторінку «Перегляд ролика»: <посилання>
+   > Там можна: переглянути ролик; поставити на паузу й залишити коментар до цієї секунди; змінити вигляд субтитрів; додати вставку, перебивку чи перехід. Коли закінчите — натисніть «Виправ». Готовий ролик надішлю сюди в чат після кнопки «Фінальна версія в чат» (або напишіть «фінал»).
+
+   After each new version: one line «Версія N вже на сторінці «Перегляд ролика»: <посилання>» plus what changed. Report the page as ready only after the publish and the `state/video` write succeeded.
 
 ## REEL AI STUDIO review page (primary review surface)
 

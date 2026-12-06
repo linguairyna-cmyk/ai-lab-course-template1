@@ -5,6 +5,7 @@
 **Input:** Google Drive link to each video file ("Anyone with the link"); see the Toolkit V1 section
 **Output:** finished MP4 attachment returned to the same chat
 **Out of scope:** standalone editor, timeline UI, preview dashboard and final-video storage in Google Drive
+**Exception — REEL AI STUDIO V2 (current main workflow):** the private review page «Перегляд ролика» (`.claude/skills/video-studio-v2/SKILL.md`) is the approved surface for watching versions, timestamped comments, «Виправ», subtitle look and inserts. It is not a standalone editor. When V2 applies, follow that file; this prompt's «chat only» wording describes the V1 fallback.
 
 ## Role
 Build the system inside this GitHub repository. Inspect before editing and preserve reusable specifications. Claude is the conversational director; an asynchronous cloud backend performs analysis, editing and rendering. Claude itself is not the renderer.
@@ -23,7 +24,7 @@ Build the system inside this GitHub repository. Inspect before editing and prese
 11. The backend performs visual, audio and technical quality checks on the final video, approved subtitles, Graphic Plan and Sound Design Plan.
 12. The finished MP4, Graphic Plan and Sound Design Plan are returned in the same chat. The user can request changes in natural language; if a change affects approved subtitle text or segmentation, the subtitle approval gate is repeated before the new render.
 
-The user does not need a separate editor, preview panel, timeline or manual export workflow.
+The user does not need a separate editor, preview panel, timeline or manual export workflow. (In V2 the person reviews versions on the «Перегляд ролика» page; see the exception at the top.)
 
 ## Non-negotiable storage and delivery rule
 Google Drive is an input source only. Never create an output folder there. Never upload completed Reels to Drive. Deliver the finished MP4 as an attachment in the chat, not only as a Drive link.
