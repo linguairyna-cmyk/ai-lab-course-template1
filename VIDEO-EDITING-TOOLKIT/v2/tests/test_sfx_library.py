@@ -1,0 +1,194 @@
+"""Tests for the AI LAB sound library and its rules. Synthetic sounds only; the real archive is not needed."""
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("sfx_library", HERE / "sfx_library.py")
+sfx = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sfx)
+V2 = HERE / "v2_toolkit.py"
+V1 = HERE.parent / "scripts" / "video_toolkit.py"
+HAS_FFMPEG = shutil.which("ffmpeg") is not None
+CAT = sfx.load_catalog()
+
+
+def stand_in_library(folder: Path, data: bytes = b"x") -> None:
+    for s in CAT["sounds"]:
+        (folder / f"{s['id']}.wav").write_bytes(data)
+
+
+class CatalogTests(unittest.TestCase):
+    def test_groups_and_sounds_are_consistent(self):
+        groups = {g["id"]: g for g in CAT["groups"]}
+        self.assertEqual(len(groups), 19)
+        ids = [s["id"] for s in CAT["sounds"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len({s["sha256"] for s in CAT["sounds"]}), len(ids))  # no duplicate files
+        for s in CAT["sounds"]:
+            self.assertIn(s["group"], groups)
+            self.assertRegex(s["id"], r"^[a-z-]+-\d{2}$")
+            self.assertRegex(s["sha256"], r"^[0-9a-f]{64}$")
+            self.assertGreaterEqual(s["start"], 0)
+            self.assertNotIn("..", s["original"])
+        for g in CAT["groups"]:
+            self.assertIn(g["level"], CAT["levels"])
+            self.assertEqual(g["count"], sum(s["group"] == g["id"] for s in CAT["sounds"]))
+            self.assertGreater(g["count"], 0)
+            self.assertTrue(g["name"] and g["when"])
+        self.assertTrue(CAT["source"]["url"].startswith("https://drive.google.com/file/d/"))
+        self.assertFalse(CAT["rules"]["background_music"])
+
+    def test_library_is_recorded_in_asset_licences(self):
+        text = (HERE.parent / "ASSET-LICENSES.md").read_text(encoding="utf-8")
+        self.assertIn("sfx-catalog.json", text)
+        for g in CAT["groups"]:
+            self.assertIn(f"`{g['id']}`", text)
+
+
+class ResolveAndRulesTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.lib = Path(self.tmp.name)
+        stand_in_library(self.lib)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def resolve(self, raw, duration=60):
+        return sfx.resolve_events(raw, duration, self.lib)
+
+    def test_group_rotates_variants_and_levels(self):
+        ev = self.resolve([{"sound": "whoosh-fast", "at": 9}, {"sound": "whoosh-fast", "at": 3},
+                           {"sound": "whoosh-fast", "at": 6, "level": "accent"}])
+        self.assertEqual([e["sound"] for e in ev], ["whoosh-fast-01", "whoosh-fast-02", "whoosh-fast-03"])
+        self.assertEqual([e["db"] for e in ev], [-20, -14, -20])
+        self.assertAlmostEqual(ev[0]["volume"], 0.1, places=3)
+        one = self.resolve([{"sound": "chime-02", "at": 1, "db": -26}, {"sound": "keyboard", "at": 5, "length": 1.4}])
+        self.assertEqual((one[0]["sound"], one[0]["db"]), ("chime-02", -26))
+        self.assertEqual((one[1]["db"], one[1]["length"]), (-30, 1.4))  # keyboard is very quiet by default
+
+    def test_refusals(self):
+        bad = [[{"sound": "nope", "at": 1}], [{"sound": "chime", "at": 60}], [{"sound": "chime", "at": -1}],
+               [{"sound": "chime", "at": 1, "db": 0}], [{"sound": "chime", "at": 1, "level": "loud"}],
+               [{"sound": "chime", "at": "x"}], [{"path": "/tmp/a.wav", "at": 1}], [{"sound": "chime", "at": 1, "vol": 1}],
+               [{"sound": "keyboard", "at": 1, "length": 30}], {"sound": "chime"},
+               [{"sound": "chime", "at": 0.1 * i} for i in range(81)]]
+        for raw in bad:
+            with self.assertRaises(sfx.SfxError, msg=str(raw)[:80]):
+                self.resolve(raw)
+        (self.lib / "glass-01.wav").unlink()
+        with self.assertRaisesRegex(sfx.SfxError, "setup"):
+            self.resolve([{"sound": "glass", "at": 1}])
+
+    def test_rules(self):
+        ok = self.resolve([{"sound": "bass-drop", "at": 0.5}, {"sound": "whoosh-fast", "at": 3.0}, {"sound": "glitch", "at": 6}])
+        self.assertEqual(sfx.check_rules(ok), [])
+        too_close = sfx.check_rules(self.resolve([{"sound": "chime", "at": 1}, {"sound": "click", "at": 2}]))
+        self.assertTrue(any("ближче" in p for p in too_close))
+        two_drops = sfx.check_rules(self.resolve([{"sound": "bass-drop", "at": 1}, {"sound": "bass-drop", "at": 10}]))
+        self.assertTrue(any("bass-drop" in p for p in two_drops))
+        three = sfx.check_rules(self.resolve([{"sound": "glitch", "at": 1}, {"sound": "glass", "at": 5}, {"sound": "glitch", "at": 9}]))
+        self.assertTrue(any("glass + glitch" in p for p in three))
+        same = sfx.check_rules(self.resolve([{"sound": "chime-01", "at": 1}, {"sound": "chime-01", "at": 5}]))
+        self.assertTrue(any("двічі підряд" in p for p in same))
+        self.assertEqual(sfx.check_rules(self.resolve([{"sound": "clock", "at": 1}, {"sound": "clock", "at": 5}])), [])  # one file
+        word = sfx.check_rules(self.resolve([{"sound": "chime", "at": 2.3}]), [(2.0, 2.6, "результат")])
+        self.assertTrue(any("результат" in p for p in word))
+        self.assertEqual(sfx.check_rules(self.resolve([{"sound": "chime", "at": 2.0}]), [(2.0, 2.6, "результат")]), [])
+        approved = self.resolve([{"sound": "chime", "at": 1}, {"sound": "click", "at": 2, "rule_ok": True}])
+        self.assertEqual(sfx.check_rules(approved), [])
+
+    def test_suggest_follows_priority_and_gap(self):
+        plan = {"inserts": [{"start": 1.2, "end": 2, "mode": "card"}, {"start": 5.0, "end": 6, "mode": "full"},
+                            {"start": 12.0, "end": 13, "mode": "card"}],
+                "titles": [{"start": 5.5, "end": 7, "text": "Головне"}, {"start": 9.0, "end": 10, "text": "Крок 2"}]}
+        draft = sfx.suggest(plan, 20, first_subtitle_at=0.4, spans=[(8.9, 9.4, "крок")])
+        self.assertEqual([(d["sound"], d["at"]) for d in draft],
+                         [("bass-drop", 0.4), ("whoosh-fast", 4.75), ("frame-click", 8.9), ("click-cyber", 12.0)])
+        self.assertEqual(sfx.check_rules(self.resolve(draft)), [])
+        self.assertNotIn("bass-drop", [d["sound"] for d in sfx.suggest(plan, 20, first_subtitle_at=4.0)])
+
+
+@unittest.skipUnless(HAS_FFMPEG, "ffmpeg is required")
+class PrepareAndRenderTests(unittest.TestCase):
+    def peak(self, path, start=None, length=None):
+        cmd = ["ffmpeg", "-hide_banner", "-nostats"] + (["-ss", str(start), "-t", str(length)] if start is not None else [])
+        out = subprocess.run(cmd + ["-i", str(path), "-af", "volumedetect", "-f", "null", "-"],
+                             capture_output=True, text=True).stderr
+        return float(re.search(r"max_volume:\s*(-?[\d.]+) dB", out).group(1))
+
+    def test_prepare_trims_and_normalises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            # 0.5 s of silence, then a quiet 4 s tone: the silence is cut and the result trimmed to 1.5 s
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            "aevalsrc='if(lt(t,0.5),0,0.2*sin(2*PI*660*t))':d=4.5:s=44100", str(t / "in.wav")], check=True)
+            sfx.prepare(t / "in.wav", t / "out.wav", 0.5, 1.5)
+            probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=sample_rate,channels,codec_name"
+                                               ":format=duration", "-of", "json", str(t / "out.wav")],
+                                              capture_output=True, text=True, check=True).stdout)
+            st = probe["streams"][0]
+            self.assertEqual((st["codec_name"], st["sample_rate"], st["channels"]), ("pcm_s16le", "48000", 2))
+            self.assertAlmostEqual(float(probe["format"]["duration"]), 1.5, delta=0.02)
+            self.assertAlmostEqual(self.peak(t / "out.wav", 0, 0.5), -1.0, delta=0.3)  # sound from the very start
+            self.assertLess(self.peak(t / "out.wav", 1.47, 0.03), -12)  # soft fade-out
+
+    def test_v2_render_mixes_library_sounds_and_keeps_voice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            lib = t / "lib"
+            lib.mkdir()
+            run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *a], check=True)
+            run("-f", "lavfi", "-i", "color=c=navy:s=720x1280:r=30:d=8", "-f", "lavfi",
+                "-i", "sine=frequency=220:duration=8:sample_rate=48000", "-af", "volume=-20dB",
+                "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "source.mp4"))
+            run("-f", "lavfi", "-i", "sine=frequency=1500:duration=1:sample_rate=48000", "-ac", "2", "-c:a", "pcm_s16le",
+                str(t / "tone.wav"))
+            stand_in_library(lib, (t / "tone.wav").read_bytes())
+            subs = {"version": 1, "language": "uk", "segments": [
+                {"start": 4.0, "end": 5.0, "parts": [{"text": "дуже", "style": "normal"}, {"text": "важливо", "style": "gold"}]}]}
+            (t / "subs.json").write_text(json.dumps(subs, ensure_ascii=False), encoding="utf-8")
+            subprocess.run([sys.executable, str(V1), "approve", "--source", str(t / "source.mp4"), "--subtitles",
+                            str(t / "subs.json"), "--approval", str(t / "approval.json"), "--confirm-user-approval"],
+                           check=True, capture_output=True)
+            plan = {"version": 1, "fps": 30, "cuts": [], "zoom_events": [], "titles": [], "inserts": [],
+                    "look": {"subtitle_preset": "karaoke"},
+                    "sfx": [{"sound": "chime", "at": 2.0, "db": -6}, {"sound": "keyboard", "at": 6.0, "length": 0.3, "db": -6}]}
+            env = {**os.environ, "REEL_SFX_LIBRARY": str(lib)}
+            args = [sys.executable, str(V2), "render", "--input", str(t / "source.mp4"), "--plan", str(t / "plan.json"),
+                    "--approval", str(t / "approval.json"), "--subtitles", str(t / "subs.json"), "--output", str(t / "out.mp4")]
+
+            def render(p):
+                (t / "plan.json").write_text(json.dumps(p))
+                return subprocess.run(args, capture_output=True, text=True, env=env)
+
+            result = render(plan)
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+            self.assertIn("Sound: 2.00s chime-01 -6 dB", result.stdout)
+            self.assertIn("Sound: 6.00s keyboard-01 -6 dB 0.30s", result.stdout)
+            voice_before = self.peak(t / "out.mp4", 0.5, 1.0)
+            self.assertGreater(self.peak(t / "out.mp4", 2.0, 0.4), voice_before + 6)       # the sound is audible
+            self.assertAlmostEqual(self.peak(t / "out.mp4", 3.2, 0.6), voice_before, delta=0.5)  # voice not ducked
+            self.assertAlmostEqual(self.peak(t / "out.mp4", 6.5, 0.5), voice_before, delta=0.5)  # length=0.3 cut it
+            self.assertAlmostEqual(voice_before, self.peak(t / "source.mp4", 0.5, 1.0), delta=0.6)
+
+            for bad, expect in [
+                ({**plan, "sfx": [{"sound": "chime", "at": 2.0}, {"sound": "click", "at": 3.0}]}, "ближче"),
+                ({**plan, "sfx": [{"sound": "chime", "at": 4.8}]}, "важливо"),        # inside the emphasised word
+                ({**plan, "look": {"subtitle_preset": "karaoke", "sfx": True}}, "not both"),
+            ]:
+                result = render(bad)
+                self.assertNotEqual(result.returncode, 0, expect)
+                self.assertIn(expect, result.stderr + result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -99,8 +99,19 @@ class GraphicPlanTests(unittest.TestCase):
         {"start": 3.2, "end": 6.5, "text": "і як їх виправити"},
     ]}
 
-    def plan(self, rows, header=HEADER):
-        return "# План графіки\n\n" + header + "\n".join(rows) + "\n"
+    FIRST = "**Перші 3 секунди**\n- Причина додивитися: дізнатися три помилки, які псують рілс\n- Відповідь: 0:06–0:09\n\n"
+
+    def plan(self, rows, header=HEADER, first=FIRST):
+        return "# План графіки\n\n" + first + header + "\n".join(rows) + "\n"
+
+    def test_missing_first_seconds_block_is_only_a_warning(self):
+        md = self.plan(["| 1 | 0:00–0:03 | Сьогодні про **помилки** | Крупний план, zoom 1.08 |",
+                        "| 2 | 0:03–0:06.5 | *і як їх* виправити | Титр зверху |"], first="")
+        report = vt.check_graphic_plan(md, duration=6.5, subtitles=self.SUBS)
+        self.assertEqual(report["status"], "WARN")
+        self.assertIn("Перші 3 секунди", report["results"][0]["message"])
+        empty = self.plan(["| 1 | 0:00–0:03 | — | zoom |"], first="- Причина додивитися:\n\n")
+        self.assertEqual(vt.check_graphic_plan(empty, duration=3.0)["status"], "WARN")   # empty reason
 
     def test_valid_plan_passes(self):
         md = self.plan(["| 1 | 0:00–0:03 | Сьогодні про **помилки** | Крупний план, zoom 1.08 |",

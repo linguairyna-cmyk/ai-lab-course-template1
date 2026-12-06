@@ -64,6 +64,11 @@ PRIVACY_PATTERNS = {
     "email address": re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
     "API key / token": re.compile(r"\b(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b"),
 }
+# Deliberately public Drive files, one exact link per file. Only for archives the course owner chose to share
+# with every participant (licence recorded in VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md); any other Drive link fails.
+PUBLIC_DRIVE_ALLOW = {
+    ("VIDEO-EDITING-TOOLKIT/v2/sfx-catalog.json", "drive.google.com/file/d/1EKlCqzlD4rO1lePSOEC8NsaFHcYehVod"),
+}
 EMAIL_ALLOW = re.compile(r"(?:noreply@|no-reply@|@example\.(?:com|org)|@users\.noreply\.github\.com|git@github\.com)", re.I)
 
 
@@ -226,6 +231,8 @@ def check_privacy(files: list[Path]) -> list[str]:
             for label, pattern in PRIVACY_PATTERNS.items():
                 for match in pattern.finditer(line):
                     if label == "email address" and EMAIL_ALLOW.search(match.group(0)):
+                        continue
+                    if (r, match.group(0)) in PUBLIC_DRIVE_ALLOW:
                         continue
                     problems.append(f"{r}:{line_no}: {label} → {match.group(0)[:60]}")
     return problems
