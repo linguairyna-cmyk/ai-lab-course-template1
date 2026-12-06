@@ -2,6 +2,7 @@ name: Carousel Kit tests
 
 on:
   push:
+    branches: [main]
     paths:
       - "03-CAROUSEL-STUDIO/carousel-kit/**"
       - ".github/workflows/carousel-kit-tests.yml"
@@ -10,6 +11,10 @@ on:
       - "03-CAROUSEL-STUDIO/carousel-kit/**"
       - ".github/workflows/carousel-kit-tests.yml"
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
