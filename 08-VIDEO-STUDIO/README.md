@@ -9,6 +9,8 @@
 
 - [VIDEO-EDITING-REFERENCE-LIBRARY.md](VIDEO-EDITING-REFERENCE-LIBRARY.md) — 16 рівноцінних візуальних референсів і п'ять архетипів монтажу.
 - [TEXT-AND-SUBTITLE-SYSTEM.md](TEXT-AND-SUBTITLE-SYSTEM.md) — розміщення тексту, типи субтитрів, safe zones та адаптивна композиція.
+- [SUBTITLE-MASTER-PROMPT_UA.md](SUBTITLE-MASTER-PROMPT_UA.md) — готовий майстер-промпт для цих субтитрів у будь-якому чаті; кольори й шрифти — з дизайн-системи людини.
+- [SUBTITLE-STYLE-LIBRARY_UA.md](SUBTITLE-STYLE-LIBRARY_UA.md) — чотири готові стилі анімованих субтитрів і сім акцентів; кольори й шрифти — з дизайн-системи людини.
 - [CUT-TRANSITION-LIBRARY.md](CUT-TRANSITION-LIBRARY.md) — склейки, камера, переходи та B-roll.
 - [MOTION-GRAPHICS-LIBRARY.md](MOTION-GRAPHICS-LIBRARY.md) — картки, скриншоти, callouts, 3D, схеми та кінетична типографіка.
 - [SOUND-DESIGN-LIBRARY.md](SOUND-DESIGN-LIBRARY.md) — SFX-категорії, Sound Design Plan та правила мікшування.
