@@ -4,7 +4,7 @@ Before every carousel, load .user-profile/design-system.md and, where applicable
 
 A design system is canonical only when Status is APPROVED and approval date/source are recorded. A draft is not binding. A one-off approved change applies only to the current carousel; it does not update the global file. A global refresh requires a proposed diff and explicit approval. If files conflict, flag the conflict.
 
-Apply palette, typography/weights and Ukrainian glyph coverage; grid, canvas, margins and spacing; type scale; image/crop/contrast rules; shape, icon, illustration, texture and shadow style; recurring components; accessibility; prohibited treatments. Do not invent missing colours, fonts or assets. Verify Ukrainian letters і, ї, є, ґ and required weights before marking a font suitable.
+Apply palette, typography/weights and Ukrainian glyph coverage; grid, canvas, margins and spacing; type scale; image/crop/contrast rules; shape, icon, illustration, texture and shadow style; recurring components; accessibility; prohibited treatments. Do not invent missing colours, fonts or assets. A font from the AI LAB font library (`00-START-HERE/FONT-LIBRARY_UA.md`, all with і ї є ґ) is used only when the person picks it or the approved design system names it; it never replaces a design-system font on its own. Verify Ukrainian letters і, ї, є, ґ and required weights before marking a font suitable.
 
 Preserve current approval gates: copy approval → format/photo/material choice → design-plan approval → separate explicit permission to create → Content/Visual/Technical QA. Record the design-system path/version in the handoff.
 

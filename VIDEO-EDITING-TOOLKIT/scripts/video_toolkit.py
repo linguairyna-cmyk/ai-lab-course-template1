@@ -981,7 +981,7 @@ def command_cover_edit(args: argparse.Namespace) -> None:
         changes = cover.apply_edits(spec, args.text, add=args.add, remove=args.remove, text=args.set_text,
                                     move=args.move, place=args.place, halign=args.align, size=args.size,
                                     font=args.font, color=args.color, outline=args.outline, box=args.box,
-                                    width=args.width, base_dir=Path.cwd(), tokens=tokens)
+                                    width=args.width, base_dir=Path.cwd(), tokens=tokens, weight=getattr(args, "weight", None))
     except cover.CoverError as exc:
         raise CodedToolkitError("E_COVER_EDIT", str(exc)) from exc
     if not changes:
@@ -1000,6 +1000,7 @@ def command_cover_fonts(args: argparse.Namespace) -> None:
         path = Path(raw).expanduser()
         rows.append({"name": name, "file": raw, "installed": path.is_file()})
     print(json.dumps(rows, ensure_ascii=False, indent=2))
+    print("Library fonts (montserrat, lora, caveat, ...) take --weight 100–900; list: fonts/font_library.py list.")
     print("A participant's own .ttf/.otf file (e.g. from their design system) can be used by its path in job/.")
 
 
@@ -1905,6 +1906,7 @@ def build_parser() -> argparse.ArgumentParser:
     edit.add_argument("--align", choices=["left", "center", "right"])
     edit.add_argument("--size", help="120, +12, -12, x1.2 or 15%%")
     edit.add_argument("--font", help="Font name (cover-fonts) or a .ttf/.otf path")
+    edit.add_argument("--weight", type=int, help="100–900: thickness for library fonts (300 thin, 600 medium, 900 bold)")
     edit.add_argument("--color", help="#RRGGBB or a design-token colour name")
     edit.add_argument("--outline", type=int)
     edit.add_argument("--box", help="Backing box colour, or off")

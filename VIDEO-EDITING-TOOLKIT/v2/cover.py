@@ -7,8 +7,12 @@ all stay the V1 ones (`video_toolkit.py cover` / `cover-approve`). Nothing here 
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fonts"))
+import font_library  # noqa: E402
 
 W, H = 1080, 1920
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -63,16 +67,20 @@ def page_texts(raw: Any) -> list[dict[str, Any]]:
             continue
         if len(text) > MAX_TEXT:
             raise CoverPageError(f"cover text '{block['id']}' is longer than {MAX_TEXT} characters")
-        font = block.get("font") if block.get("font") in ("sans", "serif", "script") else "sans"
+        library = font_library.fonts()
+        font = block.get("font") if block.get("font") in ("sans", "serif", "script", *library) else "sans"
         weight = int(_num(block.get("weight"), 300, 900, 900))
         weight = min((300, 600, 900), key=lambda w: abs(w - weight))
         align = block.get("align") if block.get("align") in ("left", "center") else "center"
         max_width = int(_num(block.get("max_width"), 200, 1000, 900))
         x = int(_num(block.get("x"), 0, W, W / 2 if align == "center" else 90))
-        out = {"id": block["id"], "text": text, "font": FONT_FILES[(font, weight)],
+        font_path = str(font_library.font_file(font)) if font in library else FONT_FILES[(font, weight)]
+        out = {"id": block["id"], "text": text, "font": font_path,
                "size": int(_num(block.get("size"), 32, 240, 110)), "color": _hex(block.get("color"), "#FFFFFF"),
                "x": x, "y": int(_num(block.get("y"), 0, H - 40, 700)), "align": align, "max_width": max_width,
                "outline": int(_num(block.get("outline"), 0, 16, 0))}
+        if font in library:
+            out["weight"] = font_library.nearest_weight(library[font], weight)
         if block.get("upper"):
             out["uppercase"] = True
         box = block.get("box")

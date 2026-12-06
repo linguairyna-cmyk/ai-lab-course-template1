@@ -1,0 +1,317 @@
+{
+  "$comment": "AI LAB font library: free fonts (SIL Open Font License 1.1) checked for Ukrainian letters і ї є ґ (and capitals). Files are downloaded by font_library.py install and pinned by SHA-256; no font file is committed. Used by REEL AI STUDIO subtitles and covers, and by carousels only when the person picks a library font or their approved design system names one. size_scale: subtitle size factor so the face looks as large as Inter.",
+  "version": 1,
+  "groups": {
+    "sans": "Сучасні без засічок",
+    "serif": "Елегантні із засічками",
+    "accent": "Акцентні",
+    "script": "Рукописні"
+  },
+  "fonts": [
+    {
+      "key": "montserrat",
+      "family": "Montserrat",
+      "group": "sans",
+      "description": "Сучасний геометричний, добре читається в субтитрах і заголовках",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Montserrat",
+      "files": [
+        {
+          "name": "Montserrat[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf",
+          "sha256": "0f7b311b2f3279e4eef9b2f968bcdbab6e28f4daeb1f049f4f278a902bcd82f7",
+          "italic": false
+        },
+        {
+          "name": "Montserrat-Italic[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat-Italic%5Bwght%5D.ttf",
+          "sha256": "51607f316bc020e59f03cbf51543eecffbea501c0b31d73e5b82927c5cca442c",
+          "italic": true
+        }
+      ],
+      "instances": {
+        "100": "Montserrat Thin",
+        "200": "Montserrat ExtraLight",
+        "300": "Montserrat Light",
+        "400": "Montserrat Regular",
+        "500": "Montserrat Medium",
+        "600": "Montserrat SemiBold",
+        "700": "Montserrat Bold",
+        "800": "Montserrat ExtraBold",
+        "900": "Montserrat Black"
+      }
+    },
+    {
+      "key": "manrope",
+      "family": "Manrope",
+      "group": "sans",
+      "description": "М'який сучасний, для основного тексту й спокійних субтитрів",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Manrope",
+      "files": [
+        {
+          "name": "Manrope[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/manrope/Manrope%5Bwght%5D.ttf",
+          "sha256": "3ae11c49db0455a3cc33e37d380f20fdb8c7f8b41dc07625c177e3d87a9d6ae6",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "200": "Manrope ExtraLight",
+        "300": "Manrope Light",
+        "400": "Manrope Regular",
+        "500": "Manrope Medium",
+        "600": "Manrope SemiBold",
+        "700": "Manrope Bold",
+        "800": "Manrope ExtraBold"
+      }
+    },
+    {
+      "key": "onest",
+      "family": "Onest",
+      "group": "sans",
+      "description": "Чистий нейтральний, створений з увагою до кирилиці",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Onest",
+      "files": [
+        {
+          "name": "Onest[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/onest/Onest%5Bwght%5D.ttf",
+          "sha256": "966c5c29b4755da84b6854d5c21dd4eaa2420225d0e9874de602de176d4a9f31",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "100": "Onest Thin",
+        "200": "Onest ExtraLight",
+        "300": "Onest Light",
+        "400": "Onest Regular",
+        "500": "Onest Medium",
+        "600": "Onest SemiBold",
+        "700": "Onest Bold",
+        "800": "Onest ExtraBold",
+        "900": "Onest Black"
+      }
+    },
+    {
+      "key": "playfair",
+      "family": "Playfair Display",
+      "group": "serif",
+      "description": "Контрастний елегантний, для акцентів і обкладинок",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Playfair+Display",
+      "files": [
+        {
+          "name": "PlayfairDisplay[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay%5Bwght%5D.ttf",
+          "sha256": "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6",
+          "italic": false
+        },
+        {
+          "name": "PlayfairDisplay-Italic[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/PlayfairDisplay-Italic%5Bwght%5D.ttf",
+          "sha256": "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b",
+          "italic": true
+        }
+      ],
+      "instances": {
+        "400": "Playfair Display Regular",
+        "500": "Playfair Display Medium",
+        "600": "Playfair Display SemiBold",
+        "700": "Playfair Display Bold",
+        "800": "Playfair Display ExtraBold",
+        "900": "Playfair Display Black"
+      }
+    },
+    {
+      "key": "lora",
+      "family": "Lora",
+      "group": "serif",
+      "description": "Теплий книжковий, читається навіть у довшому тексті",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Lora",
+      "files": [
+        {
+          "name": "Lora[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora%5Bwght%5D.ttf",
+          "sha256": "822a6621ccbe8d97d20ac88c1c41f5615c9c2c202eaa75f272cd452aac6475a7",
+          "italic": false
+        },
+        {
+          "name": "Lora-Italic[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/lora/Lora-Italic%5Bwght%5D.ttf",
+          "sha256": "22d8d8854b53807aa664ca34f2031a9ed57a1d0dea296b8b96cdd3aad937a2b3",
+          "italic": true
+        }
+      ],
+      "instances": {
+        "400": "Lora Regular",
+        "500": "Lora Medium",
+        "600": "Lora SemiBold",
+        "700": "Lora Bold"
+      }
+    },
+    {
+      "key": "cormorant",
+      "family": "Cormorant Garamond",
+      "group": "serif",
+      "description": "Тонкий витончений, для великих заголовків (дрібно не читається)",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Cormorant+Garamond",
+      "files": [
+        {
+          "name": "CormorantGaramond[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/CormorantGaramond%5Bwght%5D.ttf",
+          "sha256": "b20b7d9626dd956b2c5e558692ad328b1f19e3275e2782db4fa07670d83f35e0",
+          "italic": false
+        },
+        {
+          "name": "CormorantGaramond-Italic[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/cormorantgaramond/CormorantGaramond-Italic%5Bwght%5D.ttf",
+          "sha256": "0f48ea6abb2084537854f7174c470991a463b13036309e3b50a81511611c530d",
+          "italic": true
+        }
+      ],
+      "instances": {
+        "300": "Cormorant Garamond Light",
+        "400": "Cormorant Garamond Regular",
+        "500": "Cormorant Garamond Medium",
+        "600": "Cormorant Garamond SemiBold",
+        "700": "Cormorant Garamond Bold"
+      },
+      "size_scale": 1.2
+    },
+    {
+      "key": "unbounded",
+      "family": "Unbounded",
+      "group": "accent",
+      "description": "Широкий виразний, для коротких гучних заголовків",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Unbounded",
+      "files": [
+        {
+          "name": "Unbounded[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/unbounded/Unbounded%5Bwght%5D.ttf",
+          "sha256": "323b511be380c8d474ef030686b71aedde501f8d9cd46da558b7c40454372c3f",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "200": "Unbounded ExtraLight",
+        "300": "Unbounded Light",
+        "400": "Unbounded Regular",
+        "500": "Unbounded Medium",
+        "600": "Unbounded SemiBold",
+        "700": "Unbounded Bold",
+        "800": "Unbounded ExtraBold",
+        "900": "Unbounded Black"
+      }
+    },
+    {
+      "key": "oswald",
+      "family": "Oswald",
+      "group": "accent",
+      "description": "Високий вузький, вміщає довгі слова в один рядок",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Oswald",
+      "files": [
+        {
+          "name": "Oswald[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/oswald/Oswald%5Bwght%5D.ttf",
+          "sha256": "5b38c246e255a12f5712d640d56bcced0472466fc68983d2d0410ec0457c2817",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "200": "Oswald ExtraLight",
+        "300": "Oswald Light",
+        "400": "Oswald Regular",
+        "500": "Oswald Medium",
+        "600": "Oswald SemiBold",
+        "700": "Oswald Bold"
+      },
+      "size_scale": 1.15
+    },
+    {
+      "key": "fira",
+      "family": "Fira Sans Extra Condensed",
+      "group": "accent",
+      "description": "Вузький високий у стилі Bebas Neue, але з кирилицею, для гучних заголовків",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Fira+Sans+Extra+Condensed",
+      "files": [
+        {
+          "name": "FiraSansExtraCondensed-Bold.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/firasansextracondensed/FiraSansExtraCondensed-Bold.ttf",
+          "sha256": "3e385cfbd93c8a924ac4b33b0f33a39dd49c3919dffa2f661091a3f21cc4150e",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "700": "Fira Sans Extra Condensed Bold"
+      },
+      "size_scale": 1.05
+    },
+    {
+      "key": "caveat",
+      "family": "Caveat",
+      "group": "script",
+      "description": "Як написано від руки ручкою, легкий і живий",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Caveat",
+      "files": [
+        {
+          "name": "Caveat[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+          "sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Caveat Regular",
+        "700": "Caveat Bold"
+      },
+      "size_scale": 1.25
+    },
+    {
+      "key": "marck",
+      "family": "Marck Script",
+      "group": "script",
+      "description": "Каліграфічний рукописний, для одного-двох слів",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Marck+Script",
+      "files": [
+        {
+          "name": "MarckScript-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/marckscript/MarckScript-Regular.ttf",
+          "sha256": "504de8cc6f919163bc9afb67b9bc208d258230c5e8d00cb82ec52474f9fafc3b",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Marck Script"
+      },
+      "size_scale": 1.1
+    },
+    {
+      "key": "pacifico",
+      "family": "Pacifico",
+      "group": "script",
+      "description": "Круглий рукописний у стилі вивіски, для коротких акцентів",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Pacifico",
+      "files": [
+        {
+          "name": "Pacifico-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/pacifico/Pacifico-Regular.ttf",
+          "sha256": "5b6c0d5334a7bf77dea52b975c5a0c408878c0f7115ed5b6fb151f634b7bf701",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Pacifico Regular"
+      },
+      "size_scale": 1.2
+    }
+  ]
+}

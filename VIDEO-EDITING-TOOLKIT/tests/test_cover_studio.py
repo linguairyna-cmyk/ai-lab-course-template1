@@ -60,6 +60,18 @@ class SpecAndEditTests(unittest.TestCase):
             cs.apply_edits(data, "title", size=value, base_dir=Path.cwd())
             self.assertEqual(data["texts"][0]["size"], expected)
 
+    def test_library_font_and_weight(self):
+        data = base_spec()
+        self.assertIn("playfair", cs.font_choices())
+        cs.apply_edits(data, "title", font="playfair", weight=900)          # no base_dir: file may be absent in CI
+        self.assertEqual((data["texts"][0]["font"], data["texts"][0]["weight"]), ("playfair", 900))
+        cs.validate_spec(data)
+        data["texts"][0]["weight"] = 50
+        with self.assertRaises(cs.CoverError):
+            cs.validate_spec(data)
+        with self.assertRaises(cs.CoverError):
+            cs.apply_edits(base_spec(), "title", weight=1000)
+
     def test_size_limits(self):
         with self.assertRaises(cs.CoverError):
             cs.apply_edits(base_spec(), "title", size="400", base_dir=Path.cwd())
