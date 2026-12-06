@@ -1,5 +1,5 @@
 {
- "version": "2026-12-06-1f99db4",
+ "version": "2026-12-06-5f4d1cc",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "aa85bb7cdeae3ae6a725874eac9c1c6a3d17bbf7d5619a3ba415a4025b308ad8",
   ".claude/settings.json": "b50a31c4271fc3dc037e01627071a4f7215ab78fbbee365eb9fa613dc4b493ec",
@@ -111,12 +111,12 @@
   ".claude/skills/website-builder/SKILL.md": "9ca856ef05fa2699e62aa07b63d201bd3612798ed8a6ee430cfd9574817a467a",
   ".env.example": "53c23ebc3562e738a15f2f1212eb9347048c9d6f134c07184b24ce3a6cb1b7f2",
   ".gitattributes": "607964054167e2c433796bf128dc5724c35bec7a7bb4579a94333372381aabe6",
-  ".github/workflows/app-production-starter-tests.yml": "8c32cae881719bffd70df208a832cf2e8fb3b7a7e6ff9e8de4d04df530ec9f06",
-  ".github/workflows/carousel-kit-tests.yml": "622113d92f12564246079671ff0dc62e8200093b5f6f0fa36246e8943df32955",
-  ".github/workflows/grid-kit-tests.yml": "5cf65a55c769aa963e77876504dd59892d0eb854ba794de7d5fa1b150adc1ba8",
-  ".github/workflows/prototype-check-tests.yml": "8972828cd2ad15cd8cf046d71964916a4e96d7734cc33d74a76c2d8717189998",
-  ".github/workflows/repo-checks.yml": "3aaff3789964cc22e22858b940d0fb49c455a07e8acaa3f1f5a9486288aaf7a4",
-  ".github/workflows/video-toolkit-tests.yml": "160aca5889bc717dbbcf229ae98cd21ce555ab0ff98862b95fe948e1aad9cf1a",
+  ".github/workflows/app-production-starter-tests.yml": "2df90976949b6fff18b02898e7fa8fefaf6cd7c5b1b3a8e71939e54f525ad966",
+  ".github/workflows/carousel-kit-tests.yml": "c4a89d4add1f8f4dae97cf3df53bcd4b867f6d29c4dffa0693afe4b3cdad0b71",
+  ".github/workflows/grid-kit-tests.yml": "4684baf62fc0e2517855b529f8c2f96ad43f14e2023b5bfec418bbab0e06e0e6",
+  ".github/workflows/prototype-check-tests.yml": "89b8308aca43afcfbc214ec4f0a3f03b137e1e1a0468e19fa789ae5ee1e872b9",
+  ".github/workflows/repo-checks.yml": "6d7338a7f6f4616ff9dde6177ae9384846e82bf7a6076f47f5d5b89e113a15e3",
+  ".github/workflows/video-toolkit-tests.yml": "23b4d0fc87c4cb19a9ab60ef1558c27dbd07a0235bfb2608a58385fb6f88a93e",
   ".gitignore": "9ebce2e4399c5357f28e4f695ddb9ee5ec782183b60b83e4f948ca083801dc50",
   "00-START-HERE/AI-LAB-ACCEPTANCE-TESTS.md": "6c2c159b4a1e7c22de0864fe635355eb09b9eac3fa05982127b75055d1362ef0",
   "00-START-HERE/ASSET_INDEX.md": "8e9142a4d09975b6821ce94ab004f872fdb9b665c9e7bfb13cd57824ea556a7a",
@@ -637,10 +637,24 @@
    "b824b084b6c0b27efa865f7e7bee062880b278710bc4c4609edbac134bc94c80",
    "c3e756edbdff6a443bad198a94d2ded18d2a8e03cce6579bf73c2e04412b75e0"
   ],
+  ".github/workflows/app-production-starter-tests.yml": [
+   "8c32cae881719bffd70df208a832cf2e8fb3b7a7e6ff9e8de4d04df530ec9f06"
+  ],
+  ".github/workflows/carousel-kit-tests.yml": [
+   "622113d92f12564246079671ff0dc62e8200093b5f6f0fa36246e8943df32955"
+  ],
+  ".github/workflows/grid-kit-tests.yml": [
+   "5cf65a55c769aa963e77876504dd59892d0eb854ba794de7d5fa1b150adc1ba8"
+  ],
   ".github/workflows/prototype-check-tests.yml": [
-   "1663520ee2fb7fdbcca61564ba42d52d84eb31080fcea0d65a1f993fc7f80501"
+   "1663520ee2fb7fdbcca61564ba42d52d84eb31080fcea0d65a1f993fc7f80501",
+   "8972828cd2ad15cd8cf046d71964916a4e96d7734cc33d74a76c2d8717189998"
+  ],
+  ".github/workflows/repo-checks.yml": [
+   "3aaff3789964cc22e22858b940d0fb49c455a07e8acaa3f1f5a9486288aaf7a4"
   ],
   ".github/workflows/video-toolkit-tests.yml": [
+   "160aca5889bc717dbbcf229ae98cd21ce555ab0ff98862b95fe948e1aad9cf1a",
    "53e344c501c4103f10b66ed0f4dbe1a3a4673f9b4d082f55478784c71f40b15f",
    "8ad5a4f003dd7bae62fcc32bc276a81a7be60b7e4952e1252e6388b61f0cc2af",
    "ce48724f933b0a00a07a5a933a9571be2d88c1f89d5438ec9729b88412436379",
@@ -991,13 +1005,16 @@
    "89753322a842e901daca0cdd75888500c1ae2f2a0003f9f6de33ad4a8d1e8ff5"
   ],
   "09-SYSTEM-MENU/SKILLS-REGISTRY.json": [
+   "0d2408a146bdf14ad90c7acd7fcf02971a932ea1868e5397bf9956ac3a1730dd",
    "1512a032e2813da661509c0a1b08334fa4181b9e859c807a846a736da234ed68",
    "31854be053a425ce3f446015fffac7a8c6b019d1df4ce7962d52da178e6e9925",
    "3b93b15b60fe59dc64b999440b8724dbca3113720a304e367fe9e429451c1843",
+   "54586c7bbc1790ee544365126f7519885339ab1c1fad43b1f6ad0590078f3ee9",
    "5befc2dfed3275840d2e63300d1d038584ce2648f23fe1048900d293352cf650",
    "960d0a8036ad5415861b88e39ef3b16462dc8b772730b8fe30f03e19f6518661",
    "9ffc4bb33b699ecd72a1b1c107f3e9de22d1aa9e0d6e5a751428ca8569c83979",
    "b22b4b4f76b7eb4da28f844811c7709b089661c2a8336b73f59c0f890bf9e06f",
+   "f0b48bdb59ac3dbbc59431ea0c3549f381a1f8022c846eec469df6921dd70b61",
    "f17425cc7ae290875a9bf9550f12c6f1156fafd70d2dfe30cd260358b132c780",
    "f51e42d14e508340010384c39623f65b0ed11399120e4e7be2042fc060a7a069",
    "f8d3b38aadca2871638fc8e9db05ae2d46f5d0b18e504041e3bc6dfa0643b410"

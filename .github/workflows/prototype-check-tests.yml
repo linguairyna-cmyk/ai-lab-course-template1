@@ -2,6 +2,7 @@ name: Prototype Check tests
 
 on:
   push:
+    branches: [main]
     paths:
       - "scripts/prototype_check.mjs"
       - "tests/prototype_check.test.mjs"
@@ -18,6 +19,10 @@ on:
       - "06-WEBSITE-BUILDER/starter-business-card/**"
       - ".github/workflows/prototype-check-tests.yml"
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
