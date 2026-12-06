@@ -1,9 +1,47 @@
 # Asset licences
 
-V1 ships no third-party media assets. Before adding an SFX, font or graphic asset, record:
+No media files are committed to this repository. Before adding an SFX, font or graphic asset, record:
 
 | Asset | Source / creator | Licence / permission | Attribution required | Date checked |
 |---|---|---|---|---|
 | Great Vibes font | Google Fonts / The Great Vibes Pro Project Authors | SIL Open Font License 1.1 | Keep licence with font when redistributing | 2026-11-29 |
 
 Great Vibes is downloaded at setup time; its binary font file is not committed to this repository. Source and licence: https://github.com/googlefonts/great-vibes and https://github.com/googlefonts/great-vibes/blob/master/OFL.txt.
+
+## AI LAB sound library — REEL AI STUDIO V2
+
+| Asset | Source / creator | Licence / permission | Attribution required | Date checked |
+|---|---|---|---|---|
+| 179 sound effects in 19 groups (table below) | The course owner's own recordings | The owner's statement (2026-12-06): own recordings; every AI LAB participant may use them in their own videos | No | 2026-12-06 |
+
+The audio files are **not committed**. They are one ZIP archive on the owner's Google Drive («Усі, хто має посилання»);
+`python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py setup` (also run by `setup_cloud_environment.sh`) downloads it by link
+(no Google account), checks every file against the SHA-256 pinned in `v2/sfx-catalog.json` and prepares it into
+`assets/sound-effects/library/` (ignored by git). Processing is only technical: 179 files kept out of 205
+(26 exact duplicates removed), silence before the sound cut, trimmed to the group's length with a fade-out, peak −1 dBFS,
+48 kHz stereo 16-bit. If the archive is deleted or closed, the sounds are unavailable and videos are edited without them.
+
+New sounds: only the owner's own recordings or sounds whose licence allows sharing them with every participant; purchased
+sounds stay in a person's private library. Add them to the archive, then to `v2/sfx-catalog.json` (with SHA-256) and here.
+
+| Group | Name | Sounds | When it is used |
+|---|---|---|---|
+| `whoosh-fast` | вжух швидкий | 20 | вставка на весь екран (за 0,25 с до появи) |
+| `click-cyber` | клік кібер | 17 | картка чи віконце поверх кадру |
+| `frame-click` | клацання (перехід кадру) | 5 | напис на екрані зʼявляється |
+| `bass-drop` | бас-дроп | 14 | хук — головна фраза на початку (не більше одного на ролик) |
+| `whoosh-long` | вжух довгий | 27 | перехід до нової частини ролика |
+| `glitch` | глітч, перешкоди | 30 | помилка, міф, «так не треба» (не більше двох разом зі склом) |
+| `glass` | розбите скло | 10 | помилка, міф, «так не треба» (не більше двох разом із глітчем) |
+| `data` | компʼютерні дані | 16 | тема ШІ, технологій, екрани |
+| `whoosh-cyber` | вжух кібер | 9 | тема ШІ, технологій, екрани |
+| `paper-flip` | перегортання аркуша | 7 | список, нотатки, конспект |
+| `paper-crumple` | зімʼятий папір | 3 | закреслити міф, «викидаємо» |
+| `paper-tear` | рваний папір | 3 | закреслити міф, «викидаємо» |
+| `shutter` | затвор камери | 3 | скріншот чи фото у вставці |
+| `chime` | дзвіночок | 4 | результат, успіх, «вийшло» |
+| `clock` | цокання годинника | 1 | дедлайн, «час іде» |
+| `keyboard` | клавіатура | 2 | текст друкується на екрані (довжина = скільки друкується) |
+| `pencil` | олівець | 2 | текст пишеться від руки (1–2 с) |
+| `marker` | маркер | 1 | текст пишеться від руки (1–2 с) |
+| `click` | клік звичайний | 5 | клік по кнопці, вибір |

@@ -1,0 +1,1454 @@
+{
+ "version": 1,
+ "source": {
+  "url": "https://drive.google.com/file/d/1EKlCqzlD4rO1lePSOEC8NsaFHcYehVod/view?usp=drive_link",
+  "archive_root": "пак_звукових_ефектів",
+  "archive_sha256": "1c4762983720b836de5a88a2cb3730f03f545acf4699d4afe039a0470c560f87"
+ },
+ "author": "власні записи власника курсу AI LAB; дозвіл учасникам AI LAB використовувати їх у своїх роликах (заява власника, 2026-12-06)",
+ "processing": "duplicates removed; silence before the sound cut; trimmed to the group's max_seconds with a fade-out; peak -1 dBFS; 48 kHz stereo 16-bit WAV",
+ "levels": {
+  "very_quiet": -30,
+  "quiet": -25,
+  "normal": -20,
+  "accent": -14
+ },
+ "rules": {
+  "min_gap_seconds": 2.5,
+  "max_per_video": {
+   "bass-drop": 1,
+   "glitch+glass": 2
+  },
+  "no_sound_inside_emphasised_word": true,
+  "no_same_file_twice_in_a_row": true,
+  "background_music": false
+ },
+ "groups": [
+  {
+   "id": "whoosh-fast",
+   "name": "вжух швидкий",
+   "folder": "звук_переходи_вжухи/звук_вжух_швидкий",
+   "when": "вставка на весь екран (за 0,25 с до появи)",
+   "level": "normal",
+   "max_seconds": 1.5,
+   "count": 20
+  },
+  {
+   "id": "click-cyber",
+   "name": "клік кібер",
+   "folder": "звук_клік_мишкою/звук_клік_кібер",
+   "when": "картка чи віконце поверх кадру",
+   "level": "quiet",
+   "max_seconds": 1.0,
+   "count": 17
+  },
+  {
+   "id": "frame-click",
+   "name": "клацання (перехід кадру)",
+   "folder": "звук_клацання",
+   "when": "напис на екрані зʼявляється",
+   "level": "quiet",
+   "max_seconds": 0.5,
+   "count": 5
+  },
+  {
+   "id": "bass-drop",
+   "name": "бас-дроп",
+   "folder": "звук_бас_дроп",
+   "when": "хук — головна фраза на початку (не більше одного на ролик)",
+   "level": "accent",
+   "max_seconds": 3.0,
+   "count": 14
+  },
+  {
+   "id": "whoosh-long",
+   "name": "вжух довгий",
+   "folder": "звук_переходи_вжухи/звук_вжух_довгий",
+   "when": "перехід до нової частини ролика",
+   "level": "normal",
+   "max_seconds": 1.5,
+   "count": 27
+  },
+  {
+   "id": "glitch",
+   "name": "глітч, перешкоди",
+   "folder": "звук_глітч_перешкоди",
+   "when": "помилка, міф, «так не треба» (не більше двох разом зі склом)",
+   "level": "normal",
+   "max_seconds": 1.5,
+   "count": 30
+  },
+  {
+   "id": "glass",
+   "name": "розбите скло",
+   "folder": "звук_розбите_скло",
+   "when": "помилка, міф, «так не треба» (не більше двох разом із глітчем)",
+   "level": "normal",
+   "max_seconds": 2.5,
+   "count": 10
+  },
+  {
+   "id": "data",
+   "name": "компʼютерні дані",
+   "folder": "звук_компютерні_дані",
+   "when": "тема ШІ, технологій, екрани",
+   "level": "quiet",
+   "max_seconds": 2.0,
+   "count": 16
+  },
+  {
+   "id": "whoosh-cyber",
+   "name": "вжух кібер",
+   "folder": "звук_переходи_вжухи/звук_вжух_кібер",
+   "when": "тема ШІ, технологій, екрани",
+   "level": "quiet",
+   "max_seconds": 1.5,
+   "count": 9
+  },
+  {
+   "id": "paper-flip",
+   "name": "перегортання аркуша",
+   "folder": "звук_папір/звук_перегортання_аркуша",
+   "when": "список, нотатки, конспект",
+   "level": "quiet",
+   "max_seconds": 1.5,
+   "count": 7
+  },
+  {
+   "id": "paper-crumple",
+   "name": "зімʼятий папір",
+   "folder": "звук_папір/звук_зімятий_папір",
+   "when": "закреслити міф, «викидаємо»",
+   "level": "normal",
+   "max_seconds": 1.5,
+   "count": 3
+  },
+  {
+   "id": "paper-tear",
+   "name": "рваний папір",
+   "folder": "звук_папір/звук_рваний_папір",
+   "when": "закреслити міф, «викидаємо»",
+   "level": "normal",
+   "max_seconds": 1.5,
+   "count": 3
+  },
+  {
+   "id": "shutter",
+   "name": "затвор камери",
+   "folder": "звук_клацання/звук_затвор_камери",
+   "when": "скріншот чи фото у вставці",
+   "level": "quiet",
+   "max_seconds": 1.0,
+   "count": 3
+  },
+  {
+   "id": "chime",
+   "name": "дзвіночок",
+   "folder": "звук_дзвіночок",
+   "when": "результат, успіх, «вийшло»",
+   "level": "normal",
+   "max_seconds": 3.0,
+   "count": 4
+  },
+  {
+   "id": "clock",
+   "name": "цокання годинника",
+   "folder": "звук_цокання_годинника",
+   "when": "дедлайн, «час іде»",
+   "level": "quiet",
+   "max_seconds": 3.0,
+   "count": 1
+  },
+  {
+   "id": "keyboard",
+   "name": "клавіатура",
+   "folder": "звук_клавіатура",
+   "when": "текст друкується на екрані (довжина = скільки друкується)",
+   "level": "very_quiet",
+   "max_seconds": 6.0,
+   "count": 2
+  },
+  {
+   "id": "pencil",
+   "name": "олівець",
+   "folder": "звук_письмо_на_папері/звук_олівець",
+   "when": "текст пишеться від руки (1–2 с)",
+   "level": "very_quiet",
+   "max_seconds": 2.0,
+   "count": 2
+  },
+  {
+   "id": "marker",
+   "name": "маркер",
+   "folder": "звук_письмо_на_папері/звук_маркер",
+   "when": "текст пишеться від руки (1–2 с)",
+   "level": "very_quiet",
+   "max_seconds": 2.0,
+   "count": 1
+  },
+  {
+   "id": "click",
+   "name": "клік звичайний",
+   "folder": "звук_клік_мишкою/звук_клік_звичайний",
+   "when": "клік по кнопці, вибір",
+   "level": "quiet",
+   "max_seconds": 0.5,
+   "count": 5
+  }
+ ],
+ "sounds": [
+  {
+   "id": "whoosh-fast-01",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (1).mp3",
+   "sha256": "142756776d2fd270bf4b96a2728188c6373e49cae08ee77b077e96b9aa1173c8",
+   "start": 0.125
+  },
+  {
+   "id": "whoosh-fast-02",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (10).wav",
+   "sha256": "7735811e91a132bf8cfe8afb0daa5cd6de13a58bc5781b3dc90e38e5590b6d59",
+   "start": 0.177
+  },
+  {
+   "id": "whoosh-fast-03",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (11).wav",
+   "sha256": "81964cc8ac4e20270dac8bfa594891c0d1fa4290a3372e7a1d07d586e5707d2c",
+   "start": 0.129
+  },
+  {
+   "id": "whoosh-fast-04",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (12).mp3",
+   "sha256": "e513a941bd1fa1bc586d749a4636eaffcc205dcc2f550694a93da73c3184b2f9",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-fast-05",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (13).mp3",
+   "sha256": "13982352825a367232325ac842db1a8f1e239c54e289351f71e2e26e564471d4",
+   "start": 0.105
+  },
+  {
+   "id": "whoosh-fast-06",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (14).wav",
+   "sha256": "6ffe2ddb55f070be4fd53d2e3bf3c9ed28fdde3680abf7a98a9f75323006cf92",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-fast-07",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (15).mp3",
+   "sha256": "1b4cde4fb47232b34fc8d36d0f3758ddec52175cf41da977d775c321697a3547",
+   "start": 0.055
+  },
+  {
+   "id": "whoosh-fast-08",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (16).mp3",
+   "sha256": "eeaf03c893bcd2a8171963d0ac98ea391aaa022f8edb88a48d8cb6771ff9d57a",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-fast-09",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (17).mp3",
+   "sha256": "829989a44bbe18c5d78b3592350bf5df2b1008317febe5f1d8f11b35bd883083",
+   "start": 0.056
+  },
+  {
+   "id": "whoosh-fast-10",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (18).wav",
+   "sha256": "19ad706bdcb817bc1e5196452776573976079d61e00bcf84ec74423a37ab189f",
+   "start": 0.144
+  },
+  {
+   "id": "whoosh-fast-11",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (19).wav",
+   "sha256": "b094355de9e186d10d201fbf1c1241a6dd429ea93354d09e33c7c03d69059c2a",
+   "start": 0.493
+  },
+  {
+   "id": "whoosh-fast-12",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (2).mp3",
+   "sha256": "0b8fc4cb202520baba5e36f9512d1be1a2c4a37de9b73e10f7b353bb91cdf188",
+   "start": 0.117
+  },
+  {
+   "id": "whoosh-fast-13",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (20).wav",
+   "sha256": "c079e1e4c6ae494894c4d34281f74718078d35ac0c4f557b4570dbff98692299",
+   "start": 0.524
+  },
+  {
+   "id": "whoosh-fast-14",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (21).wav",
+   "sha256": "b7ec49463f429da82a92911a2bd2e2b2794620ed16dabcd51fa703da9e7af27d",
+   "start": 0.457
+  },
+  {
+   "id": "whoosh-fast-15",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (3).wav",
+   "sha256": "a9d94f480e9f5eee7ded5ee4abab3714000ce64e4c510da2ffe81f8e4cffef7c",
+   "start": 0.065
+  },
+  {
+   "id": "whoosh-fast-16",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (4).mp3",
+   "sha256": "b53dadf09133fa94221b53667481c2234aa5451597dece7099f262b0c16cf5c7",
+   "start": 0.168
+  },
+  {
+   "id": "whoosh-fast-17",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (5).wav",
+   "sha256": "19ae824822fe4dad930767baff0436b836978e2ecfcac1e0f7b5372bfa49f286",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-fast-18",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (6).mp3",
+   "sha256": "1445fe86903ddfafefe1b66a58b4bf8b5f2936c718a751979a3bc4a8dad6d472",
+   "start": 0.027
+  },
+  {
+   "id": "whoosh-fast-19",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (8).mp3",
+   "sha256": "962f50d10e1cc699dad3b6b1acc787fbb7d80c349aec4e6bfe0da713280ec6c0",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-fast-20",
+   "group": "whoosh-fast",
+   "original": "звук_переходи_вжухи/звук_вжух_швидкий/Быстрый (9).wav",
+   "sha256": "b6643eff9f09f838216cf93b0d7371046125e9e13ca877b4d0f2c3e1fec4d828",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-01",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (1).wav",
+   "sha256": "d239bb156307e23801194c760dd38010b013beb3270e328738518fff64b92c90",
+   "start": 0.028
+  },
+  {
+   "id": "click-cyber-02",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (10).wav",
+   "sha256": "ae0e8ea44262e47ba158fc80d0dfa220b4eca264b53b4c92ded976329fe088c7",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-03",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (11).wav",
+   "sha256": "1ab66115b9c3624e9668c8ed26e5f7eed4b29427ebfa62f758f99f2da63dc141",
+   "start": 0.056
+  },
+  {
+   "id": "click-cyber-04",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (12).wav",
+   "sha256": "ae5a45eb4aa08fa7032dfe4b38bc1beecdaa9a125c01ee04058ff7740a8f5f60",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-05",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (13).wav",
+   "sha256": "fd80041c10ef270f84b6f0a6c65ea62fcdc66a91bbe17e300679f9c56812f0da",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-06",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (14).wav",
+   "sha256": "28929b49e074eb5e18a788c5b5b2e9d87eb48d9f6e58c3ac63ea4dcb8bd84743",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-07",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (15).wav",
+   "sha256": "9263cc9be7acdc1bf95193efdf845f4ce42f94fb7bbbe38704a04d1fe67e2955",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-08",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (16).wav",
+   "sha256": "11bd2b271085905c2caa6865a51e5968e15e20f56e8b48ddb54134bc50d20a44",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-09",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (17).wav",
+   "sha256": "a12d8554051a90495e4f49d05da0f34ec6a1e0f05e7af21b9ff595a2e09dd840",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-10",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (2).wav",
+   "sha256": "3fdd33f59bf77ffcad9da34c9d097e6932a6983ec5e913c97be79a5fd25e8359",
+   "start": 0.041
+  },
+  {
+   "id": "click-cyber-11",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (3).wav",
+   "sha256": "8c5f45af05934198e4a29879ad70239462a08e0f8fe468c5bc6d61260d2831a7",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-12",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (4).wav",
+   "sha256": "f44e1372c1cf9aa5a89e2aac48ef060647749d5984386a2b2bc8a3b213cf0257",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-13",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (5).wav",
+   "sha256": "32a6de295c06502278e50bf32741bbf171c5dc324df0b1f29c72627634bf51cd",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-14",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (6).wav",
+   "sha256": "8a162f734058a68f378194a02c0d62fc6fec33af621fe42d93051819d87a96a7",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-15",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (7).wav",
+   "sha256": "a9b6dff8c215e3c4976f4988ca30a73ff06521e73ddbb18242af7dc164bb4732",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-16",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (8).wav",
+   "sha256": "71a4894f75f2548fc8da07f2a03a0303a8c18e2e3ec6df1e0df5fe153e76ca1a",
+   "start": 0.0
+  },
+  {
+   "id": "click-cyber-17",
+   "group": "click-cyber",
+   "original": "звук_клік_мишкою/звук_клік_кібер/Техно (9).wav",
+   "sha256": "1298d4bd9d83dbc8a381c73ee795c39046e1b08c7f383f60180854d05e079885",
+   "start": 0.0
+  },
+  {
+   "id": "frame-click-01",
+   "group": "frame-click",
+   "original": "звук_клацання/Щелчок перехода кадров (1).mp3",
+   "sha256": "1f06dd03833ae46875817da9ae0e20bb7c591379dd40a83b8ff0d67fa63594d7",
+   "start": 0.0
+  },
+  {
+   "id": "frame-click-02",
+   "group": "frame-click",
+   "original": "звук_клацання/Щелчок перехода кадров (2).mp3",
+   "sha256": "538e847018b7808f74dd3399bd643f93bc522f5ed53ba2504b0222bd8253bf7c",
+   "start": 0.0
+  },
+  {
+   "id": "frame-click-03",
+   "group": "frame-click",
+   "original": "звук_клацання/Щелчок перехода кадров (3).mp3",
+   "sha256": "296790d02d70dfc62e6aaf0bf0826e634fadae0c6e1f9302a76c8dcefbe2e77f",
+   "start": 0.0
+  },
+  {
+   "id": "frame-click-04",
+   "group": "frame-click",
+   "original": "звук_клацання/Щелчок перехода кадров (5).mp3",
+   "sha256": "39567b839b2ad08ba179abd21d3bee20bab8e6f8a6c6e7a7d015a510e0fa9ff7",
+   "start": 0.0
+  },
+  {
+   "id": "frame-click-05",
+   "group": "frame-click",
+   "original": "звук_клацання/Щелчок перехода кадров (6).mp3",
+   "sha256": "f8007d42aa5539e27db6925083818f2a246384298066a4cb069e9a0364912099",
+   "start": 0.0
+  },
+  {
+   "id": "bass-drop-01",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (1).wav",
+   "sha256": "b7cf062e018fc90cf2d56067d02306a48335363bdb41b53180d2e4a4f71df327",
+   "start": 0.086
+  },
+  {
+   "id": "bass-drop-02",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (10).wav",
+   "sha256": "2d3ac913334471d4aa0db9652d0717316c71c7585a4f42d7bdd03a56464381fc",
+   "start": 0.0
+  },
+  {
+   "id": "bass-drop-03",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (11).wav",
+   "sha256": "e22020643eef370e8f607f546dba8ff4b441f6dbc7459a2676e1a0a2df2fcfbd",
+   "start": 0.074
+  },
+  {
+   "id": "bass-drop-04",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (12).wav",
+   "sha256": "21819b493af3b07180ee0d8ea21bca8450d0c5b8908771d80344a60fc32b057b",
+   "start": 0.033
+  },
+  {
+   "id": "bass-drop-05",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (13).wav",
+   "sha256": "f06c1321b7db493540a8f80ba3375fbcdeef8b7acf2a071ef526accf5dbbc72d",
+   "start": 0.175
+  },
+  {
+   "id": "bass-drop-06",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (14).mp3",
+   "sha256": "66f922a6d089e2c1c5d63ea2ff400c0b2105bd7c0b5e6d3b5c8d11eebffa3f10",
+   "start": 0.049
+  },
+  {
+   "id": "bass-drop-07",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (2).wav",
+   "sha256": "1e373f52ebc50433001d19d91111dd45dc59ae474991c0e612ad9513dfd5a1d9",
+   "start": 0.0
+  },
+  {
+   "id": "bass-drop-08",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (3).wav",
+   "sha256": "eec566ebad0444fb387a602dd2d93f849916bfd33faca6657c89d2cae2788a30",
+   "start": 0.074
+  },
+  {
+   "id": "bass-drop-09",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (4).wav",
+   "sha256": "7b4248cc28a41fa4c49b997a2acf285d7ea87cd31b5e1957413c45b933a48a66",
+   "start": 0.0
+  },
+  {
+   "id": "bass-drop-10",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (5).wav",
+   "sha256": "48d40a2ec2eeb42ba5d481e4baef3306c40cd7aa52373faa189441de45607f51",
+   "start": 0.0
+  },
+  {
+   "id": "bass-drop-11",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (6).wav",
+   "sha256": "f906c3cca2cbef9408006d2cdd03011c0eaf50049cbc022de0571589195968ce",
+   "start": 0.063
+  },
+  {
+   "id": "bass-drop-12",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (7).wav",
+   "sha256": "be681bfa721d045120d6abbf2ad0d6d40353969151f5f69f72d2fe213ab49379",
+   "start": 0.0
+  },
+  {
+   "id": "bass-drop-13",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (8).wav",
+   "sha256": "169a03353a4167bbf384358973c6c31a5567b0ef8b7f27658cdb92a426ab5e56",
+   "start": 0.241
+  },
+  {
+   "id": "bass-drop-14",
+   "group": "bass-drop",
+   "original": "звук_бас_дроп/Басс дроп (9).wav",
+   "sha256": "ee710b4580bd6278d3b085698c7b65dfbd00d6e3d80bf62099d58bb03f233d22",
+   "start": 0.176
+  },
+  {
+   "id": "whoosh-long-01",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (1).mp3",
+   "sha256": "c1a91ffe1c770dca246c00caf34c1ba49b6b6ee235c943734e7c0cd84bc0dfda",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-long-02",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (10).wav",
+   "sha256": "5a9ca871b194ae001f83d2d4eb42436469812156d0424a5b58aca1229f9dacdd",
+   "start": 0.317
+  },
+  {
+   "id": "whoosh-long-03",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (11).mp3",
+   "sha256": "7d96b2d1739abc3a594321f4b95f6492b743e192767d76c0659d96553c05a37d",
+   "start": 0.147
+  },
+  {
+   "id": "whoosh-long-04",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (12).wav",
+   "sha256": "d06ca1de8badc15e3fd32dfccb06033bd090234b4f2ca29cb8d908aa81d09510",
+   "start": 0.309
+  },
+  {
+   "id": "whoosh-long-05",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (13).mp3",
+   "sha256": "85898900330f74d921b544e97d08e6908e55d010b6757df4702c44d9007da579",
+   "start": 0.062
+  },
+  {
+   "id": "whoosh-long-06",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (14).wav",
+   "sha256": "877a4fa8fb1cb7b5c7ee123b078e7658d916a604a6671b91a0efc18a0e34d755",
+   "start": 0.154
+  },
+  {
+   "id": "whoosh-long-07",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (15).mp3",
+   "sha256": "bf4cb17bd62df5a6e6328dbcd81e297e41a5f6a7b51d0195bdbf4a330800f83b",
+   "start": 0.183
+  },
+  {
+   "id": "whoosh-long-08",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (16).mp3",
+   "sha256": "b2922d5928c0fc7b68edd5f313d34dd49d94baf1a1a52d3119a4f5441f19882e",
+   "start": 0.02
+  },
+  {
+   "id": "whoosh-long-09",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (17).mp3",
+   "sha256": "35c89186778cac5bce9ade81c2cfaa952650a17f4035c8bcc615cde087985354",
+   "start": 0.034
+  },
+  {
+   "id": "whoosh-long-10",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (18).mp3",
+   "sha256": "4278e32f65cb01a62a114364d0994c2d4a89def16f098216b992b3c353c7ea1d",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-long-11",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (19).mp3",
+   "sha256": "3222ec9eda408f27979ad38f682918a6413aeb372eac431342d8b067914c7d3b",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-long-12",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (2).wav",
+   "sha256": "72c9910a30f81a85c698fb19583f2154cbaf0eaeb338a29428244d7f54725749",
+   "start": 0.245
+  },
+  {
+   "id": "whoosh-long-13",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (20).mp3",
+   "sha256": "fd7ecb3fb3521e3a8a8bea0b53a5eaaf813042cc5f64076a1b5da2327dd03544",
+   "start": 0.367
+  },
+  {
+   "id": "whoosh-long-14",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (21).mp3",
+   "sha256": "ecf90175d68ff82d925d7153274ef6ffbf3c861615bebf1db2e1216f6a1642cf",
+   "start": 0.219
+  },
+  {
+   "id": "whoosh-long-15",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (22).wav",
+   "sha256": "4a474ebee09ae50b60a8866925ea5ba9503469bd1d22e11f304263a85b5e1205",
+   "start": 0.103
+  },
+  {
+   "id": "whoosh-long-16",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (23).wav",
+   "sha256": "446f133456dee23d45970ba58c93ff0a7b0fe423d876e31468c925ca09d816fb",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-long-17",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (24).wav",
+   "sha256": "a57abf68f25b1bafcdb3065f3fb69ee8e76c06fe423745aac89cc65587b03d6e",
+   "start": 0.732
+  },
+  {
+   "id": "whoosh-long-18",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (25).wav",
+   "sha256": "7f8c37b8249654c90a112a3458413bc3113471fe0cc44958b0c5fbde23d69c5b",
+   "start": 0.679
+  },
+  {
+   "id": "whoosh-long-19",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (26).wav",
+   "sha256": "5175c1ffe0a2a84d49704b43a6028177bacd6e1a2fb8b00dafcd8b7d2edcd85f",
+   "start": 0.522
+  },
+  {
+   "id": "whoosh-long-20",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (27).mp3",
+   "sha256": "bf26463ef30c461b95fcc05f1f348bd43a4a7163e9c2f4b372f77f996d787a57",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-long-21",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (28).mp3",
+   "sha256": "abadc4d93437b9bb5ed681be0730ef2392558854bb1b66ecacfd4757eaab2378",
+   "start": 0.0
+  },
+  {
+   "id": "whoosh-long-22",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (3).mp3",
+   "sha256": "c5d4e1e6223be49712757739fd8e4a645e2c248463866696cd4c6b0b482b661f",
+   "start": 0.149
+  },
+  {
+   "id": "whoosh-long-23",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (5).mp3",
+   "sha256": "86d99184d106c2e24b5ffea7aec583ed24623ad31e28c7fe6a5a7578cba5e65b",
+   "start": 0.176
+  },
+  {
+   "id": "whoosh-long-24",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (6).wav",
+   "sha256": "5cb2dd1593ff582fc83b5d92bfc15df4e92b8dd3b1074cc50a5b915b7b071edf",
+   "start": 0.243
+  },
+  {
+   "id": "whoosh-long-25",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (7).mp3",
+   "sha256": "46fd0be9dda9df257a3018ab391342566cda03219f621a5a687b3c6c98a42b8b",
+   "start": 0.086
+  },
+  {
+   "id": "whoosh-long-26",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (8).wav",
+   "sha256": "ffa90afe4ce2642dc6f370fa45988ea173bd251ff86d57123fa8b46bc9afbea0",
+   "start": 0.309
+  },
+  {
+   "id": "whoosh-long-27",
+   "group": "whoosh-long",
+   "original": "звук_переходи_вжухи/звук_вжух_довгий/Длительный (9).mp3",
+   "sha256": "e8a7fd96aa749ba4f04522ed28ddb30fc6af350ed29cea9a927e89b2033237ac",
+   "start": 0.042
+  },
+  {
+   "id": "glitch-01",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (1).wav",
+   "sha256": "bbc59d62d367a95fe44e069d26e945592c5bba4e734c67e60dae88d93fbb5807",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-02",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (10).wav",
+   "sha256": "e53e372fb9b1ac82c1d408b6032b1de116575079ba17a6016bfd19c58c1e494a",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-03",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (11).wav",
+   "sha256": "ad0e44b99c56ac03b6c36979c79857af0dbe72d23ba89df0d042cccae2933d37",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-04",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (12).wav",
+   "sha256": "12f85bf2a2d5e59b88d689f7a7fbbb0ff5fb8dd5739ff62eb0a2e555b13a4ee5",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-05",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (13).wav",
+   "sha256": "fe814f1193860f74c2b725356f24af62a5d25c52b851ec69afa5f05f0754f338",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-06",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (14).wav",
+   "sha256": "cd4478121b09746aa467f8419f66b223f50b63c9f8263cf0e92c2195cdb0c3fe",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-07",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (15).wav",
+   "sha256": "b63df83a1a7fc489aa717568547f8342a73c17963337ee388ce1f6ef9ee7f488",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-08",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (16).wav",
+   "sha256": "2b063b5428fee2a9e7eeab6adf882f7f31086a6380e0299e33c314675c286512",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-09",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (17).wav",
+   "sha256": "80b830ba13472bf14c44e90314ef041bbb07770c89d5b216939659a295a75b7b",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-10",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (18).wav",
+   "sha256": "00b7abe95b38a38101e5389d3a27b23000edd0b16db1b08c1ec4237a2c3560a6",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-11",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (19).wav",
+   "sha256": "19fc369edc85b69b5f9c332315f292910232018f44568bd2e7a955639b887bc8",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-12",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (2).wav",
+   "sha256": "cfcded0eaade5919c01109dc29bb5120328631be4efdcec6077117c83363de57",
+   "start": 0.174
+  },
+  {
+   "id": "glitch-13",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (20).wav",
+   "sha256": "d3c37a44403a727a4a69945e7d73e75e5b597c32b3f174deae19a697a79f6d64",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-14",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (21).wav",
+   "sha256": "652ec08bdad3e41248d14390add9e9f446728865094432882f9b9b688cbcaa18",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-15",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (22).wav",
+   "sha256": "8c87311cf25d3f62c6e328b4e3047d4741e70b494837a3357cdd4850e5a2b74f",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-16",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (24).wav",
+   "sha256": "ad2c9f21bd90c61e589a40c68b36e640242d06a3d646470587183811852ff7af",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-17",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (25).wav",
+   "sha256": "3f8a24dde760538ff9798c23a827d544d5ce733c73c78f436dd603a9d8ef8e76",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-18",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (26).wav",
+   "sha256": "9bae19577eceffe446e687cf7dda751aa244e395b77a3450aa47bceb48410dfc",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-19",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (27).wav",
+   "sha256": "019f1864d5c2270486951732388654bacd5db31421345f4c678a7e534eb38d97",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-20",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (28).wav",
+   "sha256": "5af50f14be82e3bf970c4410c685828b87f9bb8944e7905ff6674684dec62520",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-21",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (29).wav",
+   "sha256": "46f50757af0381ae32a3681e381074456115dd7956bfe6b446d1de19c1ea69fa",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-22",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (3).wav",
+   "sha256": "e0659b9ca4aa482cfb42eee9d24a654eab2c8ea47733d603542ef4e37ae1640d",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-23",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (30).wav",
+   "sha256": "9419cff14467d5338a408ac6ef1bfbd582717c7ac59ecb1fa0d72726501b0afb",
+   "start": 0.067
+  },
+  {
+   "id": "glitch-24",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (31).wav",
+   "sha256": "5a2b65d1332d68710be26287972c87309c3917bc53291dfcdafcabf60fb8bddb",
+   "start": 0.183
+  },
+  {
+   "id": "glitch-25",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (34).wav",
+   "sha256": "0ed8758e60d66b5509f6a43f50c88eef606b3a902210da0ede10d480e0cba28a",
+   "start": 0.147
+  },
+  {
+   "id": "glitch-26",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (35).wav",
+   "sha256": "cef681c17fb0c2a2bf01e71db310bd38bee4b9dd23509f5febfc4a384e5ec2d7",
+   "start": 0.131
+  },
+  {
+   "id": "glitch-27",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (36).wav",
+   "sha256": "384058bb0a747b2b2064a007d61bf2674d5db96681f86a36d409d411d23350af",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-28",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (39).wav",
+   "sha256": "e2716be7afe6ac37ce56ba0aabd117a3ba5859532b9f62fb56d06914365cfa43",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-29",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (6).wav",
+   "sha256": "82cd845df7189661e5e322c0c06b9d5b5e25f1c0289960209b822378fe89f5e5",
+   "start": 0.0
+  },
+  {
+   "id": "glitch-30",
+   "group": "glitch",
+   "original": "звук_глітч_перешкоди/Помеха (8).wav",
+   "sha256": "ba5fa30bd59fb559c6dedbd63e8248ccd6009ca8d25f3e4f078b4eb8973364f4",
+   "start": 0.0
+  },
+  {
+   "id": "glass-01",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (1).wav",
+   "sha256": "dd7494a826f276ae2837b1b3ba8ee0fbc8ce59f15f54a2d8e0dbc81a805259cd",
+   "start": 0.257
+  },
+  {
+   "id": "glass-02",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (10).wav",
+   "sha256": "634b5b57710ea4dc94b506a82fb079b6adfbcb18754b99f4cf9c91d67a1c01c0",
+   "start": 0.218
+  },
+  {
+   "id": "glass-03",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (2).wav",
+   "sha256": "a3a1893104b00779684a73f0d9a8b137073d890e654f26fb281852770c06ecf7",
+   "start": 0.329
+  },
+  {
+   "id": "glass-04",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (3).wav",
+   "sha256": "628fd3c661d2a39783ddc31f7cd299c1604bec552e2572790cdc7488ecbdf7ae",
+   "start": 0.068
+  },
+  {
+   "id": "glass-05",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (4).wav",
+   "sha256": "6490c906545c7d3a4e09e7ca2571e271b7e1f79dd32c72c47ee8ef3d6690b7de",
+   "start": 0.156
+  },
+  {
+   "id": "glass-06",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (5).wav",
+   "sha256": "48b9e889cbe32a58510b14d48eb96f2a53c08be2a6f3fb6eddf1ee83970b995d",
+   "start": 0.216
+  },
+  {
+   "id": "glass-07",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (6).wav",
+   "sha256": "72668f285b54e0bae077363a4e7fc6e5005f4365de2a98f0b5c67aa4640a6842",
+   "start": 0.06
+  },
+  {
+   "id": "glass-08",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (7).wav",
+   "sha256": "7d959a6f5dfca56918f12814029b898dae4a87e97da9d23cb392747da2711219",
+   "start": 0.506
+  },
+  {
+   "id": "glass-09",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (8).wav",
+   "sha256": "78c8f2f7e9e0b5cb88c2fd83d7e945f7d41c1bed95309fc21db7292a96f8583d",
+   "start": 0.203
+  },
+  {
+   "id": "glass-10",
+   "group": "glass",
+   "original": "звук_розбите_скло/Разбитое стекло (9).wav",
+   "sha256": "3ab530f85c44365b186e4d883b7ac97ca6b721713179aea67324c1ece8f38482",
+   "start": 0.548
+  },
+  {
+   "id": "data-01",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (1).wav",
+   "sha256": "16c848f1247cf5c765e71967b32298dd82d74dc189c46cf4705e1322431cda98",
+   "start": 0.052
+  },
+  {
+   "id": "data-02",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (10).wav",
+   "sha256": "cd691b67a1ec3cfb2f0dd8e7d571bb6b52ea4aa05ca990eee7646e8c51f4b886",
+   "start": 0.089
+  },
+  {
+   "id": "data-03",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (11).wav",
+   "sha256": "5a8b6c1f857a9ba68bb41205e5cb4318942266ad8885261ae343287acd3b49a3",
+   "start": 0.095
+  },
+  {
+   "id": "data-04",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (12).wav",
+   "sha256": "b2fcc9c710a6fb39325d960959a098c3e4dfbcd04a2c21db114c2873ad3e5574",
+   "start": 0.022
+  },
+  {
+   "id": "data-05",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (13).wav",
+   "sha256": "77f1a4f50ad857f4725117adc924ca10e176c9e0b1b3db189e5c1b80571ac1fb",
+   "start": 0.1
+  },
+  {
+   "id": "data-06",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (14).wav",
+   "sha256": "01d6f6941bd0c6e2e3e5321743449c01a0f3a8b1da2ed49222614e0e75b23570",
+   "start": 0.0
+  },
+  {
+   "id": "data-07",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (15).wav",
+   "sha256": "59f466f59090f8d5d30bb23d3c03e32e3b928717113cd89bb2bb2a1a6b8e6b8d",
+   "start": 0.45
+  },
+  {
+   "id": "data-08",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (16).wav",
+   "sha256": "1d590d166e96da5caff9bfb969fe728db52308b89fdd3e5e610cdf6790330641",
+   "start": 0.027
+  },
+  {
+   "id": "data-09",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (2).wav",
+   "sha256": "5df620b321c3b7add17a1fdfeb49a50860645bf7399d463afa7ca73b5b027578",
+   "start": 0.169
+  },
+  {
+   "id": "data-10",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (3).wav",
+   "sha256": "a0bf9f522c0ab27a716ef31754e345a86f991513dc4ef4e2f559cea7fab135fc",
+   "start": 0.165
+  },
+  {
+   "id": "data-11",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (4).wav",
+   "sha256": "b768f892ac008b201933ecda648559b6a617649c81336c809fc6ab8be26794da",
+   "start": 0.162
+  },
+  {
+   "id": "data-12",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (5).wav",
+   "sha256": "08d435a96550edb6591d6882eb708cffa927945d1b1aa4ef1e549ec5ff59642a",
+   "start": 0.167
+  },
+  {
+   "id": "data-13",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (6).wav",
+   "sha256": "f01db455657860b373adfa8f92f2df9f331d71acfc505375ed105c20101db51a",
+   "start": 0.164
+  },
+  {
+   "id": "data-14",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (7).wav",
+   "sha256": "9082aafc91485895f822e9e96a7a33351ff435f52bb23696a477062893b5187b",
+   "start": 0.165
+  },
+  {
+   "id": "data-15",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (8).wav",
+   "sha256": "997a18e42af6fa422b014e68d7b4365a08da33a85e7f5221a73a834e57b436d0",
+   "start": 0.166
+  },
+  {
+   "id": "data-16",
+   "group": "data",
+   "original": "звук_компютерні_дані/Данные (9).wav",
+   "sha256": "b66a1c10203481b1f818bcb4e1d1db378a54cf108d6b69d8dc33fe3d34f05a7b",
+   "start": 0.166
+  },
+  {
+   "id": "whoosh-cyber-01",
+   "group": "whoosh-cyber",
+   "original": "звук_переходи_вжухи/звук_вжух_кібер/Техно (1).wav",
+   "sha256": "52db863de952df6bde335f15950b275f1fe73907909de36ff274c0245480feb3",
+   "start": 0.259
+  },
+  {
+   "id": "whoosh-cyber-02",
+   "group": "whoosh-cyber",
+   "original": "звук_переходи_вжухи/звук_вжух_кібер/Техно (10).wav",
+   "sha256": "ca5ea24c12ba718ff1e5721134c2b164f024b1df5c4da4c0734d8061929bff33",
+   "start": 0.058
+  },
+  {
+   "id": "whoosh-cyber-03",
+   "group": "whoosh-cyber",
+   "original": "звук_переходи_вжухи/звук_вжух_кібер/Техно (11).wav",
+   "sha256": "0813c18084a8514d95a981a7266aecd353de93d15b7f5267dbb577a12971fe11",
+   "start": 0.081
+  },
+  {
+   "id": "whoosh-cyber-04",
+   "group": "whoosh-cyber",
+   "original": "звук_переходи_вжухи/звук_вжух_кібер/Техно (2).wav",
+   "sha256": "29b4785aefcd9432df5544d537277d8291b7d844f2a84b1ee5fe19fb9798f740",
+   "start": 0.07
+  },
+  {
+   "id": "whoosh-cyber-05",
+   "group": "whoosh-cyber",
+   "original": "звук_переходи_вжухи/звук_вжух_кібер/Техно (3).wav",
+   "sha256": "615229fd13c80b22c1d9ac96aa03b1eb27c5b23a0708b29f98d85f05abc5de78",
+   "start": 0.026
+  },
+  {
+   "id": "whoosh-cyber-06",
+   "group": "whoosh-cyber",
+   "original": "звук_переходи_вжухи/звук_вжух_кібер/Техно (4).wav",
+   "sha256": "b6186acac4a74d98e79081b47052211ec027dd5fda171ed818fab6b8b7f8cf6c",
+   "start": 0.08
+  },
+  {
+   "id": "whoosh-cyber-07",
+   "group": "whoosh-cyber",
+   "original": "звук_переходи_вжухи/звук_вжух_кібер/Техно (6).wav",
+   "sha256": "2f5429278e250cb20efc918a155e4f81faa205c5ad4dbf28ef2ac69400d3d999",
+   "start": 0.076
+  },
+  {
+   "id": "whoosh-cyber-08",
+   "group": "whoosh-cyber",
+   "original": "звук_переходи_вжухи/звук_вжух_кібер/Техно (8).wav",
+   "sha256": "c89416986749f48212a1b05860fd180a520afc241ba83f399bb3a22a7282861b",
+   "start": 0.183
+  },
+  {
+   "id": "whoosh-cyber-09",
+   "group": "whoosh-cyber",
+   "original": "звук_переходи_вжухи/звук_вжух_кібер/Техно (9).wav",
+   "sha256": "19e4252286cb05b4923a20cc191712fb5ec0a076f58dff55986f8c2f847a0ed7",
+   "start": 0.077
+  },
+  {
+   "id": "paper-flip-01",
+   "group": "paper-flip",
+   "original": "звук_папір/звук_перегортання_аркуша/Большой лист (1).wav",
+   "sha256": "3a75061c8f7468bbd6679e0784f03005e4d286579981acd619ffda3fa871f5db",
+   "start": 0.264
+  },
+  {
+   "id": "paper-flip-02",
+   "group": "paper-flip",
+   "original": "звук_папір/звук_перегортання_аркуша/Большой лист (2).wav",
+   "sha256": "3249cfe79a1cea9c08874c8a7623470866828088e2546b1cd525c3c9609783c8",
+   "start": 0.338
+  },
+  {
+   "id": "paper-flip-03",
+   "group": "paper-flip",
+   "original": "звук_папір/звук_перегортання_аркуша/Большой лист (3).wav",
+   "sha256": "157c99c13263803a216e7d8ffa83e6ec3f280a8f77206a47598e683aad055eec",
+   "start": 0.256
+  },
+  {
+   "id": "paper-flip-04",
+   "group": "paper-flip",
+   "original": "звук_папір/звук_перегортання_аркуша/Быстро (1).wav",
+   "sha256": "7890f96d48beb14b150899b404f09265e5209c5056d61c177d7b8ba3ad0da57b",
+   "start": 0.286
+  },
+  {
+   "id": "paper-flip-05",
+   "group": "paper-flip",
+   "original": "звук_папір/звук_перегортання_аркуша/Быстро (2).wav",
+   "sha256": "6dfc8e1aa177cf800e532982dbcc8d839a46a89b8f8996d2f2ac9d3c11316a5d",
+   "start": 0.284
+  },
+  {
+   "id": "paper-flip-06",
+   "group": "paper-flip",
+   "original": "звук_папір/звук_перегортання_аркуша/Быстро (3).wav",
+   "sha256": "408ac3ef4efabf51284986727053087388e65b28b27dcc81a2d65c1d917b30c0",
+   "start": 0.0
+  },
+  {
+   "id": "paper-flip-07",
+   "group": "paper-flip",
+   "original": "звук_папір/звук_перегортання_аркуша/Маленький лист.wav",
+   "sha256": "740646c3c9c79798df2edd38b4df7719cf1f07b0adfe98a379956097ec44c00f",
+   "start": 0.167
+  },
+  {
+   "id": "paper-crumple-01",
+   "group": "paper-crumple",
+   "original": "звук_папір/звук_зімятий_папір/Смятая бумага (1).wav",
+   "sha256": "ee04eb2f1ff32da2628d1ce23fbc071b3c0dddd3074299b9e46753596fd66f35",
+   "start": 0.319
+  },
+  {
+   "id": "paper-crumple-02",
+   "group": "paper-crumple",
+   "original": "звук_папір/звук_зімятий_папір/Смятая бумага (2).wav",
+   "sha256": "8ea6c72491847e594c9831613cedc97f4effb89158ae07b1bf94918828fb8b41",
+   "start": 0.217
+  },
+  {
+   "id": "paper-crumple-03",
+   "group": "paper-crumple",
+   "original": "звук_папір/звук_зімятий_папір/Смятая бумага (3).wav",
+   "sha256": "d04e1343b1d0fa5e1f8c836013f0f7bea8b78ccd879f1641a944698be231972a",
+   "start": 0.158
+  },
+  {
+   "id": "paper-tear-01",
+   "group": "paper-tear",
+   "original": "звук_папір/звук_рваний_папір/Разорванная бумага (1).mp3",
+   "sha256": "64a85728014be4d8878649da6f4db6f6f4f6b0b48f96961bae5c315680150d48",
+   "start": 0.066
+  },
+  {
+   "id": "paper-tear-02",
+   "group": "paper-tear",
+   "original": "звук_папір/звук_рваний_папір/Разорванная бумага (2).mp3",
+   "sha256": "9ba9c4c7e7faadfa0bb7e42f4f96b4ca0861f0514591d4e1748a6b52653104f8",
+   "start": 0.121
+  },
+  {
+   "id": "paper-tear-03",
+   "group": "paper-tear",
+   "original": "звук_папір/звук_рваний_папір/Разорванная бумага.wav",
+   "sha256": "88eba4a03ce0959d29e7f627b362befdfb47e070539767f3b11acb70c6e563c1",
+   "start": 0.739
+  },
+  {
+   "id": "shutter-01",
+   "group": "shutter",
+   "original": "звук_клацання/звук_затвор_камери/Cтандартный.mp3",
+   "sha256": "2f0db7b203179d9031b6857e0626e8d11295fe165d46961149137f4a4e66d8f1",
+   "start": 0.0
+  },
+  {
+   "id": "shutter-02",
+   "group": "shutter",
+   "original": "звук_клацання/звук_затвор_камери/Высокий.mp3",
+   "sha256": "012e33dfb92d2adf3ac915d2269d6aebae3c91fbc104862792ac903ae8cb8429",
+   "start": 0.0
+  },
+  {
+   "id": "shutter-03",
+   "group": "shutter",
+   "original": "звук_клацання/звук_затвор_камери/Глухой.mp3",
+   "sha256": "425ff249b3e4cd7985a1e1f73e81d2406bfa7231fe940c297adabf94ef7c2347",
+   "start": 0.0
+  },
+  {
+   "id": "chime-01",
+   "group": "chime",
+   "original": "звук_дзвіночок/Колокольчик (1).wav",
+   "sha256": "ee69c50192c3f99c5eee8dd5aa031c524efd3bd4dbe5392d5aec5fb9e6d76a28",
+   "start": 0.488
+  },
+  {
+   "id": "chime-02",
+   "group": "chime",
+   "original": "звук_дзвіночок/Колокольчик (2).wav",
+   "sha256": "fc8aa22acbe7e88ced97de59992ccab69d524477ff2d6850c89b9fedfa26d918",
+   "start": 0.495
+  },
+  {
+   "id": "chime-03",
+   "group": "chime",
+   "original": "звук_дзвіночок/Колокольчик (3).mp3",
+   "sha256": "c01a3941c402eed6c79dcb335ba841713c71ff2396ee3f035fe74c6bd8bcb4c7",
+   "start": 0.106
+  },
+  {
+   "id": "chime-04",
+   "group": "chime",
+   "original": "звук_дзвіночок/Колокольчик (4).mp3",
+   "sha256": "b3aed5d03979dad19dba329044c8491095a5b2adc1f71832a26b4658cf94234f",
+   "start": 0.104
+  },
+  {
+   "id": "clock-01",
+   "group": "clock",
+   "original": "звук_цокання_годинника/Работа часов.wav",
+   "sha256": "bdcf79a5c151f5ab66324e57f169f46f1da74c9964490eba3359ad0c61b3c4c8",
+   "start": 0.426
+  },
+  {
+   "id": "keyboard-01",
+   "group": "keyboard",
+   "original": "звук_клавіатура/Клавиатура (1).wav",
+   "sha256": "143a9f389d29c6a69392c7b04edd6f3985fab72794c49bc36fa4c0792ed19388",
+   "start": 0.265
+  },
+  {
+   "id": "keyboard-02",
+   "group": "keyboard",
+   "original": "звук_клавіатура/Клавиатура (2).wav",
+   "sha256": "6b63acc8ff4ee46fa57a4136c6b85d2f58c17bfc930d2f953138f1eadb132133",
+   "start": 0.043
+  },
+  {
+   "id": "pencil-01",
+   "group": "pencil",
+   "original": "звук_письмо_на_папері/звук_олівець/Письмо карандашом (1).wav",
+   "sha256": "72cc2bb06da14390b6da2918cffd19da8217fae019266abefd3d8750a5238a18",
+   "start": 0.234
+  },
+  {
+   "id": "pencil-02",
+   "group": "pencil",
+   "original": "звук_письмо_на_папері/звук_олівець/Письмо карандашом (2).wav",
+   "sha256": "6dafa44f355b00ada31bf96773a6894a7ded2187b1cc3bf58576e02f6a4e5439",
+   "start": 0.171
+  },
+  {
+   "id": "marker-01",
+   "group": "marker",
+   "original": "звук_письмо_на_папері/звук_маркер/Письмо маркером.wav",
+   "sha256": "fc36924bf44bd764f3bf4374802a624e0e18be37f7b6ad8b9565e2a932faad9c",
+   "start": 0.322
+  },
+  {
+   "id": "click-01",
+   "group": "click",
+   "original": "звук_клік_мишкою/звук_клік_звичайний/Мышка (1).wav",
+   "sha256": "801972175e1f70db5dec9e14c6765b0858daae3f98fd6d602975cf77fafa17e7",
+   "start": 0.0
+  },
+  {
+   "id": "click-02",
+   "group": "click",
+   "original": "звук_клік_мишкою/звук_клік_звичайний/Мышка (2).wav",
+   "sha256": "83b616ae4aab2738beaf20fe4f0b90d629732853d7229d4f655d07cd6981541c",
+   "start": 0.179
+  },
+  {
+   "id": "click-03",
+   "group": "click",
+   "original": "звук_клік_мишкою/звук_клік_звичайний/Мышка (4).wav",
+   "sha256": "17670fc30277c258f909ed3c407fb8314d46f082c4a8153686f8fed81167b234",
+   "start": 0.123
+  },
+  {
+   "id": "click-04",
+   "group": "click",
+   "original": "звук_клік_мишкою/звук_клік_звичайний/Мышка (5).wav",
+   "sha256": "84edb62c43101f06d3097befd4ce5fa7b86379c70a32106b433c2bf2bc8b8a4c",
+   "start": 0.0
+  },
+  {
+   "id": "click-05",
+   "group": "click",
+   "original": "звук_клік_мишкою/звук_клік_звичайний/Мышка.mp3",
+   "sha256": "ab767cbb09896a4fd5742da2a6b58a20c4743f25245d7d46422ee32c57fa6fda",
+   "start": 0.072
+  }
+ ]
+}

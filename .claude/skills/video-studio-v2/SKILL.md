@@ -9,7 +9,7 @@ disable-model-invocation: true
 ## Activation
 
 - This is the main editing workflow. `/video-studio` routes ready-made video files here after its first questions (type of video, hook) and the Drive download. In this file «the person» means whoever uses this AI LAB copy and edits their own video.
-- Stay on the V1 chat flow from `.claude/skills/video-studio/SKILL.md` when the review page cannot be used (no Artifact tool in this host, the page does not open, or the person asks to work only in chat) and for jobs V2 does not render: «Нарізка + озвучка», a hook clip, Motion Effects, Take Selector, the meme/GIF studio (`asset-add`, GIPHY) and licensed SFX files. Say in one line which path is used and why.
+- Stay on the V1 chat flow from `.claude/skills/video-studio/SKILL.md` when the review page cannot be used (no Artifact tool in this host, the page does not open, or the person asks to work only in chat) and for jobs V2 does not render: «Нарізка + озвучка», a hook clip, Motion Effects, Take Selector, the meme/GIF studio (`asset-add`, GIPHY) and the person's own sound files (V2 mixes only the AI LAB sound library, see «Sound library and rules»). Say in one line which path is used and why.
 - All V1 rules from `CLAUDE.md` (Video Studio) still apply: no render before the subtitle version is approved, full transcript in chat, the four-column Graphic Plan, a separate Sound Design Plan, no background music unless asked, processing only in the cloud session, the final MP4 in the same chat.
 - Do not describe V2 as production-ready. Say what was verified (see the review page section) and what was not.
 
@@ -21,7 +21,7 @@ Minimize the person's Claude Usage by consolidating analysis, review feedback an
 
 1. Receive the source video and supporting assets in the current Claude chat.
 2. Inspect the media once. Reuse valid transcripts, timestamps, media inspection and other analysis outputs whenever their source dependencies have not changed.
-3. Produce one consolidated Editing Plan covering cuts, pacing, subtitles, on-screen text, effects, transitions, motion graphics, sound design and export settings.
+3. Produce one consolidated Editing Plan covering cuts, pacing, subtitles, on-screen text, effects, transitions, motion graphics, sound design and export settings. Transcribe with the V1 `transcribe` (default model `large-v3-turbo`, language from `video_language` in the profile) and include the Take Selector and Mistake Finder proposals in the same plan, so the person decides takes, stutters and false starts in one pass. Follow `.claude/skills/video-studio/references/editing-rules.md`: cuts between phrases only, fillers only with silence on both sides, a «Перші 3 секунди» block before the Graphic Plan table, and **never speed up the voice unless the person explicitly asked**.
 4. Once the subtitles and the cut list are both approved and recorded in job state, render the first version and put it on the **REEL AI STUDIO review page** (below). Do not send the MP4 to chat.
 5. Let the person leave timestamped comments on the page and press «Виправ». Additional chat instructions count too. If the page cannot be used, fall back to a timestamped feedback list in the current chat.
 6. Consolidate all comments and instructions into one ordered change list. Resolve compatible edits together; ask only about blocking ambiguity or conflicting instructions.
@@ -82,7 +82,7 @@ Edit plan: `inserts` on the final (post-cut) timeline, each `{start, end, path, 
 `box` (card and pip only) is the frame the person drew on the page: fractions of the 1080×1920 frame; the media is fitted inside it without cropping and centred. Pass the page's box unchanged.
 Every insert fades in and out (0.2 s), its own audio is muted, the speaker's voice continues, titles and subtitles stay on top. The renderer warns when a card or pip overlaps a title.
 
-Workflow: collect the person's links (chat, the page's «Додати вставку» block, or comment text such as «0:05 — цей мем <link>»), fetch them, show an **Inserts Plan** table in chat (`# | Час | Що показуємо | Джерело | Вигляд`) and wait for approval before rendering. Render with `v2_toolkit.py render` (same arguments as V1 render; the subtitle approval lock applies unchanged), then run V1 `validate` and two-pass loudness normalisation as before. Describe each insert in the Graphic Plan's «Камера / ефект» column. Licensed SFX files (`plan.sfx`) are not mixed by the V2 render: such jobs stay on V1. Generated whoosh/pop come from the look layer.
+Workflow: collect the person's links (chat, the page's «Додати вставку» block, or comment text such as «0:05 — цей мем <link>»), fetch them, show an **Inserts Plan** table in chat (`# | Час | Що показуємо | Джерело | Вигляд`) and wait for approval before rendering. Render with `v2_toolkit.py render` (same arguments as V1 render; the subtitle approval lock applies unchanged), then run V1 `validate` and two-pass loudness normalisation as before. Describe each insert in the Graphic Plan's «Камера / ефект» column. Sounds (`plan.sfx`) come from the AI LAB sound library by name (see «Sound library and rules»); the generated whoosh/pop of the look layer are the fallback when the library is not installed.
 
 Verified in this session: card, full and pip with images and video on the real job; subtitles stay on top; fetch of direct images and page preview images; meme captions; synthetic tests. Not yet verified: a social-platform download that succeeds, animated GIF inserts.
 
@@ -120,7 +120,58 @@ Code: `VIDEO-EDITING-TOOLKIT/v2/look.py`, used by `v2_toolkit.py render` through
 Render command with the look layer:
 `v2_toolkit.py render --input … --plan … --approval … --subtitles … --transcript transcript.json --loudnorm --safe-zone-report job/qc/safe-zones.json --output …`
 
-Mention the look in the Graphic Plan (subtitle style in the «Субтитри» column header note, glides and whoosh/pop in «Камера / ефект») and in the Sound Design Plan (voice clean, whoosh/pop moments).
+Mention the look in the Graphic Plan (subtitle style in the «Субтитри» column header note, glides and whoosh/pop in «Камера / ефект») and in the Sound Design Plan (voice clean, library sounds or whoosh/pop moments).
+
+## Sound library and rules «коли який звук»
+
+Code: `VIDEO-EDITING-TOOLKIT/v2/sfx_library.py`, catalog and rules `v2/sfx-catalog.json`, source and permission in `VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md`. 179 sounds in 19 groups: the course owner's own recordings, shared with every participant. The files are not in GitHub: `sfx_library.py setup` (part of `setup_cloud_environment.sh`) downloads the owner's archive by its Drive link, checks each file's SHA-256 and prepares it once. Before the first render with sounds in a session, run `python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py list`; if a group shows 0 installed, run `setup`. If the archive is unavailable, say so in one line and offer the generated whoosh/pop (`look.sfx`) or «без звуків».
+
+The approved system (the owner approved it on 2026-12-06; change it only with the owner):
+
+| # | Подія в ролику | Група | Гучність |
+|---|---|---|---|
+| 1 | вставка на весь екран (за 0,25 с до появи) | `whoosh-fast` (вжух швидкий) | normal |
+| 2 | картка чи віконце поверх кадру | `click-cyber` (клік кібер) | quiet |
+| 3 | напис на екрані зʼявляється | `frame-click` (клацання (перехід кадру)) | quiet |
+| 4 | хук — головна фраза на початку (не більше одного на ролик) | `bass-drop` (бас-дроп) | accent |
+| 5 | перехід до нової частини ролика | `whoosh-long` (вжух довгий) | normal |
+| 6 | помилка, міф, «так не треба» (не більше двох разом зі склом) | `glitch` (глітч, перешкоди) | normal |
+| 7 | помилка, міф, «так не треба» (не більше двох разом із глітчем) | `glass` (розбите скло) | normal |
+| 8 | тема ШІ, технологій, екрани | `data` (компʼютерні дані) | quiet |
+| 9 | тема ШІ, технологій, екрани | `whoosh-cyber` (вжух кібер) | quiet |
+| 10 | список, нотатки, конспект | `paper-flip` (перегортання аркуша) | quiet |
+| 11 | закреслити міф, «викидаємо» | `paper-crumple` (зімʼятий папір) | normal |
+| 12 | закреслити міф, «викидаємо» | `paper-tear` (рваний папір) | normal |
+| 13 | скріншот чи фото у вставці | `shutter` (затвор камери) | quiet |
+| 14 | результат, успіх, «вийшло» | `chime` (дзвіночок) | normal |
+| 15 | дедлайн, «час іде» | `clock` (цокання годинника) | quiet |
+| 16 | текст друкується на екрані (довжина = скільки друкується) | `keyboard` (клавіатура) | very_quiet |
+| 17 | текст пишеться від руки (1–2 с) | `pencil` (олівець) | very_quiet |
+| 18 | текст пишеться від руки (1–2 с) | `marker` (маркер) | very_quiet |
+| 19 | клік по кнопці, вибір | `click` (клік звичайний) | quiet |
+
+Levels: very_quiet −30 dB, quiet −25, normal −20, accent −14 (gain on the prepared file). Rules, checked by every render (`check_rules`; a render with a broken rule is refused):
+- one sound per 2.5 s at most;
+- never inside a word the voice emphasised (gold/script parts of the approved subtitles); at the word's start is fine;
+- one `bass-drop` per video; `glitch` + `glass` at most two together;
+- the same file never twice in a row: give the group name and the variants rotate; give an exact variant (`chime-02`) only when the person picked it;
+- the voice stays primary: sounds mix with `normalize=0` and a peak limiter; no background music; «без звуків» when the video needs none.
+`"rule_ok": true` on one sound records that the person explicitly approved breaking a rule for it; never set it on your own. Library sounds and `look.sfx` are not used together (the render refuses both).
+
+Edit plan:
+```json
+"sfx": [{"sound": "whoosh-fast", "at": 4.75, "note": "вставка на весь екран"},
+        {"sound": "keyboard", "at": 9.0, "length": 1.4, "note": "друкується «Крок 2»"}]
+```
+`at` is on the output timeline (after cuts). `level` or `db` (−40…−6) override the group's level; `length` cuts a sound (keyboard, pencil, marker) to the time the text types or writes, with a soft end.
+
+Workflow:
+1. After the inserts and titles are known, run `sfx_library.py suggest --plan job/edit-plan.json --duration <s> --first-subtitle-at <s>`: it drafts rows 1–4 (full-screen insert, card, title, hook) by priority hook > full insert > card > title and the 2.5 s gap.
+2. Add rows 5–19 only where the approved subtitles say so (a myth, a result, a list, a deadline, typed or handwritten text, a click) and never more than the rules allow.
+3. Show the **Sound Design Plan** in chat (`# | Час | Подія в кадрі | Звук | Гучність`, Ukrainian group names) with the Graphic Plan; render only after the person approves it. The subtitle lock still comes first and sounds never change it.
+4. On the review page the person adds, moves or removes sounds in timestamped comments («0:05 — тут дзвіночок», «прибери клацання на 0:12», «тихіше»); apply them to `plan.sfx`, list the changes in the reply and in the updated Sound Design Plan. The render prints one `Sound:` line per sound; check them against the plan.
+
+Verified: download of the owner's archive by link, SHA-256 check and preparation of all 179 sounds in a cloud session; synthetic render tests (sounds audible, voice level unchanged around them, `length` cuts, broken rules and missing sounds refused); a test render with the real sounds. Not yet verified: a real Reel with voice; listen before delivery. The sounds were sorted by folder names and measurements, not by listening.
 
 ## Reel cover on the page («Обкладинка»)
 

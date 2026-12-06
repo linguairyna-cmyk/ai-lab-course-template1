@@ -143,6 +143,11 @@ def command_inspect(args: argparse.Namespace) -> None:
     print(json.dumps(info, ensure_ascii=False, indent=2))
 
 
+TRANSCRIBE_MODELS = ["tiny", "base", "small", "medium", "large-v3-turbo"]
+DEFAULT_MODEL = "large-v3-turbo"   # most accurate for Ukrainian; ~1.6 GB, cached after the first run
+FALLBACK_MODEL = "small"
+
+
 def command_transcribe(args: argparse.Namespace) -> None:
     source = Path(args.input).expanduser().resolve()
     info = probe_video(source, allow_audio_only=True)
@@ -153,10 +158,25 @@ def command_transcribe(args: argparse.Namespace) -> None:
     except ImportError as exc:
         raise ToolkitError("faster-whisper is not installed. Run scripts/setup_cloud_environment.sh") from exc
 
+    import video_language  # local module; kept lazy so the toolkit's other commands never depend on it
+    try:
+        language, language_source = video_language.resolve(args.language)
+    except video_language.VideoLanguageError as exc:
+        raise ToolkitError(str(exc)) from exc
+    print(f"Video language: {language or 'auto'} ({language_source})")
     glossary = load_glossary(Path(args.glossary).expanduser().resolve()) if args.glossary else {"terms": [], "replacements": []}
-    model = WhisperModel(args.model, device="cpu", compute_type="int8")
+    model_name = args.model
+    try:
+        model = WhisperModel(model_name, device="cpu", compute_type="int8")
+    except Exception as exc:  # download blocked, disk full, corrupt cache...
+        if model_name == FALLBACK_MODEL:
+            raise ToolkitError(f"Speech model {model_name} could not be loaded: {exc}") from exc
+        print(f"WARNING: speech model {model_name} could not be loaded ({exc.__class__.__name__}); "
+              f"falling back to {FALLBACK_MODEL} (less accurate: check the subtitles carefully).", file=sys.stderr)
+        model_name = FALLBACK_MODEL
+        model = WhisperModel(model_name, device="cpu", compute_type="int8")
     options: dict[str, Any] = {
-        "language": args.language or None,
+        "language": video_language.whisper_language(language),
         "word_timestamps": True,
         "vad_filter": True,
         "beam_size": 5,
@@ -195,7 +215,9 @@ def command_transcribe(args: argparse.Namespace) -> None:
         "duration_seconds": info["duration_seconds"],
         "language": language_info.language,
         "language_probability": round(float(language_info.language_probability), 4),
-        "model": args.model,
+        "model": model_name,
+        "requested_language": language or "auto",
+        "requested_language_source": language_source,
         "segments": output_segments,
         "glossary_terms": glossary["terms"],
         "note": "Machine transcript only. Review and approve the full subtitle text before rendering.",
@@ -1228,6 +1250,16 @@ def command_suggest_cuts(args: argparse.Namespace) -> None:
             raise ToolkitError("Take analysis was made for a different source video. Re-run transcribe and take_selector.py.")
         take_cuts, take_rows = take_cut_proposals(analysis, subtitles, duration, padding=args.padding, min_cut=args.min_cut)
         cuts = merge_cuts(cuts + take_cuts)
+    mistake_rows: list[dict[str, Any]] = []
+    if args.mistakes:
+        import mistake_finder  # lazy: mistake_finder imports this module
+        mistakes = load_json(Path(args.mistakes).expanduser().resolve())
+        if mistakes.get("analysis_type") != mistake_finder.ANALYSIS_TYPE:
+            raise ToolkitError("--mistakes expects the JSON written by mistake_finder.py")
+        if mistakes.get("source_sha256") and mistakes["source_sha256"] != sha256(source):
+            raise ToolkitError("Mistake analysis was made for a different source video. Re-run transcribe and mistake_finder.py.")
+        mistake_cuts, mistake_rows = mistake_finder.mistake_cut_proposals(mistakes, subtitles)
+        cuts = merge_cuts(cuts + mistake_cuts)
     candidates = find_word_candidates(transcript)
     removed = sum(c["end"] - c["start"] for c in cuts)
     plan = {"version": 1, "fps": 30,
@@ -1246,7 +1278,8 @@ def command_suggest_cuts(args: argparse.Namespace) -> None:
         "| # | Вирізати | Тривалість | Причина |",
         "|---|---|---|---|",
     ]
-    reason_ua = {"pause": "пауза", "take": "дубль, прибраний із погоджених субтитрів"}
+    reason_ua = {"pause": "пауза", "take": "дубль, прибраний із погоджених субтитрів",
+                 "mistake": "запинка / хибний початок, прибрані з погоджених субтитрів"}
     for i, c in enumerate(cuts, start=1):
         reason = " + ".join(reason_ua.get(r, r) for r in c["reason"].split("+"))
         lines.append(f"| {i} | {fmt_time(c['start'])}–{fmt_time(c['end'])} | {c['end'] - c['start']:.2f} с | {reason} |")
@@ -1273,6 +1306,18 @@ def command_suggest_cuts(args: argparse.Namespace) -> None:
                              f"{status_ua[r['status']]}")
         else:
             lines.append("- Повторних дублів в аналізі немає.")
+    if args.mistakes:
+        status_ua = {"draft_cut": "у чернетці склейок (час уже поза погодженими субтитрами)",
+                     "in_subtitles": "залишається: місце всередині погодженого сегмента субтитрів",
+                     "candidate": "лише кандидат (погоджених субтитрів не передано)"}
+        lines += ["", "## Запинки й хибні початки (Mistake Finder, лише пропозиція)", "",
+                  "Місце потрапляє в чернетку склейок лише тоді, коли людина погодила його прибрати, "
+                  "сегмент субтитрів поділено так, що це місце поза ним, і нову версію субтитрів погоджено.", ""]
+        if mistake_rows:
+            for r in mistake_rows:
+                lines.append(f"- {r['id']} {fmt_time(r['start'])}–{fmt_time(r['end'])} «{r['removes']}»: {status_ua[r['status']]}")
+        else:
+            lines.append("- Запинок і хибних початків в аналізі немає.")
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Draft edit plan: {args.output}")
@@ -1284,6 +1329,7 @@ def command_suggest_cuts(args: argparse.Namespace) -> None:
 # Graphic Plan check ("План графіки «По секундах»")
 # ---------------------------------------------------------------------------
 
+FIRST_SECONDS_RE = re.compile(r"Причина[ \t]+додивитися[ \t]*[:：][ \t]*[^\s|]", re.IGNORECASE)
 GRAPHIC_PLAN_HEADER = ["#", "Час", "Субтитри (золотим = виділено голосом, курсивом = Great Vibes)", "Камера / ефект"]
 
 
@@ -1394,6 +1440,9 @@ def check_graphic_plan(markdown: str, *, duration: float | None = None, subtitle
                 add("FAIL", f"Рядки {idx - 1} і {idx} перекриваються: {fmt_time(b_start)} < {fmt_time(a_end)}")
         if duration is not None and abs(intervals[-1][1] - duration) > max(0.5, tolerance):
             add("FAIL", f"План закінчується на {fmt_time(intervals[-1][1])}, а відео триває {fmt_time(duration)}")
+    if not FIRST_SECONDS_RE.search(markdown):
+        add("WARN", "Немає блоку «Перші 3 секунди» з рядком «Причина додивитися:» — чому глядач має досидіти до кінця "
+                    "і де в ролику відповідь (див. references/graphic-and-sound-plans.md)")
     if subtitles is not None:
         expected = approved_words(subtitles)
         if plan_words != expected:
@@ -1403,6 +1452,21 @@ def check_graphic_plan(markdown: str, *, duration: float | None = None, subtitle
             add("FAIL", f"Текст субтитрів у плані не збігається з погодженими (слово {pos + 1}): у плані «{got}», погоджено «{want}»")
     status = "FAIL" if any(r["level"] == "FAIL" for r in results) else "WARN" if results else "PASS"
     return {"status": status, "rows": len(rows), "intervals": intervals, "results": results}
+
+
+def command_font_check(args: argparse.Namespace) -> int:
+    import video_language
+    try:
+        language, source = video_language.resolve(args.language)
+        reports = [video_language.check_font(font, language) for font in args.font]
+    except video_language.VideoLanguageError as exc:
+        raise ToolkitError(str(exc)) from exc
+    print(f"Video language: {language} ({source}); sample: {video_language.sample_for(language)}")
+    for r in reports:
+        print(f"{r['status']}: {r['message']}")
+    if args.output:
+        write_json(Path(args.output), {"language": language, "language_source": source, "fonts": reports})
+    return 1 if any(r["status"] == "FAIL" for r in reports) else 0
 
 
 def output_duration(source_duration: float, plan: dict[str, Any] | None) -> float:
@@ -1724,8 +1788,12 @@ def build_parser() -> argparse.ArgumentParser:
     transcribe = sub.add_parser("transcribe", help="Create a multilingual transcript with word timestamps")
     transcribe.add_argument("--input", required=True)
     transcribe.add_argument("--output", required=True)
-    transcribe.add_argument("--model", default="small", choices=["tiny", "base", "small", "medium"])
-    transcribe.add_argument("--language", default="", help="Optional language code, e.g. en, uk, pl; leave blank for auto-detection")
+    transcribe.add_argument("--model", default=DEFAULT_MODEL, choices=TRANSCRIBE_MODELS,
+                            help=f"Default {DEFAULT_MODEL} (most accurate, ~1.6 GB on first use); "
+                                 f"falls back to {FALLBACK_MODEL} if it cannot be loaded")
+    transcribe.add_argument("--language", default="",
+                            help="Language code (uk, en, pl...) or 'auto'. Blank: VIDEO_LANGUAGE, then the profile's "
+                                 "video_language, then auto-detection")
     transcribe.add_argument("--glossary", help="Plain-text glossary: terms/names, and 'wrong -> Right' replacements")
     transcribe.add_argument("--uncertain-threshold", type=float, default=0.6, help="Words below this probability are shown [in brackets]")
     transcribe.add_argument("--review", help="Where to write the Markdown review table (default: <output>.review.md)")
@@ -1745,6 +1813,7 @@ def build_parser() -> argparse.ArgumentParser:
     suggest.add_argument("--transcript", help="Transcript JSON: protects speech and finds filler/repeat candidates")
     suggest.add_argument("--subtitles", help="Approved subtitles JSON: cuts never intersect these segments")
     suggest.add_argument("--take-analysis", help="take_selector.py JSON: dropped takes absent from approved subtitles become draft cuts")
+    suggest.add_argument("--mistakes", help="mistake_finder.py JSON: stutters/false starts outside approved subtitles become draft cuts")
     suggest.add_argument("--noise-db", type=float, default=-35.0)
     suggest.add_argument("--min-silence", type=float, default=0.6)
     suggest.add_argument("--padding", type=float, default=0.15)
@@ -1760,6 +1829,12 @@ def build_parser() -> argparse.ArgumentParser:
     graphic.add_argument("--max-static", type=float, default=4.0)
     graphic.add_argument("--output")
     graphic.set_defaults(func=command_check_graphic_plan)
+
+    font_check = sub.add_parser("font-check", help="Check that installed fonts draw every letter of the video language")
+    font_check.add_argument("--font", action="append", required=True, help="Font family; repeat for several fonts")
+    font_check.add_argument("--language", default="", help="Language code; blank: VIDEO_LANGUAGE, then the profile's video_language")
+    font_check.add_argument("--output")
+    font_check.set_defaults(func=command_font_check)
 
     sheet = sub.add_parser("contact-sheet", help="One image with frames: one per Graphic Plan row or every N seconds")
     sheet.add_argument("--input", required=True)

@@ -56,6 +56,15 @@ fc-cache -f "$FONT_DIR" || true
 "$TOOLKIT_DIR/.venv/bin/python" "$TOOLKIT_DIR/scripts/motion_effects.py" face-setup >/dev/null \
   || echo "WARNING: face model not downloaded; the face check is skipped (check previews by eye) until 'motion_effects.py face-setup' succeeds." >&2
 
+# AI LAB sound library for V2: the owner's archive by its Drive link, every file pinned by SHA-256.
+"$TOOLKIT_DIR/.venv/bin/python" "$TOOLKIT_DIR/v2/sfx_library.py" setup \
+  || echo "WARNING: the sound library is not (fully) installed; videos can be edited without sounds. Retry: python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py setup" >&2
+
+# Speech model for transcription (large-v3-turbo, ~1.6 GB, MIT): fetched once into the Hugging Face cache.
+# A failure only warns: `transcribe` then falls back to the smaller model.
+"$TOOLKIT_DIR/.venv/bin/python" -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo', device='cpu', compute_type='int8')" >/dev/null 2>&1 \
+  || echo "WARNING: speech model large-v3-turbo not downloaded; transcription falls back to the 'small' model (less accurate)." >&2
+
 ffmpeg -version | head -n 1
 ffprobe -version | head -n 1
 "$TOOLKIT_DIR/.venv/bin/python" "$TOOLKIT_DIR/scripts/video_toolkit.py" --help >/dev/null

@@ -11,7 +11,8 @@ Commands:
   meme    add top/bottom caption text to an image
   render  V1-equivalent render plus "inserts" from the edit plan, subtitles on top,
           and the "look" layer (subtitle style, smooth zoom, colour, voice, whoosh/pop,
-          Instagram safe-zone check) from look.py
+          Instagram safe-zone check) from look.py, and the approved sounds (plan.sfx)
+          from the AI LAB sound library and its rules (sfx_library.py)
 """
 from __future__ import annotations
 
@@ -39,6 +40,9 @@ _spec.loader.exec_module(vt)  # type: ignore[union-attr]
 _lspec = importlib.util.spec_from_file_location("reel_look", HERE / "look.py")
 look = importlib.util.module_from_spec(_lspec)
 _lspec.loader.exec_module(look)  # type: ignore[union-attr]
+_sspec = importlib.util.spec_from_file_location("reel_sfx_library", HERE / "sfx_library.py")
+sfxlib = importlib.util.module_from_spec(_sspec)
+_sspec.loader.exec_module(sfxlib)  # type: ignore[union-attr]
 _cspec = importlib.util.spec_from_file_location("reel_cover", HERE / "cover.py")
 cover = importlib.util.module_from_spec(_cspec)
 _cspec.loader.exec_module(cover)  # type: ignore[union-attr]
@@ -405,9 +409,20 @@ def command_render(args: argparse.Namespace) -> None:
         start, end = float(title.get("start", -1)), float(title.get("end", -1))
         if start < 0 or end <= start or end > output_duration:
             raise ToolkitError(f"Title event {index} has invalid output-timeline times")
-    if plan.get("sfx"):
-        raise ToolkitError("V2 render does not mix licensed SFX files; use look.sfx for generated whoosh/pop, "
-                           "or render file-based SFX jobs with V1")
+    try:  # AI LAB library sounds by name (sfx_library.py), checked against the approved rules
+        library_sfx = sfxlib.resolve_events(plan.get("sfx", []), output_duration)
+        spans = []
+        if library_sfx and subtitles is not None:
+            spans = sfxlib.emphasis_spans(look.word_timings(subtitles, transcript), lambda t: vt.map_time_to_output(t, cuts))
+        rule_problems = sfxlib.check_rules(library_sfx, spans)
+    except sfxlib.SfxError as exc:
+        raise ToolkitError(str(exc)) from exc
+    if rule_problems:
+        raise ToolkitError("Sounds break the approved rules «коли який звук»:\n  " + "\n  ".join(rule_problems)
+                           + "\nMove or remove them, or mark one with \"rule_ok\": true only after the person approved it.")
+    if library_sfx and style["sfx"]:
+        raise ToolkitError("Use either library sounds (plan.sfx) or the generated whoosh/pop (look.sfx), not both: "
+                           "they would double on the same moments")
     fps = int(plan.get("fps", 30))
     config = vt.load_json(Path(args.config).expanduser().resolve()) if args.config else vt.load_json(vt.DEFAULT_CONFIG)
     width, height = 1080, 1920
@@ -500,8 +515,11 @@ def command_render(args: argparse.Namespace) -> None:
 
         voice = (look.VOICE_CLEAN + ",") if style["voice_clean"] else ""
         sfx = look.sfx_events(inserts, titles) if style["sfx"] else []
-        if sfx:
-            parts.append(f"[acat]{voice}aresample=48000,aformat=channel_layouts=stereo[avoice]")
+        if sfx or library_sfx:
+            # a mono voice is copied to both channels at full level (the default up-mix would lower it by 3 dB)
+            mono = int((source_info.get("audio") or {}).get("channels") or 2) == 1
+            to_stereo = "pan=stereo|c0=c0|c1=c0" if mono else "aformat=channel_layouts=stereo"
+            parts.append(f"[acat]{voice}aresample=48000,{to_stereo}[avoice]")
             mix = ["[avoice]"]
             first_extra = 1 + offset + len(inserts)
             for n, (kind, at) in enumerate(sfx):
@@ -510,7 +528,20 @@ def command_render(args: argparse.Namespace) -> None:
                 vol = 0.30 if kind == "whoosh" else 0.40
                 parts.append(f"[{first_extra + n}:a]volume={vol},adelay={ms}|{ms}[sfx{n}]")
                 mix.append(f"[sfx{n}]")
-            parts.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:normalize=0[aout]")
+            for n, event in enumerate(library_sfx):
+                index = inputs.count("-i")
+                inputs += ["-i", str(event["path"])]
+                ms = int(round(event["at"] * 1000))
+                cut = ""
+                if event["length"]:  # e.g. keyboard for exactly as long as the text types; soft end
+                    fade = min(0.12, event["length"] / 3)
+                    cut = f"atrim=end={event['length']:.3f},afade=t=out:st={event['length'] - fade:.3f}:d={fade:.3f},"
+                parts.append(f"[{index}:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS,{cut}"
+                             f"volume={event['volume']:.4f},adelay={ms}|{ms}[lib{n}]")
+                mix.append(f"[lib{n}]")
+            # normalize=0 keeps the voice at its level; the limiter only catches peaks (same contract as V1)
+            parts.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:dropout_transition=0:normalize=0,"
+                         f"alimiter=limit={vt.SFX_LIMIT}:level=0:latency=1[aout]")
         else:
             parts.append(f"[acat]{voice}aresample=48000[aout]")
 
@@ -539,7 +570,10 @@ def command_render(args: argparse.Namespace) -> None:
     if style["word_styles"]:
         print(f"Word styles: {len(style['word_styles'])} word(s) restyled (display only)")
     print(f"Look: subtitles={style['subtitle_preset']}/{style['accent']}@{style['subtitle_scale']:.2f}/{style['text_case']} shade={style['shade']}:{style['shade_strength']} brightness={style['brightness']} contrast={style['contrast']} "
-          f"voice_clean={style['voice_clean']} sfx={len(sfx)} smooth_zoom={style['smooth_zoom']}")
+          f"voice_clean={style['voice_clean']} sfx={len(sfx)} sounds={len(library_sfx)} smooth_zoom={style['smooth_zoom']}")
+    for event in library_sfx:
+        extra = f" {event['length']:.2f}s" if event["length"] else ""
+        print(f"Sound: {event['at']:.2f}s {event['sound']} {event['db']:+.0f} dB{extra}")
     print(f"Inserts: {len(inserts)}; duration after cuts: {output_duration:.2f}s")
 
 
