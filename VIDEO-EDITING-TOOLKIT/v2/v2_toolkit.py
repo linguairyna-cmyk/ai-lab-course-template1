@@ -9,7 +9,9 @@ Commands:
   fetch   download one image/GIF/video from a link the user gave (direct file,
           a web page's preview image/video, or a social post via yt-dlp)
   meme    add top/bottom caption text to an image
-  render  V1-equivalent render plus "inserts" from the edit plan, subtitles on top,
+  render  V1-equivalent render plus "inserts" and "effects" (Motion Effects on the final
+          timeline: checklist, circle/square/bg-only/split interruptions and text effects, see effects.py)
+          and "transitions" at cuts (dip, dissolve, whip, iris, zoom, strip; see transitions.py) from the edit plan, subtitles on top,
           and the "look" layer (subtitle style, smooth zoom, colour, voice, whoosh/pop,
           Instagram safe-zone check) from look.py, and the approved sounds (plan.sfx)
           from the AI LAB sound library and its rules (sfx_library.py)
@@ -46,6 +48,21 @@ _sspec.loader.exec_module(sfxlib)  # type: ignore[union-attr]
 _cspec = importlib.util.spec_from_file_location("reel_cover", HERE / "cover.py")
 cover = importlib.util.module_from_spec(_cspec)
 _cspec.loader.exec_module(cover)  # type: ignore[union-attr]
+_espec = importlib.util.spec_from_file_location("reel_effects", HERE / "effects.py")
+effects = importlib.util.module_from_spec(_espec)
+_espec.loader.exec_module(effects)  # type: ignore[union-attr]
+_tspec = importlib.util.spec_from_file_location("reel_transitions", HERE / "transitions.py")
+transitions = importlib.util.module_from_spec(_tspec)
+_tspec.loader.exec_module(transitions)  # type: ignore[union-attr]
+_motion = None
+
+
+def motion():
+    """V1 Motion Effects, loaded on first use and sharing this module's video_toolkit."""
+    global _motion
+    if _motion is None:
+        _motion = effects.load_motion(vt)
+    return _motion
 
 ToolkitError = vt.ToolkitError
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) reel-ai-studio-v2"
@@ -361,6 +378,15 @@ def loudnorm_two_pass(path: Path) -> None:
     tmp.replace(path)
 
 
+def person_matte_file(source: Path, workspace: str | None) -> str:
+    """The cached person matte of this exact source (motion_effects.py matte), or a clear refusal."""
+    me = motion()
+    pm, _ = me._matte_modules()
+    folder = Path(workspace).expanduser().resolve() if workspace else me.TOOLKIT_ROOT / "job"
+    meta = pm.require_matte(source, folder)
+    return str(Path(meta["dir"]) / meta.get("file", "matte.mkv"))
+
+
 def command_render(args: argparse.Namespace) -> None:
     vt.require_tool("ffmpeg")
     source = Path(args.input).expanduser().resolve()
@@ -396,14 +422,29 @@ def command_render(args: argparse.Namespace) -> None:
             a, b = to_out(float(z["start"]), False), to_out(float(z["end"]), True)
             if b > a:
                 smooth.append((a, b, float(z.get("zoom", 1.0))))
-        zoom_chain = look.zoom_filter(look.smooth_zoom_expr(smooth))
+        zoom_expr = look.smooth_zoom_expr(smooth)
     else:
         timeline = vt.make_timeline(float(source_info["duration_seconds"]), cuts, zoom_events)
-        zoom_chain = "null"
+        zoom_expr = "1"
     output_duration = sum(s["end"] - s["start"] for s in timeline)
+    trans = transitions.validate(plan.get("transitions", []), timeline, float(source_info["duration_seconds"]),
+                                 output_duration, ToolkitError)
+    punch = transitions.zoom_terms(trans)
+    if punch:
+        zoom_expr = zoom_expr + "+" + "+".join(punch)
+    zoom_chain = look.zoom_filter(zoom_expr)
     # the approved cover as the first frames: same check as V1 (exact PNG approval, never hides the first subtitle)
     cover_job = vt.check_cover_for_render(plan, args, subtitles, cuts, output_duration)
     inserts = validate_inserts(plan.get("inserts", []), output_duration)
+    scenes = effects.validate_effects(plan.get("effects", []), output_duration, inserts, motion(), timeline) if plan.get("effects") else []
+    transitions.conflicts(trans, scenes, inserts, effects.INTERRUPTS, ToolkitError)
+    split_matte = None
+    if any(sc["effect"] == "split" for sc in scenes):
+        split_matte = person_matte_file(source, getattr(args, "workspace", None))
+    missing_fx = look.missing_fonts(sorted(effects.required_fonts(scenes)))
+    if missing_fx:
+        raise ToolkitError("Fonts for the text effects are not installed: " + ", ".join(missing_fx)
+                           + ". Run: bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh")
     titles = plan.get("titles", [])
     for index, title in enumerate(titles, start=1):
         start, end = float(title.get("start", -1)), float(title.get("end", -1))
@@ -435,6 +476,10 @@ def command_render(args: argparse.Namespace) -> None:
     safe_issues = look.safe_zone_report(style["subtitle_preset"], config, inserts, titles, style["subtitle_scale"], style["custom"])
     if subtitles is None:
         safe_issues = [i for i in safe_issues if not i.startswith("Субтитри")]
+    face_notes = [effects.place(scene, source, timeline, motion()) for scene in scenes]
+    if scenes:
+        sub_rect = look.subtitle_area(style["subtitle_preset"], config, style["subtitle_scale"], style["custom"]) if subtitles is not None else None
+        safe_issues += effects.layout_issues(scenes, motion(), look, sub_rect)
     with tempfile.TemporaryDirectory(prefix="v2-render-") as temp_name:
         temp = Path(temp_name)
         parts, labels = [], []
@@ -451,6 +496,7 @@ def command_render(args: argparse.Namespace) -> None:
         color = look.color_filter(style["brightness"], style["contrast"])
         if color:
             base.append(color)
+        base += transitions.main_filters(trans)
         base.append("format=yuv420p,setsar=1")
         parts.append(f"[vcat]{','.join(base)}[vbase]")
         video = "vbase"
@@ -481,6 +527,43 @@ def command_render(args: argparse.Namespace) -> None:
             for title in titles:
                 if item["mode"] != "full" and float(title["start"]) < item["end"] and item["start"] < float(title["end"]):
                     warnings.append(f"Insert at {item['start']:.2f}s overlaps title '{title.get('text', '')}'")
+
+        for index, scene in enumerate(scenes):  # above inserts, below titles and subtitles
+            if scene["effect"] == "checklist":
+                parts.append(f"[{video}]{','.join(effects.draw_filters(scene, temp, motion()))}[vfx{index}]")
+            elif scene["effect"] in effects.INTERRUPTS:
+                fx_input = inputs.count("-i")  # a second read of the same take, so the main stream is not buffered
+                inputs += ["-ss", f"{scene['source_start']:.3f}", "-t", f"{scene['end'] - scene['start'] + 0.3:.3f}",
+                           "-i", str(source)]
+                if scene["effect"] == "split":
+                    inputs += effects.split_inputs(scene, split_matte)
+                parts += effects.interrupt_chain(scene, fx_input, f"fxl{index}", fps, color)
+                parts.append(f"[{video}][fxl{index}]overlay=0:0:eof_action=pass:"
+                             f"enable='between(t,{scene['start']:.3f},{scene['end']:.3f})'[vfx{index}]")
+            else:
+                continue
+            video = f"vfx{index}"
+        for index, tr in enumerate(trans):  # transitions that need the source read again around the cut
+            reads = transitions.needs_inputs(tr)
+            if not reads:
+                continue
+            first = inputs.count("-i")
+            for start, length in reads:
+                inputs += ["-ss", f"{max(0.0, start):.3f}", "-t", f"{length + 0.1:.3f}", "-i", str(source)]
+            parts += transitions.overlay_chain(tr, list(range(first, first + len(reads))), f"tr{index}", fps, color)
+            a, b = transitions.window(tr)
+            parts.append(f"[{video}][tr{index}]overlay=0:0:eof_action=pass:enable='between(t,{a:.3f},{b:.3f})'[vtr{index}]")
+            video = f"vtr{index}"
+        fx_ass = effects.text_ass(scenes, look.accent_colors(style["accent"])["hex"], vt.ass_time, vt.ass_escape)
+        if fx_ass:
+            fx_path = temp / "effects.ass"
+            fx_path.write_text(fx_ass, encoding="utf-8")
+            parts.append(f"[{video}]ass='{vt.ffmpeg_escape_path(fx_path)}'[vfxtext]")
+            video = "vfxtext"
+        for scene in scenes:
+            for title in titles:
+                if float(title["start"]) < scene["end"] and scene["start"] < float(title["end"]):
+                    warnings.append(f"Effect at {scene['start']:.2f}s overlaps title '{title.get('text', '')}'")
 
         font = Path(config.get("graphics", {}).get("font_file", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"))
         for index, title in enumerate(titles):
@@ -521,7 +604,7 @@ def command_render(args: argparse.Namespace) -> None:
             to_stereo = "pan=stereo|c0=c0|c1=c0" if mono else "aformat=channel_layouts=stereo"
             parts.append(f"[acat]{voice}aresample=48000,{to_stereo}[avoice]")
             mix = ["[avoice]"]
-            first_extra = 1 + offset + len(inserts)
+            first_extra = inputs.count("-i")
             for n, (kind, at) in enumerate(sfx):
                 inputs += ["-f", "lavfi", "-i", look.WHOOSH_SRC if kind == "whoosh" else look.POP_SRC]
                 ms = int(round(at * 1000))
@@ -574,7 +657,12 @@ def command_render(args: argparse.Namespace) -> None:
     for event in library_sfx:
         extra = f" {event['length']:.2f}s" if event["length"] else ""
         print(f"Sound: {event['at']:.2f}s {event['sound']} {event['db']:+.0f} dB{extra}")
-    print(f"Inserts: {len(inserts)}; duration after cuts: {output_duration:.2f}s")
+    for scene, note in zip(scenes, face_notes):
+        what = f"{len(scene['params']['items'])} items" if "items" in scene["params"] else scene["params"].get("text", scene["params"].get("color", ""))
+        print(f"Effect: {scene['effect']} {scene['start']:.2f}-{scene['end']:.2f}s ({what}). {note}")
+    for tr in trans:
+        print(f"Transition: {tr['type']} at {tr['at']:.2f}s")
+    print(f"Inserts: {len(inserts)}; effects: {len(scenes)}; transitions: {len(trans)}; duration after cuts: {output_duration:.2f}s")
 
 
 def command_cover_spec(args: argparse.Namespace) -> None:
@@ -612,6 +700,104 @@ def command_preview_data(args: argparse.Namespace) -> None:
     print(f"Preview data: {out} ({len(segments)} segments)")
 
 
+def command_cut_points(args: argparse.Namespace) -> None:
+    """Cuts of the current version on the final timeline, for the page («Перебивки й переходи»)."""
+    info = vt.probe_video(Path(args.input).expanduser().resolve())
+    plan = vt.load_json(Path(args.plan).expanduser().resolve())
+    timeline = vt.make_timeline(float(info["duration_seconds"]), plan.get("cuts", []), [])
+    points = [round(c["at"], 2) for c in transitions.cut_points(timeline)]
+    Path(args.output).expanduser().resolve().write_text(json.dumps({"points": points}), encoding="utf-8")
+    print(f"Cut points: {len(points)} -> write them to the page as state/cuts")
+
+
+def command_suggest_effects(args: argparse.Namespace) -> None:
+    """First-pass effect proposals from the transcript, on the final timeline. Proposals only."""
+    transcript = vt.load_json(Path(args.transcript).expanduser().resolve())
+    plan = vt.load_json(Path(args.plan).expanduser().resolve()) if args.plan else {}
+    cuts = plan.get("cuts", [])
+    duration = float(transcript.get("duration_seconds") or max(
+        (float(s["end"]) for s in transcript.get("segments", [])), default=0.0))
+    output_duration = duration - sum(float(c["end"]) - float(c["start"]) for c in cuts)
+
+    def to_out(t: float) -> float | None:
+        if any(float(c["start"]) <= t < float(c["end"]) for c in cuts):
+            return None  # the word was cut out
+        return vt.map_time_to_output(t, cuts)
+
+    found = effects.suggest(transcript, to_out, output_duration, limit=args.limit)
+    out = Path(args.output).expanduser().resolve()
+    out.write_text(json.dumps({"proposals": found}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    for item in found:
+        print(f"PROPOSAL {item['start']:.2f}-{item['end']:.2f}s {item['type']}: {item['reason']}")
+    print(f"Proposals: {len(found)} (review them; the person decides) -> {out}")
+
+
+def command_effect_previews(args: argparse.Namespace) -> None:
+    """«Примірка ефектів»: one short sample per page effect on a moment of the person's own video.
+
+    Review aid only (never a delivery): the same render lock as `render`; subtitles are checked but not burned in."""
+    source = Path(args.input).expanduser().resolve()
+    info = vt.probe_video(source)
+    plan = vt.load_json(Path(args.plan).expanduser().resolve())
+    timeline = vt.make_timeline(float(info["duration_seconds"]), plan.get("cuts", []), [])
+    try:
+        final_start, source_start = effects.preview_window(timeline, float(args.at))
+    except ValueError as exc:
+        raise ToolkitError(str(exc)) from exc
+    page_types = [e["id"] for e in effects.load_catalog() if e["where"] == "page"]
+    kinds = args.types.split(",") if args.types else page_types
+    unknown = [k for k in kinds if k not in effects.SUPPORTED and k not in transitions.TRANSITIONS]
+    if unknown:
+        raise ToolkitError("Unknown or not page-renderable effects: " + ", ".join(unknown))
+    out_dir = Path(args.out_dir).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    made, skipped, skipped_matte = [], [], []
+    cut = transitions.preview_cut(timeline, float(args.at))
+    for kind in kinds:
+        sample_at = final_start
+        if kind in transitions.TRANSITIONS:
+            if cut is None:
+                skipped.append(kind)
+                continue
+            sample_plan = transitions.preview_plan(plan, kind, cut, float(info["duration_seconds"]))
+            sample_at = cut["at"]
+        else:
+            sample_plan = effects.preview_plan(plan, kind, source_start, float(info["duration_seconds"]))
+            if kind == "split":
+                try:
+                    person_matte_file(source, args.workspace)
+                except ToolkitError:
+                    skipped_matte.append(kind)
+                    continue
+                card = out_dir / "split-sample.png"
+                vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                        "color=c=0x8A8F98:s=470x700:d=1", "-vf",
+                        "drawbox=x=40:y=40:w=390:h=620:color=0xB9BEC6:t=6", "-frames:v", "1", "-update", "1", str(card)])
+                sample_plan["effects"][0]["path"] = str(card)
+        plan_path = out_dir / f"{kind}.plan.json"
+        plan_path.write_text(json.dumps(sample_plan, ensure_ascii=False, indent=2), encoding="utf-8")
+        full = out_dir / f"{kind}.full.mp4"
+        command_render(argparse.Namespace(
+            input=str(source), plan=str(plan_path), approval=args.approval, subtitles=args.subtitles, config=args.config,
+            output=str(full), transcript=None, loudnorm=False, safe_zone_report=None, cover_approval=None,
+            clean_preview=bool(args.subtitles), workspace=args.workspace))
+        small = out_dir / f"{kind}.mp4"
+        vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(full), "-vf", "scale=540:960",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p", "-an",
+                "-movflags", "+faststart", str(small)])
+        full.unlink()
+        made.append({"type": kind, "file": str(small), "at": sample_at, **effects.SAMPLES.get(kind, {})})
+    (out_dir / "previews.json").write_text(json.dumps({"at": final_start, "previews": made, "skipped_no_cut": skipped,
+                                                      "skipped_no_matte": skipped_matte},
+                                                      ensure_ascii=False, indent=2), encoding="utf-8")
+    if skipped_matte:
+        print("«Спліт» skipped: no person matte for this source yet (motion_effects.py matte + QA sheet)")
+    if skipped:
+        print(f"Transitions skipped (no cut with 1.5 s on both sides): {', '.join(skipped)}")
+    print(f"Effect previews: {len(made)} samples at {final_start:.2f}s of the current cut -> {out_dir} "
+          "(review aid only, sample text is a placeholder)")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="REEL AI STUDIO V2: inserts, look layer and review-page renders")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -638,6 +824,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--loudnorm", action="store_true", help="Two-pass loudness normalisation to -14 LUFS")
     r.add_argument("--safe-zone-report", help="Write the Instagram safe-zone check as JSON")
     r.add_argument("--cover-approval", help="cover-approval.json from V1 cover-approve; needed when the plan has a cover")
+    r.add_argument("--workspace", help="Job workspace with the person matte cache (default VIDEO-EDITING-TOOLKIT/job)")
     r.add_argument("--clean-preview", action="store_true",
                    help="Review-page copy: check the subtitle lock as usual but do not burn the subtitles in")
     r.set_defaults(func=command_render)
@@ -654,6 +841,28 @@ def build_parser() -> argparse.ArgumentParser:
     pv.add_argument("--transcript")
     pv.add_argument("--output", required=True)
     pv.set_defaults(func=command_preview_data)
+    ep = sub.add_parser("effect-previews", help="Short samples of every page effect on the person's own video")
+    ep.add_argument("--input", required=True)
+    ep.add_argument("--plan", required=True, help="edit plan of the current version (its cuts and look)")
+    ep.add_argument("--approval", required=True)
+    ep.add_argument("--subtitles", help="approved subtitles (checked by the lock, not burned in)")
+    ep.add_argument("--config")
+    ep.add_argument("--at", type=float, default=0.0, help="moment on the final timeline, from the page")
+    ep.add_argument("--types", help="comma-separated effect ids (default: all page effects)")
+    ep.add_argument("--out-dir", required=True)
+    ep.add_argument("--workspace", help="Job workspace with the person matte cache (for «Спліт»)")
+    ep.set_defaults(func=command_effect_previews)
+    cp = sub.add_parser("cut-points", help="Cuts of the current version on the final timeline (for the page)")
+    cp.add_argument("--input", required=True)
+    cp.add_argument("--plan", required=True)
+    cp.add_argument("--output", required=True)
+    cp.set_defaults(func=command_cut_points)
+    se = sub.add_parser("suggest-effects", help="Propose up to N effects from the word-timed transcript")
+    se.add_argument("--transcript", required=True)
+    se.add_argument("--plan", help="edit plan (its cuts map the words to the final timeline)")
+    se.add_argument("--limit", type=int, default=3)
+    se.add_argument("--output", required=True)
+    se.set_defaults(func=command_suggest_effects)
     return parser
 
 
