@@ -312,8 +312,246 @@ class CoverPageTests(unittest.TestCase):
                          {"image": "/c.png", "duration": 3.0})
 
 
+class EffectTests(unittest.TestCase):
+    """Motion Effects on the final timeline (first: checklist)."""
+
+    def setUp(self):
+        self.me = v2.motion()
+
+    def eff(self, **kw):
+        return {"type": "checklist", "start": 1.0, "end": 4.0, "items": ["Один", "Два", "Три"], **kw}
+
+    def test_valid_checklist(self):
+        [scene] = v2.effects.validate_effects([self.eff()], 10.0, [], self.me)
+        self.assertEqual(scene["params"]["items"], ["Один", "Два", "Три"])
+        self.assertEqual(scene["position"], "auto")
+        self.assertAlmostEqual(scene["params"]["step"], 0.733, places=3)
+
+    def test_refusals(self):
+        card = {"start": 3.0, "end": 5.0, "mode": "card"}
+        cases = [([self.eff(type="orbit")], []), ([self.eff(end=12.0)], []), ([self.eff(items=[])], []),
+                 ([self.eff(items=["x"] * 6)], []), ([self.eff(items=["я" * 25])], []), ([self.eff(end=1.5)], []),
+                 ([self.eff(position="left")], []), ([self.eff(), self.eff(start=3.5, end=7.0)], []),
+                 ([self.eff()], [card])]
+        for effects, inserts in cases:
+            with self.assertRaises(v2.ToolkitError):
+                v2.effects.validate_effects(effects, 10.0, inserts, self.me)
+        # a full-screen cutaway may sit under the checklist
+        v2.effects.validate_effects([self.eff()], 10.0, [{**card, "mode": "full"}], self.me)
+
+    def test_source_window_follows_cuts(self):
+        timeline = [{"start": 0.0, "end": 2.0, "zoom": 1}, {"start": 5.0, "end": 9.0, "zoom": 1}]
+        self.assertEqual(v2.effects.source_window(timeline, 1.5, 4.0), (5.0, 7.0))
+        self.assertEqual(v2.effects.source_window(timeline, 0.5, 1.0), (0.5, 1.0))
+        self.assertIsNone(v2.effects.source_window(timeline, 7.0, 8.0))
+
+    def test_face_moves_panel_down(self):
+        [scene] = v2.effects.validate_effects([self.eff()], 10.0, [], self.me)
+        face = {"x": 400, "y": 300, "w": 280, "h": 300, "score": 0.9}
+        sampler = lambda src, a, b: {"status": "ok", "samples": 4, "frames_with_face": 4, "faces": [face], "model": "test"}
+        note = v2.effects.place(scene, Path("/src.mp4"), [{"start": 0.0, "end": 10.0, "zoom": 1}], self.me, sampler)
+        self.assertIn("moved below the face", note)
+        self.assertGreater(scene["params"]["panel_y"], 700)
+
+    def test_text_and_interrupt_effects(self):
+        plan = [{"type": "typewriter", "start": 0.0, "end": 2.0, "text": "Тема ролика"},
+                {"type": "circle", "start": 2.5, "end": 4.0},
+                {"type": "punch", "start": 4.5, "end": 5.5, "text": "90%"},
+                {"type": "word-swap", "start": 6.0, "end": 8.0, "text": "зубрити", "text2": "говорити"},
+                {"type": "bg-only", "start": 8.5, "end": 10.5, "text": "Головне — практика", "color": "#111111"}]
+        scenes = v2.effects.validate_effects(plan, 12.0, [], self.me, [{"start": 0.0, "end": 12.0, "zoom": 1}])
+        self.assertEqual(scenes[1]["params"]["color"], v2.effects.DEFAULT_BG)
+        self.assertEqual(scenes[1]["source_start"], 2.5)
+        ass = v2.effects.text_ass(scenes, "#FFC95C", v2.vt.ass_time, v2.vt.ass_escape)
+        self.assertEqual(ass.count("Dialogue:"), 1 + 1 + 2 + 1)  # typewriter, punch, word-swap x2, bg-only
+        self.assertIn("\\c&H005CC9FF", ass)  # accent colour comes from the look
+        self.assertIn("{\\alpha&HFF&", ass)  # letters of the typewriter appear one by one
+        self.assertEqual(v2.effects.required_fonts(scenes), {"Inter SemiBold", "Inter Display Black"})
+
+    def test_new_effect_refusals(self):
+        tl = [{"start": 0.0, "end": 3.0, "zoom": 1}, {"start": 5.0, "end": 12.0, "zoom": 1}]
+        bad = [{"type": "punch", "start": 1, "end": 2, "text": "надто довгий текст"},
+               {"type": "punch", "start": 1, "end": 2, "text": ""},
+               {"type": "circle", "start": 1, "end": 2, "color": "pink"},
+               {"type": "circle", "start": 1, "end": 1.5},
+               {"type": "word-swap", "start": 1, "end": 3, "text": "a"},
+               {"type": "typewriter", "start": 1, "end": 2, "text": "двадцять вісім символів тут"},
+               {"type": "square", "start": 2.0, "end": 4.0}]  # runs across the cut at 3.0
+        for item in bad:
+            with self.assertRaises(v2.ToolkitError, msg=item):
+                v2.effects.validate_effects([item], 10.0, [], self.me, tl)
+        with self.assertRaises(v2.ToolkitError):  # an interruption may not sit over a full-screen insert
+            v2.effects.validate_effects([{"type": "circle", "start": 1, "end": 2.5}], 10.0,
+                                        [{"start": 2.0, "end": 3.0, "mode": "full"}], self.me, tl)
+
+    def test_source_piece_joins_zoom_pieces(self):
+        tl = [{"start": 0.0, "end": 2.0, "zoom": 1}, {"start": 2.0, "end": 4.0, "zoom": 1.1}, {"start": 6.0, "end": 9.0, "zoom": 1}]
+        self.assertEqual(v2.effects.source_piece(tl, 1.0, 3.5), 1.0)
+        self.assertEqual(v2.effects.source_piece(tl, 4.5, 6.0), 6.5)
+        self.assertIsNone(v2.effects.source_piece(tl, 3.5, 4.5))
+
+    def test_suggestions(self):
+        words = [(0.5, "Не"), (0.8, "зубріть"), (1.2, "слова,"), (1.5, "а"), (1.7, "говоріть."),
+                 (6.0, "По-перше,"), (6.5, "слухайте"), (7.0, "подкасти"), (7.4, "щодня."),
+                 (8.5, "По-друге,"), (9.0, "повторюйте"), (9.5, "вголос."), (14.0, "Це"), (14.4, "дає"), (14.8, "90%")]
+        tr = {"segments": [{"words": [{"start": t, "end": t + 0.4, "text": w} for t, w in words]}]}
+        found = v2.effects.suggest(tr, lambda t: t, 20.0)
+        kinds = [f["type"] for f in found]
+        self.assertEqual(kinds, ["word-swap", "checklist", "punch"])
+        self.assertEqual(found[1]["items"], ["слухайте подкасти щодня", "повторюйте вголос"])
+        self.assertEqual((found[0]["text"], found[0]["text2"]), ("зубріть", "говоріть"))
+        # words that were cut out are never proposed
+        self.assertEqual([f["type"] for f in v2.effects.suggest(tr, lambda t: None if t > 13 else t, 20.0)],
+                         ["word-swap", "checklist"])
+        for item in found:  # every proposal is a valid plan entry
+            fields = {k: v for k, v in item.items() if k not in ("reason", "priority")}
+            v2.effects.validate_effects([fields], 20.0, [], self.me)
+
+    def test_catalog_lists_only_working_effects(self):
+        cat = v2.effects.load_catalog()
+        page = {e["id"] for e in cat if e["where"] == "page"}
+        chat = {e["id"] for e in cat if e["where"] == "chat"}
+        self.assertEqual({e["where"] for e in cat}, {"page", "chat"})
+        renders = set(v2.effects.SUPPORTED) | set(v2.transitions.TRANSITIONS)
+        self.assertTrue(page <= set(v2.effects.INTERRUPTS) | set(v2.transitions.TRANSITIONS))
+        self.assertEqual({e["kind"] for e in cat if e["where"] == "page"}, {"interrupt", "transition"})
+        self.assertTrue(renders <= page | chat)                      # everything V2 renders is listed somewhere
+        self.assertTrue({"split", "strip"} <= chat)                  # Claude decides these in chat
+        self.assertTrue(chat <= (set(self.me.IMPLEMENTED) | renders) - page)
+        self.assertTrue(set(v2.effects.SUPPORTED) - set(v2.effects.INTERRUPTS) <= chat)
+        self.assertFalse(set(self.me.EFFECT_INFO) - set(self.me.IMPLEMENTED) & (page | chat))
+        html = (Path(v2.__file__).resolve().parents[2] / ".claude/skills/video-studio-v2/assets/reel-ai-studio.html").read_text(encoding="utf-8")
+        embedded = re.search(r'<script type="application/json" id="fxCatalog">(.*?)</script>', html, re.S).group(1)
+        self.assertEqual(json.loads(embedded), json.loads(v2.effects.CATALOG.read_text(encoding="utf-8")))
+
+    def test_split_needs_insert_and_side(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pic = Path(tmp) / "pic.png"
+            pic.write_bytes(b"x")
+            tl = [{"start": 0.0, "end": 10.0, "zoom": 1}]
+            [scene] = v2.effects.validate_effects([{"type": "split", "start": 1.0, "end": 3.0, "path": str(pic)}], 10.0, [], self.me, tl)
+            self.assertEqual((scene["params"]["side"], scene["params"]["media"], scene["source_start"]), ("right", "image", 1.0))
+            for bad in ({"path": str(Path(tmp) / "none.png")}, {"path": str(pic), "side": "up"}, {"path": str(pic), "end": 1.5},
+                        {"path": __file__}):
+                item = {"type": "split", "start": 1.0, "end": 3.0, **bad}
+                with self.assertRaises(v2.ToolkitError):
+                    v2.effects.validate_effects([item], 10.0, [], self.me, tl)
+            chain = ";".join(v2.effects.interrupt_chain(scene, 3, "s0", 30, None))
+            self.assertIn("alphamerge", chain)
+            self.assertIn("[4:v]", chain)   # the matte
+            self.assertIn("[5:v]", chain)   # the insert card
+            self.assertEqual(v2.effects.split_inputs(scene, "/m.mkv")[:6], ["-ss", "1.000", "-t", "2.300", "-i", "/m.mkv"])
+
+    def test_preview_window_and_plan(self):
+        tl = [{"start": 0.0, "end": 2.0, "zoom": 1}, {"start": 3.0, "end": 9.0, "zoom": 1}]
+        self.assertEqual(v2.effects.preview_window(tl, 0.5), (2.0, 3.0))   # first take too short: next one
+        self.assertEqual(v2.effects.preview_window(tl, 7.5), (4.8, 5.8))   # clamped to the end of the take
+        with self.assertRaises(ValueError):
+            v2.effects.preview_window([{"start": 0.0, "end": 2.0, "zoom": 1}], 0.0)
+        plan = v2.effects.preview_plan({"look": {"accent": "red", "sfx": True}}, "bg-only", 3.0, 9.0)
+        self.assertEqual(plan["cuts"], [{"start": 0.0, "end": 3.0}, {"start": 6.2, "end": 9.0}])
+        self.assertEqual(plan["look"], {"accent": "red"})
+        for kind in v2.effects.SUPPORTED:  # every sample is a valid one-effect plan
+            sample = v2.effects.preview_plan({}, kind, 0.0, 3.2)
+            if kind == "split":  # the preview command adds a placeholder card
+                continue
+            v2.effects.validate_effects(sample["effects"], 3.2, [], self.me, [{"start": 0.0, "end": 3.2, "zoom": 1}])
+
+    def test_explicit_position_and_layout(self):
+        [scene] = v2.effects.validate_effects([self.eff(position="lower")], 10.0, [], self.me)
+        v2.effects.place(scene, Path("/src.mp4"), [], self.me)
+        self.assertEqual(scene["params"]["panel_y"], self.me.GRAPHICS_BOTTOM - self.me.checklist_height(3))
+        self.assertEqual(v2.effects.layout_issues([scene], self.me, look, None), [])
+        issues = v2.effects.layout_issues([scene], self.me, look, (0.1, 0.5, 0.8, 0.1))
+        self.assertIn("перекриває субтитри", issues[0])
+
+
+class TransitionTests(unittest.TestCase):
+    TL = [{"start": 0.0, "end": 3.0, "zoom": 1}, {"start": 3.0, "end": 4.0, "zoom": 1.1},
+          {"start": 6.0, "end": 9.0, "zoom": 1}, {"start": 11.0, "end": 14.0, "zoom": 1}]
+
+    def check(self, items, source=20.0, out=10.0):
+        return v2.transitions.validate(items, self.TL, source, out, v2.ToolkitError)
+
+    def test_cut_points_skip_zoom_joins(self):
+        self.assertEqual(v2.transitions.cut_points(self.TL),
+                         [{"at": 4.0, "a_end": 4.0, "b_start": 6.0}, {"at": 7.0, "a_end": 9.0, "b_start": 11.0}])
+
+    def test_snaps_to_nearest_cut_and_refuses(self):
+        [tr] = self.check([{"type": "dissolve", "at": 4.2}])
+        self.assertEqual((tr["at"], tr["a_end"], tr["b_start"]), (4.0, 4.0, 6.0))
+        for bad in ([{"type": "spin", "at": 4.0}], [{"type": "dip", "at": 5.5}],
+                    [{"type": "dip", "at": 4.0}, {"type": "zoom", "at": 4.1}]):
+            with self.assertRaises(v2.ToolkitError):
+                self.check(bad)
+        with self.assertRaises(v2.ToolkitError):  # no footage after the old shot
+            v2.transitions.validate([{"type": "iris", "at": 3.0}], [{"start": 2.0, "end": 5.0}, {"start": 0.0, "end": 2.0}],
+                                    5.0, 5.0, v2.ToolkitError)
+
+    def test_every_transition_validates_and_builds(self):
+        for kind in v2.transitions.TRANSITIONS:
+            [tr] = self.check([{"type": kind, "at": 7.0}])
+            inputs = list(range(5, 5 + len(v2.transitions.needs_inputs(tr))))
+            if inputs:
+                chain = ";".join(v2.transitions.overlay_chain(tr, inputs, "tr1", 30, None))
+                self.assertIn("[tr1]", chain)
+                a, b = v2.transitions.window(tr)
+                self.assertLessEqual(a, tr["at"]); self.assertGreater(b, tr["at"])
+        dip = v2.transitions.main_filters(self.check([{"type": "dip", "at": 4.0}]))
+        self.assertIn("brightness", dip[0])
+        self.assertEqual(len(v2.transitions.zoom_terms(self.check([{"type": "zoom", "at": 4.0}]))), 1)
+
+    def test_conflicts_with_interruptions_and_full_inserts(self):
+        checked = self.check([{"type": "dissolve", "at": 4.0}])
+        with self.assertRaises(v2.ToolkitError):
+            v2.transitions.conflicts(checked, [{"effect": "circle", "start": 3.5, "end": 4.2}], [], v2.effects.INTERRUPTS, v2.ToolkitError)
+        with self.assertRaises(v2.ToolkitError):
+            v2.transitions.conflicts(checked, [], [{"mode": "full", "start": 4.1, "end": 5.0}], v2.effects.INTERRUPTS, v2.ToolkitError)
+        v2.transitions.conflicts(checked, [{"effect": "punch", "start": 3.5, "end": 4.5}], [{"mode": "card", "start": 4.1, "end": 5.0}],
+                                 v2.effects.INTERRUPTS, v2.ToolkitError)
+
+    def test_preview_cut_and_plan(self):
+        self.assertIsNone(v2.transitions.preview_cut([{"start": 0.0, "end": 9.0}], 3.0))
+        cut = v2.transitions.preview_cut(self.TL, 1.0)
+        self.assertEqual(cut, {"at": 4.0, "a_end": 4.0, "b_start": 6.0})
+        plan = v2.transitions.preview_plan({"look": {"sfx": True, "accent": "red"}}, "whip", cut, 20.0)
+        self.assertEqual(plan["cuts"], [{"start": 0.0, "end": 2.5}, {"start": 4.0, "end": 6.0}, {"start": 7.5, "end": 20.0}])
+        self.assertEqual(plan["look"], {"accent": "red"})
+        tl = [{"start": 2.5, "end": 4.0}, {"start": 6.0, "end": 7.5}]
+        v2.transitions.validate(plan["transitions"], tl, 20.0, 3.0, v2.ToolkitError)
+
+
 @unittest.skipUnless(HAS_FFMPEG, "ffmpeg is required")
 class RenderTests(unittest.TestCase):
+    def test_render_with_checklist_after_cuts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *a], check=True)
+            run("-f", "lavfi", "-i", "color=c=0x404040:s=720x1280:r=30:d=7", "-f", "lavfi", "-i", "sine=duration=7",
+                "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "source.mp4"))
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "source.mp4"), "--no-subtitles",
+                            "--approval", str(t / "approval.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            plan = {"version": 1, "fps": 30, "cuts": [{"start": 0.0, "end": 1.0}], "zoom_events": [], "titles": [],
+                    "effects": [{"type": "checklist", "start": 1.0, "end": 4.5, "items": ["Слухай", "Повторюй"],
+                                 "position": "top"}]}
+            (t / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+            result = subprocess.run([sys.executable, str(SCRIPT), "render", "--input", str(t / "source.mp4"),
+                                     "--plan", str(t / "plan.json"), "--approval", str(t / "approval.json"),
+                                     "--safe-zone-report", str(t / "safe.json"), "--output", str(t / "out.mp4")],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+            self.assertIn("Effect: checklist 1.00-4.50s (2 items)", result.stdout)
+            self.assertTrue(json.loads((t / "safe.json").read_text(encoding="utf-8"))["ok"])
+            self.assertAlmostEqual(v2.vt.probe_video(t / "out.mp4")["duration_seconds"], 6.0, delta=0.15)
+            # the white item text lights up the panel row; the dark panel itself darkens the grey frame
+            luma = lambda at, crop: float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", str(at), "-i", str(t / "out.mp4"), "-frames:v", "1", "-vf",
+                 f"crop={crop},signalstats,metadata=print:key=lavfi.signalstats.YMAX", "-f", "null", "-"],
+                capture_output=True, text=True).stderr.split("YMAX=")[1].split()[0])
+            row = "500:60:170:290"  # first item text, top slot
+            self.assertGreater(luma(3.0, row), luma(0.5, row) + 80)
+            self.assertLess(luma(5.5, row), luma(3.0, row) - 80)  # gone after the effect window
+
     def test_render_with_all_insert_modes(self):
         with tempfile.TemporaryDirectory() as tmp:
             t = Path(tmp)
@@ -339,6 +577,142 @@ class RenderTests(unittest.TestCase):
             self.assertAlmostEqual(info["duration_seconds"], 5.5, delta=0.15)
             self.assertEqual((info["video"]["width"], info["video"]["height"]), (1080, 1920))
             self.assertTrue(info["has_audio"])
+
+    def test_render_with_text_and_interrupt_effects(self):
+        if look.missing_fonts(["Inter SemiBold", "Inter Display Black"]):
+            self.skipTest("Inter fonts are not installed (v2/setup_fonts.sh)")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *a], check=True)
+            run("-f", "lavfi", "-i", "color=c=0x404040:s=720x1280:r=30:d=8", "-f", "lavfi", "-i", "sine=duration=8",
+                "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "source.mp4"))
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "source.mp4"), "--no-subtitles",
+                            "--approval", str(t / "approval.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            plan = {"version": 1, "fps": 30, "cuts": [{"start": 0.0, "end": 1.0}], "zoom_events": [], "titles": [],
+                    "look": {"sfx": True},
+                    "inserts": [], "effects": [
+                        {"type": "circle", "start": 0.5, "end": 2.0, "color": "#FFFFFF"},
+                        {"type": "punch", "start": 2.5, "end": 3.5, "text": "90%", "position": "top"},
+                        {"type": "bg-only", "start": 4.0, "end": 6.0, "text": "Практика", "color": "#000000"}]}
+            (t / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+            result = subprocess.run([sys.executable, str(SCRIPT), "render", "--input", str(t / "source.mp4"),
+                                     "--plan", str(t / "plan.json"), "--approval", str(t / "approval.json"),
+                                     "--safe-zone-report", str(t / "safe.json"), "--output", str(t / "out.mp4")],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+            self.assertEqual(result.stdout.count("Effect: "), 3)
+            self.assertTrue(json.loads((t / "safe.json").read_text(encoding="utf-8"))["ok"])
+            self.assertAlmostEqual(v2.vt.probe_video(t / "out.mp4")["duration_seconds"], 7.0, delta=0.15)
+            stat = lambda at, crop, key="YAVG": float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", str(at), "-i", str(t / "out.mp4"), "-frames:v", "1", "-vf",
+                 f"crop={crop},signalstats,metadata=print:key=lavfi.signalstats.{key}", "-f", "null", "-"],
+                capture_output=True, text=True).stderr.split(key + "=")[1].split()[0])
+            corner = "100:100:20:1700"           # background outside the circle
+            self.assertGreater(stat(1.2, corner), 200)   # white background around the circle
+            self.assertLess(stat(2.3, corner), 100)      # back to the grey frame
+            self.assertGreater(stat(3.0, "600:200:240:300", "YMAX"), 180)  # the punch text in the top slot
+            self.assertLess(stat(5.0, corner), 20)       # «Тільки фон»: black background
+            self.assertGreater(stat(5.0, "700:220:190:850", "YMAX"), 200)  # white big text in the middle
+
+    def test_render_with_every_transition(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            "testsrc2=s=720x1280:r=30:d=16.5,hue=h=t*36", "-f", "lavfi", "-i", "sine=duration=16.5", "-shortest",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "s.mp4")], check=True)
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "s.mp4"), "--no-subtitles",
+                            "--approval", str(t / "a.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            # six cuts: kept 0-2, 2.5-4.5, ..., 15-16.5 -> cuts at 2, 4, 6, 8, 10, 12 on the final timeline
+            cuts = [{"start": 2.0, "end": 2.5}, {"start": 4.5, "end": 5.0}, {"start": 7.0, "end": 7.5},
+                    {"start": 9.5, "end": 10.0}, {"start": 12.0, "end": 12.5}, {"start": 14.5, "end": 15.0}]
+            plan = {"version": 1, "fps": 30, "cuts": cuts, "zoom_events": [], "titles": [], "inserts": [],
+                    "transitions": [{"type": k, "at": at} for k, at in zip(v2.transitions.TRANSITIONS, (2.1, 4.0, 6.0, 8.0, 9.9, 12.0))]}
+            (t / "plan.json").write_text(json.dumps(plan))
+            res = subprocess.run([sys.executable, str(SCRIPT), "render", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"),
+                                  "--approval", str(t / "a.json"), "--output", str(t / "out.mp4")], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr[-2000:])
+            self.assertEqual(res.stdout.count("Transition: "), 6)
+            self.assertAlmostEqual(v2.vt.probe_video(t / "out.mp4")["duration_seconds"], 13.5, delta=0.15)
+            yavg = lambda at: float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", str(at), "-i", str(t / "out.mp4"), "-frames:v", "1", "-vf",
+                 "signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-"],
+                capture_output=True, text=True).stderr.split("YAVG=")[1].split()[0])
+            self.assertLess(yavg(2.0), yavg(1.0) * 0.4)   # the dip goes dark on the cut
+            res = subprocess.run([sys.executable, str(SCRIPT), "cut-points", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"),
+                                  "--output", str(t / "cuts.json")], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr[-2000:])
+            self.assertEqual(json.loads((t / "cuts.json").read_text())["points"], [2.0, 4.0, 6.0, 8.0, 10.0, 12.0])
+            # «Проїзд стрічкою»: mid-way the dark film band with light sprocket holes is on screen
+            band = float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", "12.0", "-i", str(t / "out.mp4"), "-frames:v", "1", "-vf",
+                 "crop=20:1920:0:0,signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-"],
+                capture_output=True, text=True).stderr.split("YAVG=")[1].split()[0])
+            self.assertLess(band, 40)
+
+    def test_render_split_with_synthetic_matte(self):
+        try:
+            v2.motion()._matte_modules()
+        except v2.ToolkitError:
+            self.skipTest("matte packages are not installed (requirements-matte.txt)")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *a], check=True)
+            run("-f", "lavfi", "-i", "color=c=0x303030:s=1080x1920:r=30:d=5", "-f", "lavfi", "-i", "sine=duration=5", "-shortest",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "s.mp4"))
+            run("-f", "lavfi", "-i", "color=c=red:s=800x600:d=1", "-frames:v", "1", str(t / "pic.png"))
+            sha = v2.vt.sha256(t / "s.mp4")
+            folder = t / "ws" / "matte" / f"{sha[:16]}-modnet-matte-v1"
+            folder.mkdir(parents=True)
+            # a white "person" ellipse in the centre of the matte
+            run("-f", "lavfi", "-i", "color=c=black:s=540x960:r=30:d=5,format=gray", "-vf",
+                "geq=lum='255*lte(hypot((X-W/2)/(W*0.25),(Y-H*0.7)/(H*0.3)),1)'", "-c:v", "ffv1", "-pix_fmt", "gray", str(folder / "matte.mkv"))
+            (folder / "matte.json").write_text(json.dumps({"status": "complete", "source_sha256": sha, "frames": 150, "file": "matte.mkv"}))
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "s.mp4"), "--no-subtitles",
+                            "--approval", str(t / "a.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            plan = {"version": 1, "fps": 30, "cuts": [], "zoom_events": [], "titles": [], "inserts": [],
+                    "effects": [{"type": "split", "start": 1.0, "end": 4.0, "path": str(t / "pic.png"), "color": "#FFFFFF"}]}
+            (t / "plan.json").write_text(json.dumps(plan))
+            cmd = [sys.executable, str(SCRIPT), "render", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"),
+                   "--approval", str(t / "a.json"), "--output", str(t / "out.mp4"), "--workspace"]
+            res = subprocess.run(cmd + [str(t / "none")], capture_output=True, text=True)
+            self.assertNotEqual(res.returncode, 0)                 # no matte for this source: refused
+            self.assertIn("matte", res.stderr + res.stdout)
+            res = subprocess.run(cmd + [str(t / "ws")], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr[-2000:])
+            rgb = lambda x, y: [float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", "2.5", "-i", str(t / "out.mp4"), "-frames:v", "1", "-vf",
+                 f"crop=20:20:{x}:{y},format=rgb24,extractplanes={c},signalstats,metadata=print:key=lavfi.signalstats.YAVG",
+                 "-f", "null", "-"], capture_output=True, text=True).stderr.split("YAVG=")[1].split()[0]) for c in "rgb"]
+            self.assertGreater(min(rgb(500, 200)), 230)            # white background above the speaker
+            r, g, b = rgb(250, 800)                                 # the red insert card on the left
+            self.assertGreater(r, 180); self.assertLess(g, 80)
+            self.assertLess(max(rgb(840, 1500)), 80)                # the dark speaker moved right
+
+    def test_effect_previews_command(self):
+        if look.missing_fonts(["Inter SemiBold", "Inter Display Black"]):
+            self.skipTest("Inter fonts are not installed (v2/setup_fonts.sh)")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=720x1280:r=30:d=6",
+                            "-f", "lavfi", "-i", "sine=duration=6", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                            "-c:a", "aac", str(t / "s.mp4")], check=True)
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "s.mp4"), "--no-subtitles",
+                            "--approval", str(t / "a.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            (t / "plan.json").write_text(json.dumps({"version": 1, "cuts": [{"start": 0.0, "end": 1.0}], "zoom_events": []}))
+            res = subprocess.run([sys.executable, str(SCRIPT), "effect-previews", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"),
+                                  "--approval", str(t / "a.json"), "--at", "1.0", "--types", "punch,circle,dip", "--out-dir", str(t / "prev")],
+                                 capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr[-2000:])
+            meta = json.loads((t / "prev" / "previews.json").read_text(encoding="utf-8"))
+            self.assertEqual([m["type"] for m in meta["previews"]], ["punch", "circle"])
+            self.assertEqual(meta.get("skipped_no_cut"), ["dip"])  # one-take test video: no cut for a transition
+            info = v2.vt.probe_video(t / "prev" / "punch.mp4")
+            self.assertEqual((info["video"]["width"], info["video"]["height"]), (540, 960))
+            self.assertAlmostEqual(info["duration_seconds"], 3.2, delta=0.15)
+            # without an approval the lock refuses previews too
+            res = subprocess.run([sys.executable, str(SCRIPT), "effect-previews", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"),
+                                  "--approval", str(t / "none.json"), "--out-dir", str(t / "p2")], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 2)
 
     def test_render_with_look(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -154,6 +154,56 @@ li .insert img{width:44px;height:44px;object-fit:cover;border-radius:6px;border:
 li .insert{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px}
 li .insert b{font-weight:700;color:var(--gold);background:var(--gold-bg);padding:2px 8px;border-radius:6px}
 li .insert a{color:var(--muted);overflow-wrap:anywhere}
+.fxPrev{background:#2a2d33;border-radius:12px;padding:10px;display:grid;gap:6px;max-width:300px}
+.fxPrev div{display:flex;gap:8px;align-items:center;background:rgba(0,0,0,.55);border-radius:6px;padding:6px 10px;color:#fff;font-weight:700;font-size:13px}
+.fxPrev i{font-style:normal;width:16px;height:16px;border:2px solid #fff;border-radius:3px;display:grid;place-items:center;color:var(--play);font-size:12px;line-height:1}
+.fxPrev:empty{display:none}
+#fxItems{min-height:84px}
+#fxDurs[hidden]{display:none}
+.fxFrame{position:relative;width:120px;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:linear-gradient(160deg,#5b6472,#2a2d33);flex:none}
+.fxFrame .shape{position:absolute;left:15%;width:70%;aspect-ratio:1;top:20%;background:linear-gradient(160deg,#8a93a1,#4b525e)}
+.fxFrame .shape.circle{border-radius:50%}.fxFrame .shape.square{border-radius:10px}
+.fxFrame .txt{position:absolute;left:8%;right:8%;top:17%;text-align:center;color:#fff;font-weight:800;font-size:11px;line-height:1.15;text-shadow:0 1px 2px #000;overflow-wrap:anywhere}
+.fxFrame .txt.big{top:44%;font-size:14px;text-shadow:none}
+.fxFrame .txt.mark span{background:var(--play);color:#141414;padding:0 3px;border-radius:2px;text-shadow:none}
+.fxFrame .txt.acc{color:var(--play);font-size:16px}
+.fxFrame .list{position:absolute;left:6%;right:14%;top:14%;display:grid;gap:3px}
+.fxFrame .list div{background:rgba(0,0,0,.55);color:#fff;font-size:8px;font-weight:700;padding:3px 4px;border-radius:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fxRow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.fxFields{flex:1 1 180px;display:grid;gap:8px}
+.fxFields select,.fxFields input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);width:100%}
+.fxFields input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
+.fxFields label.lab{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.fxFields [hidden]{display:none!important}
+.fxWhat{font-size:13px;color:var(--muted);margin:0}
+.cutChips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.cutChips[hidden]{display:none!important}
+.cutChips button{font:500 12px var(--f-mono);color:var(--gold);background:var(--gold-bg);border:0;padding:6px 9px;border-radius:6px;cursor:pointer;min-height:32px}
+.fxFrame .ab{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr}
+.fxFrame .ab div{display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px}
+.fxFrame .ab div:first-child{background:#5b6472}.fxFrame .ab div:last-child{background:#8a6d3b}
+.fxSub{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:700}
+.sugg{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sugg li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.sugg li>*{grid-column:1/-1}
+.sugg .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.sugg .why{font-size:12.5px;color:var(--muted)}
+.sugg .acts{display:flex;gap:8px;flex-wrap:wrap}
+.cat{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cat li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.cat li:last-child{border-bottom:0}
+.cat .nm{font-weight:700}.cat .ds{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+.cat .wh{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--gold-bg);color:var(--gold);align-self:start}
+.cat .wh.chat{background:var(--panel2);color:var(--muted)}
+.cat h3{font-size:13px;margin:10px 0 2px;color:var(--muted)}
+.tryBody{display:grid;gap:10px;padding-bottom:12px}
+.tryStrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.tryStrip:empty{display:none}
+#tryNav[hidden]{display:none}
+.tile{flex:none;width:118px;scroll-snap-align:start;display:grid;gap:6px;justify-items:start}
+.tile video{width:118px;aspect-ratio:9/16;border-radius:10px;background:#1b1d22;object-fit:cover;cursor:pointer;display:block}
+.tile b{font-size:12.5px;line-height:1.2}
+.tile .btn{padding:6px 10px;font-size:12.5px;min-height:36px}
 .empty{color:var(--muted);font-size:14px;margin:0}
 .past{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:0 12px}
 .past[hidden]{display:none}
@@ -258,27 +308,6 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
 .slider input{width:100%;accent-color:var(--gold)}
 .slider output{font:500 12.5px var(--f-mono);text-align:right;color:var(--muted)}
 .lookFoot{display:flex;min-width:0;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-#foldCover .cvBody{gap:12px}
-.cvTop{display:grid;grid-template-columns:minmax(150px,200px) minmax(0,1fr);gap:14px;align-items:start}
-.cvPrev{display:grid;gap:6px}
-#cvCanvas{width:100%;aspect-ratio:9/16;border-radius:10px;background:#1b1d22;touch-action:none;cursor:grab;display:block}
-#cvCanvas.drag{cursor:grabbing}
-.cvSide{display:grid;gap:10px;min-width:0}
-.cvSide .crow{grid-template-columns:1fr}
-.cvRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.cvRow[hidden]{display:none}
-.cvLbl{font-size:13px;font-weight:600;color:var(--fg)}
-#foldCover textarea{min-height:0}
-.cvChecks{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.cvChecks input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
-.cvAct{display:grid;gap:8px}
-.cvResult{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--gold-line);background:var(--gold-bg);border-radius:12px;padding:10px}
-.cvResult[hidden]{display:none}
-.cvResult img{width:100%;border-radius:8px;display:block}
-.cvResSide{display:grid;gap:8px;min-width:0}
-.cvReel{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
-@media (max-width:819px){body.cvOpen .player{position:static}}
-@media (max-width:520px){.cvTop{grid-template-columns:1fr}.cvPrev{max-width:220px;justify-self:center;width:100%}}
 </style>
 
 <div class="wrap">
@@ -365,6 +394,26 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
             <p class="hint">Вставка з'явиться з цього моменту приблизно на 2 секунди. Інший час чи підпис для мему напишіть у коментарі. Права на чужі матеріали перевіряєте ви.</p>
           </div>
         </details>
+        <details class="ins" id="fxBox">
+          <summary>Додати перебивку або перехід</summary>
+          <div class="insBody">
+            <div class="fxRow">
+              <div class="fxFrame" id="fxFrame" aria-hidden="true"></div>
+              <div class="fxFields">
+                <label class="lab">Що додати<select id="fxType"></select></label>
+                <p class="fxWhat" id="fxWhat"></p>
+                <textarea id="fxItems" maxlength="140" placeholder="Кожен пункт з нового рядка, до 5 пунктів, до 24 символів" hidden></textarea>
+                <input type="text" id="fxText" maxlength="28" placeholder="Текст вашими словами" autocomplete="off" hidden>
+                <input type="text" id="fxText2" maxlength="18" placeholder="Друге слово" autocomplete="off" hidden>
+                <label class="lab" id="fxColorLab" hidden>Колір фону<input type="color" id="fxColor" value="#f2f2f2"></label>
+                <div class="cutChips" id="cutChips" hidden></div>
+              </div>
+            </div>
+            <div class="seg" role="radiogroup" aria-label="Скільки секунд на екрані" id="fxDurs"></div>
+            <p class="pickWarn" id="fxWarn" role="status"></p>
+            <p class="hint" id="fxHint">Перебивка почнеться з цього моменту. Перехід стане на найближчу склейку. У відео вони з'являться після «Виправ»; перед рендером Claude покаже план у чаті.</p>
+          </div>
+        </details>
         <div class="row"><button class="btn" id="save" type="submit">Зберегти</button><span class="status" id="status"></span></div>
       </form>
       </details>
@@ -377,6 +426,25 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
           <summary>Попередні коментарі <span class="n" id="pastCount">0</span><span class="hint">уже внесені в попередні версії</span></summary>
           <ol id="pastList"></ol>
         </details>
+        </div>
+      </details>
+      <details class="card fold" id="foldFx">
+        <summary><h2>Перебивки й переходи</h2><span class="cur" id="fxCur"></span></summary>
+        <div class="foldBody">
+          <p class="hint">Текстові ефекти й чекліст Claude додає сам, де вони доречні, і показує їх у плані монтажу в чаті.</p>
+          <details class="past" id="tryBox">
+            <summary>Приміряти на моєму відео</summary>
+            <div class="tryBody">
+              <p class="hint">Поставте відео на момент, де хочете ефект, і натисніть кнопку. Claude змонтує короткі приклади кожної перебивки на вашому кадрі й кожного переходу на найближчій склейці (близько хвилини). Текст у прикладах — зразок.</p>
+              <div class="row"><button class="btn" id="tryBtn" type="button">Показати приклади з цього моменту</button><span class="status" id="tryMsg" role="status"></span></div>
+              <div class="tryStrip" id="tryStrip" tabindex="0" aria-label="Приклади ефектів"></div>
+              <div class="row" id="tryNav" hidden><button class="btn" type="button" id="tryPrev" aria-label="Попередні">‹</button><button class="btn" type="button" id="tryNext" aria-label="Наступні">›</button></div>
+            </div>
+          </details>
+          <details class="past" id="catBox">
+            <summary>Усі перебивки й переходи <span class="n" id="catCount">0</span></summary>
+            <div id="catList"></div>
+          </details>
         </div>
       </details>
       <details class="card fold" id="foldFix" data-def="open">
@@ -516,80 +584,11 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
           </div>
         </details>
       </section>
-      <details class="card fold" id="foldCover">
-        <summary><h2>Обкладинка</h2><span class="cur" id="cvCur">· натисніть, щоб зробити</span></summary>
-        <div class="foldBody cvBody">
-          <div class="cvTop">
-            <div class="cvPrev">
-              <canvas id="cvCanvas" width="540" height="960" aria-label="Прев'ю обкладинки. Текст можна перетягувати."></canvas>
-              <label class="chk"><input type="checkbox" id="cvZones"> Кнопки Instagram</label>
-            </div>
-            <div class="cvSide">
-              <p class="hint">Перетягніть текст пальцем або мишкою. Поза пунктиром обкладинку не видно в сітці профілю: головне тримайте всередині.</p>
-              <div class="crow"><span>Фон</span><div class="seg" role="radiogroup" aria-label="Фон обкладинки">
-                <label><input type="radio" name="cvBg" value="frame" checked><span>Кадр з відео</span></label>
-                <label><input type="radio" name="cvBg" value="photo"><span>Моє фото</span></label>
-                <label><input type="radio" name="cvBg" value="color"><span>Колір</span></label></div></div>
-              <div class="cvRow" id="cvFrameRow"><button class="btn" type="button" id="cvTake">Взяти кадр із плеєра</button><span class="hint" id="cvAt"></span></div>
-              <div class="cvRow" id="cvPhotoRow" hidden><label class="fileBtn">Вибрати фото<input type="file" id="cvFile" accept="image/*"></label><span class="hint" id="cvPhotoMsg"></span></div>
-              <div class="cvRow" id="cvColorRow" hidden><input type="color" id="cvColor" value="#111111" aria-label="Колір фону"></div>
-              <div class="crow"><label for="cvDark">Затемнення</label><div class="inl"><input type="range" id="cvDark" min="0" max="80" step="5" value="0"><output id="cvDarkV" for="cvDark">0%</output></div></div>
-              <div class="crow"><span>Де темніше</span><div class="seg" role="radiogroup" aria-label="Де затемнення">
-                <label><input type="radio" name="cvGrad" value="" checked><span>Рівномірно</span></label>
-                <label><input type="radio" name="cvGrad" value="bottom"><span>Знизу</span></label>
-                <label><input type="radio" name="cvGrad" value="top"><span>Зверху</span></label></div></div>
-            </div>
-          </div>
-          <label class="cvLbl" for="cvTitle">Заголовок</label>
-          <textarea id="cvTitle" maxlength="160" rows="2" placeholder="Наприклад: як сказати англійською"></textarea>
-          <label class="cvLbl" for="cvSub">Підзаголовок <span class="hint">необов'язково</span></label>
-          <textarea id="cvSubT" maxlength="160" rows="1" placeholder="Наприклад: 3 вирази"></textarea>
-          <div class="crow"><span>Налаштувати</span><div class="seg" role="radiogroup" aria-label="Який текст налаштувати">
-            <label><input type="radio" name="cvWhich" value="title" checked><span>Заголовок</span></label>
-            <label><input type="radio" name="cvWhich" value="sub"><span>Підзаголовок</span></label></div></div>
-          <div class="crow"><span>Шрифт</span><div class="seg" role="radiogroup" aria-label="Шрифт обкладинки">
-            <label><input type="radio" name="cvFont" value="sans"><span>Без засічок</span></label>
-            <label><input type="radio" name="cvFont" value="serif"><span>З засічками</span></label>
-            <label><input type="radio" name="cvFont" value="script"><span>Рукописний</span></label></div></div>
-          <div class="crow" id="cvWeightRow"><span>Товщина</span><div class="seg" role="radiogroup" aria-label="Товщина">
-            <label><input type="radio" name="cvWeight" value="300"><span>Тонкий</span></label>
-            <label><input type="radio" name="cvWeight" value="600"><span>Середній</span></label>
-            <label><input type="radio" name="cvWeight" value="900"><span>Жирний</span></label></div></div>
-          <div class="crow"><label for="cvSize">Розмір</label><div class="inl"><input type="range" id="cvSize" min="32" max="240" step="2" value="110"><output id="cvSizeV" for="cvSize">110</output></div></div>
-          <div class="crow"><label for="cvTColor">Колір</label><div class="inl"><input type="color" id="cvTColor" value="#ffffff"></div></div>
-          <div class="crow"><span>Вирівнювання</span><div class="seg" role="radiogroup" aria-label="Вирівнювання">
-            <label><input type="radio" name="cvAlign" value="center"><span>По центру</span></label>
-            <label><input type="radio" name="cvAlign" value="left"><span>Зліва</span></label></div></div>
-          <div class="inl cvChecks">
-            <label class="chk"><input type="checkbox" id="cvUpper"> ВЕЛИКІ літери</label>
-            <label class="chk"><input type="checkbox" id="cvOutline"> Обведення</label>
-            <label class="chk"><input type="checkbox" id="cvBox"> Плашка</label>
-            <input type="color" id="cvBoxColor" value="#000000" aria-label="Колір плашки">
-          </div>
-          <div class="cvAct">
-            <button class="btn primary" type="button" id="cvMake" disabled>Зробити обкладинку</button>
-            <div class="msg" id="cvMsg"></div>
-          </div>
-          <div class="cvResult" id="cvResult" hidden>
-            <img id="cvImg" alt="Готова обкладинка">
-            <div class="cvResSide">
-              <p class="hint" id="cvReport"></p>
-              <a class="hint" id="cvGuides" target="_blank" rel="noopener">Відкрити аркуш перевірки</a>
-              <button class="btn" type="button" id="cvApprove">Погоджую цю обкладинку</button>
-              <div class="msg" id="cvApMsg"></div>
-            </div>
-          </div>
-          <div class="cvReel" id="cvReel">
-            <label class="chk"><input type="checkbox" id="cvInReel"> Поставити обкладинку першим кадром ролика</label>
-            <div class="crow"><label for="cvDur">Тривалість</label><div class="inl"><input type="range" id="cvDur" min="0.1" max="3" step="0.1" value="0.5"><output id="cvDurV" for="cvDur">0,5 с</output></div></div>
-            <p class="hint">Працює лише з погодженою обкладинкою і не може закривати перший субтитр. Зміниться після «Виправ».</p>
-          </div>
-        </div>
-      </details>
     </div>
   </div>
 </div>
 
+<script type="application/json" id="fxCatalog">{"version": 1, "note": "Only things that work. where: page — the person adds them on the «Перегляд ролика» page (some interruptions and transitions); where: chat — Claude decides whether to use them and explains why in the Editing Plan (see .claude/skills/video-studio-v2/EFFECTS-GUIDE_UA.md). Effects that do not work are not listed and are never shown to participants.", "effects": [{"id": "circle", "name": "Кружечок на фоні", "group": "Перебивки", "where": "page", "what": "Ви в кружечку на кольоровому фоні, потім знову на весь кадр.", "when": "Щоб змінити план і оживити довгий шматок.", "needs": "Колір фону; без склейки всередині.", "kind": "interrupt"}, {"id": "square", "name": "Квадрат на фоні", "group": "Перебивки", "where": "page", "what": "Те саме, що кружечок, у квадраті з заокругленими кутами.", "when": "Строгіший варіант кружечка.", "needs": "Колір фону; без склейки всередині.", "kind": "interrupt"}, {"id": "bg-only", "name": "Тільки фон", "group": "Перебивки", "where": "page", "what": "Ви стискаєтеся в точку, на фоні лишається великий текст.", "when": "Головна думка ролика.", "needs": "Текст до 24 символів і колір фону.", "kind": "interrupt"}, {"id": "split", "name": "Спліт: ви й вставка", "group": "Перебивки", "kind": "interrupt", "where": "chat", "what": "Вас вирізано з фону: ви відходите вбік, поруч з'являється ваше фото чи відео.", "when": "Показати результат, роботу учня чи продукт і говорити про нього.", "needs": "Ваше фото чи відео; колір фону; маска людини й перевірка аркуша очима; без склейки всередині."}, {"id": "dip", "name": "Спокійна зміна", "group": "Переходи", "kind": "transition", "where": "page", "what": "Кадр на мить м'яко темніє на склейці.", "when": "Спокійна зміна теми.", "needs": "Склейка в цьому місці."}, {"id": "dissolve", "name": "Перетікання", "group": "Переходи", "kind": "transition", "where": "page", "what": "Старий кадр плавно перетікає в новий.", "when": "Думка триває, але кадр змінюється.", "needs": "Склейка в цьому місці."}, {"id": "whip", "name": "Ривок убік", "group": "Переходи", "kind": "transition", "where": "page", "what": "Швидкий змах убік із розмиттям: старий кадр виїжджає, новий заїжджає.", "when": "Зміна думки, енергійний темп.", "needs": "Склейка в цьому місці."}, {"id": "iris", "name": "Діафрагма з точки", "group": "Переходи", "kind": "transition", "where": "page", "what": "Новий кадр відкривається колом із центру.", "when": "«А тепер головне». Раз за ролик.", "needs": "Склейка в цьому місці."}, {"id": "zoom", "name": "Зум-перехід", "group": "Переходи", "kind": "transition", "where": "page", "what": "Різке наближення з розмиттям крізь склейку.", "when": "«А тепер», перехід до нової думки.", "needs": "Склейка в цьому місці."}, {"id": "strip", "name": "Проїзд стрічкою", "group": "Переходи", "kind": "transition", "where": "chat", "what": "Кадр стає кадриком плівки, стрічка прокручується вгору до нового кадру.", "when": "Перехід до наступної історії чи етапу, «а потім…».", "needs": "Склейка в цьому місці."}, {"id": "checklist", "name": "Чекліст", "group": "Текст", "where": "chat", "what": "Пункти з'являються по черзі з галочками.", "when": "Коли ви перелічуєте 2–5 кроків чи порад.", "needs": "Пункти вашими словами, до 24 символів.", "kind": "effect"}, {"id": "typewriter", "name": "Машинка", "group": "Текст", "where": "chat", "what": "Фраза друкується буква за буквою.", "when": "Тема ролика чи гачок на початку.", "needs": "Фраза до 28 символів.", "kind": "effect"}, {"id": "punch", "name": "Удар", "group": "Текст", "where": "chat", "what": "Слово чи цифра влітає великим шрифтом кольору наголосу.", "when": "Цифра, результат, одне сильне слово.", "needs": "До 14 символів; цифри лише справжні.", "kind": "effect"}, {"id": "marker", "name": "Маркер", "group": "Текст", "where": "chat", "what": "Під фразою проходить виділення маркером.", "when": "Головна фраза, яку треба запам'ятати.", "needs": "Фраза до 24 символів.", "kind": "effect"}, {"id": "word-swap", "name": "Зміна слова", "group": "Текст", "where": "chat", "what": "Одне слово виїжджає вгору, на його місце в'їжджає інше.", "when": "Протиставлення «не це, а це».", "needs": "Два слова, кожне до 18 символів.", "kind": "effect"}, {"id": "digital-zoom", "name": "Наближення з підписом", "group": "Камера", "where": "chat", "what": "Різке наближення на слові, за бажанням із коротким підписом.", "when": "Ключове слово чи гачок.", "needs": "Слово з вашої мови; підпис до 24 символів.", "kind": "effect"}, {"id": "text-behind-head", "name": "Текст за головою", "group": "Ефекти з виділенням людини", "where": "chat", "what": "Велике слово стоїть за вашою головою.", "when": "Одне головне слово.", "needs": "Слово; маска людини й перевірка аркуша очима.", "kind": "effect"}, {"id": "headline-wall", "name": "Стіна заголовків", "group": "Ефекти з виділенням людини", "where": "chat", "what": "За вами з'являються заголовки чи коментарі.", "when": "Коли говорите про думки чи відгуки людей.", "needs": "Ваші тексти; маска людини.", "kind": "effect"}, {"id": "couch-wall", "name": "Стіна кадрів", "group": "Ефекти з виділенням людини", "where": "chat", "what": "За вами колаж із ваших фото чи скриншотів.", "when": "Докази, роботи, відгуки.", "needs": "1–6 власних фото; маска людини.", "kind": "effect"}, {"id": "green-screen", "name": "Хромакей", "group": "Ефекти з виділенням людини", "where": "chat", "what": "Фон кімнати замінюється вашим зображенням.", "when": "Показати продукт чи сторінку за спиною.", "needs": "Власне зображення фону; маска людини.", "kind": "effect"}, {"id": "chart-grow", "name": "Графік, що росте", "group": "Ефекти з виділенням людини", "where": "chat", "what": "За вами росте лінійний графік.", "when": "Результати в цифрах.", "needs": "Лише ваші перевірені цифри; маска людини.", "kind": "effect"}, {"id": "frame-break", "name": "Вихід з кадру", "group": "Ефекти з виділенням людини", "where": "chat", "what": "Ви виходите за рамку допису.", "when": "Початок ролика чи несподіваний момент.", "needs": "Ваш нік; маска людини.", "kind": "effect"}, {"id": "cover-story", "name": "Обкладинка журналу", "group": "Ефекти з виділенням людини", "where": "chat", "what": "Кадр стає обкладинкою журналу з вами.", "when": "Початок ролика.", "needs": "Назва й підписи; маска людини.", "kind": "effect"}, {"id": "doodle-boil", "name": "Живий дудл", "group": "Ефекти з виділенням людини", "where": "chat", "what": "Навколо вас крейдяний контур і малюнки.", "when": "Легкий, грайливий момент.", "needs": "Маска людини.", "kind": "effect"}, {"id": "paper-cut", "name": "Паперова вирізка", "group": "Ефекти з виділенням людини", "where": "chat", "what": "Ви як паперова наліпка з написом маркером.", "when": "Легкий, грайливий момент.", "needs": "Напис; маска людини.", "kind": "effect"}]}</script>
 <script>
 { const h = document.getElementById("howto");
   try { if (localStorage.getItem("howto") === "closed") h.open = false; } catch(_){}
@@ -608,6 +607,84 @@ const hits = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] +
 function zoneIssues(r){ const out = []; for (const [n, z] of Object.entries(ZONES)) if (hits(r, z)) out.push(n); return out; }
 let box = { ...BOX_DEFAULT.card };
 function curMode(){ return (document.querySelector('input[name="insMode"]:checked') || {}).value || "card"; }
+// ---- effects: the page offers only effects V2 renders (where: "page" in v2/effects-catalog.json); Claude renders after «Виправ»
+const FX_CAT = (() => { try { return JSON.parse(document.getElementById("fxCatalog").textContent).effects || []; } catch(_) { return []; } })();
+const FX_PAGE = FX_CAT.filter(e => e.where === "page");
+const FX_TRANS = FX_PAGE.filter(e => e.kind === "transition").map(e => e.id);
+let cutPoints = [];
+const FX_NAME = Object.fromEntries(FX_CAT.map(e => [e.id, e.name]));
+const FX_LIMIT = { typewriter: 28, punch: 14, marker: 24, "word-swap": 18, "bg-only": 24 };
+const FX_DUR = { checklist: [3,4,5,6], typewriter: [2,3,4], punch: [1,1.5,2], marker: [2,3,4], "word-swap": [2,3,4], circle: [1.5,2,3,4], square: [1.5,2,3,4], "bg-only": [2,3,4] };
+const FX_BG = ["circle", "square", "bg-only"];
+const fxType = () => document.getElementById("fxType").value || "checklist";
+function fxDurs(){
+  const box = $("fxDurs"), list = FX_DUR[fxType()] || [3], cur = +((document.querySelector('input[name="fxDur"]:checked') || {}).value || 0);
+  const pick = list.includes(cur) ? cur : list[Math.min(1, list.length - 1)];
+  box.textContent = "";
+  for (const d of list) {
+    const l = document.createElement("label"), i = document.createElement("input"), sp = document.createElement("span");
+    i.type = "radio"; i.name = "fxDur"; i.value = d; i.checked = d === pick; i.addEventListener("change", fxShow);
+    sp.textContent = String(d).replace(".", ",") + " с"; l.append(i, sp); box.append(l);
+  }
+}
+function renderCuts(show){
+  const box = $("cutChips"); box.textContent = ""; box.hidden = !show;
+  if (!show) return;
+  if (!cutPoints.length) { box.textContent = "Склейки з'являться тут після першої версії. Поставте відео біля склейки."; return; }
+  const lab = document.createElement("span"); lab.textContent = "Склейки:"; box.append(lab);
+  for (const t of cutPoints.slice(0, 40)) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = fmt(t);
+    b.onclick = () => { vid.currentTime = t; vid.pause(); stamp = Math.round(t * 10) / 10; $("general").checked = false; $("stampv").textContent = fmt(stamp); };
+    box.append(b);
+  }
+}
+function fxRead(){
+  const type = fxType(), dur = +((document.querySelector('input[name="fxDur"]:checked') || {}).value || 3);
+  if (FX_TRANS.includes(type)) return { fx: { type }, warn: cutPoints.length ? "" : "", empty: false };
+  const out = { type, duration: dur }, lim = FX_LIMIT[type];
+  let warn = "", empty = true;
+  if (type === "checklist") {
+    const lines = $("fxItems").value.split("\n").map(s => s.trim()).filter(Boolean);
+    out.items = lines; empty = !lines.length;
+    if (lines.length > 5) warn = "Не більше 5 пунктів.";
+    else if (lines.some(s => s.length > 24)) warn = "Кожен пункт до 24 символів, інакше він не влізе в безпечну зону.";
+    else if (lines.length && dur < lines.length * 0.35 + 0.8) warn = "Замало секунд для стількох пунктів.";
+  }
+  if (lim) {
+    out.text = $("fxText").value.trim(); empty = !out.text;
+    if (out.text.length > lim) warn = "Текст до " + lim + " символів.";
+    if (type === "typewriter" && out.text && dur < out.text.length * 0.04 + 0.6) warn = "Замало секунд, щоб надрукувати цей текст.";
+  }
+  if (type === "word-swap") { out.text2 = $("fxText2").value.trim(); empty = !out.text || !out.text2; if (out.text2.length > 18) warn = "Друге слово до 18 символів."; }
+  if (FX_BG.includes(type)) { out.color = $("fxColor").value.toUpperCase(); if (type !== "bg-only") empty = false; }
+  return { fx: out, warn, empty };
+}
+function fxShow(){
+  const type = fxType(), meta = FX_CAT.find(e => e.id === type) || {};
+  $("fxWhat").textContent = (meta.what || "") + (meta.needs ? " " + meta.needs : "");
+  $("fxItems").hidden = type !== "checklist";
+  $("fxText").hidden = !FX_LIMIT[type]; $("fxText").maxLength = FX_LIMIT[type] || 28;
+  $("fxText").placeholder = type === "word-swap" ? "Перше слово" : "Текст вашими словами";
+  $("fxText2").hidden = type !== "word-swap"; $("fxColorLab").hidden = !FX_BG.includes(type);
+  const isTr = FX_TRANS.includes(type);
+  $("fxDurs").hidden = isTr; renderCuts(isTr);
+  const { fx, warn } = fxRead(), fr = $("fxFrame");
+  fr.textContent = ""; fr.style.background = "";
+  const add = (cls, text) => { const d = document.createElement("div"); d.className = cls; if (text != null) d.textContent = text; fr.append(d); return d; };
+  if (type === "checklist") { const l = add("list"); for (const it of (fx.items.length ? fx.items : ["Пункт 1", "Пункт 2"]).slice(0, 5)) { const r = document.createElement("div"); r.textContent = "✓ " + it.slice(0, 24); l.append(r); } }
+  else if (type === "circle" || type === "square") { fr.style.background = fx.color; add("shape " + type); }
+  else if (type === "bg-only") {
+    fr.style.background = fx.color; const t = add("txt big", fx.text || "Головна думка"), c = fx.color.slice(1);
+    const lum = .2126 * parseInt(c.slice(0, 2), 16) + .7152 * parseInt(c.slice(2, 4), 16) + .0722 * parseInt(c.slice(4, 6), 16);
+    t.style.color = lum > 140 ? "#141414" : "#fff";
+  }
+  else if (type === "marker") { const t = add("txt mark"), sp = document.createElement("span"); sp.textContent = fx.text || "Головна фраза"; t.append(sp); }
+  else if (type === "punch") add("txt acc", fx.text || "90%");
+  else if (type === "word-swap") add("txt acc", (fx.text || "це") + " → " + (fx.text2 || "це"));
+  else if (FX_TRANS.includes(type)) { const ab = add("ab"); const a = document.createElement("div"), b = document.createElement("div"); a.textContent = "А"; b.textContent = "Б"; ab.append(a, b); }
+  else add("txt", (fx.text || "Тема ролика") + "▍");
+  $("fxWarn").textContent = warn;
+}
 function placeRect(){
   const r = document.getElementById("pickRect");
   r.style.left = box.x * 100 + "%"; r.style.top = box.y * 100 + "%"; r.style.width = box.w * 100 + "%"; r.style.height = box.h * 100 + "%";
@@ -1175,6 +1252,12 @@ function render(){
       if (aid && /^image\//.test(it.insert.type || "")) { const im = document.createElement("img"); im.src = "/_blob/" + aid; im.alt = ""; box.append(b, im, a); } else box.append(b, a);
       li.append(box);
     }
+    if (it.effect && FX_NAME[it.effect.type]) {
+      const box = document.createElement("div"); box.className = "insert";
+      const b = document.createElement("b"); b.textContent = FX_TRANS.includes(it.effect.type) ? "Перехід · " + FX_NAME[it.effect.type] : (FX_CAT.find(e => e.id === it.effect.type) || {}).kind === "interrupt" ? "Перебивка · " + FX_NAME[it.effect.type] + " · " + String(+it.effect.duration || 3).replace(".", ",") + " с" : "Ефект · " + FX_NAME[it.effect.type];
+      const a = document.createElement("span"); a.textContent = fxSummary(it.effect);
+      box.append(b, a); li.append(box);
+    }
     li.append(st);
     if (it.reply) { const r = document.createElement("div"); r.className = "reply"; r.textContent = it.reply; li.append(r); }
     if (["done","blocked"].includes(it.status)) { past.append(li); nPast++; } else list.append(li);
@@ -1188,7 +1271,7 @@ function render(){
 }
 
 function updateFix(){
-  const pending = items.filter(i => (i.status || "new") === "new").length + (lookPending() ? 1 : 0) + (coverPending() ? 1 : 0);
+  const pending = items.filter(i => (i.status || "new") === "new").length + (lookPending() ? 1 : 0);
   const msg = $("fixMsg"), btn = $("fixBtn");
   const fs = fixState && fixState.status;
   msg.className = "msg";
@@ -1202,12 +1285,12 @@ function updateFix(){
   else msg.textContent = "";
   if (!comments) { btn.disabled = true; if (!fs) msg.textContent = "Кнопка працює лише для редактора сторінки всередині Claude."; return; }
   btn.disabled = pending === 0;
-  if (!fs && pending === 0) msg.textContent = "Спершу додайте коментар, змініть вигляд або обкладинку в ролику.";
+  if (!fs && pending === 0) msg.textContent = "Спершу додайте коментар, ефект або змініть вигляд.";
   if (!fs && pending > 0) msg.textContent = "Нових правок: " + pending + (lookPending() ? " (разом зі зміною вигляду)" : "") + ". Claude внесе їх одним рендером.";
 }
 function updateFinal(){
   const btn = $("finalBtn"), msg = $("finalMsg");
-  const open = items.filter(i => ["new","sent"].includes(i.status || "new")).length + (lookDoc && ["new","sent"].includes(lookDoc.status) ? 1 : 0) + (coverPending() ? 1 : 0);
+  const open = items.filter(i => ["new","sent"].includes(i.status || "new")).length + (lookDoc && ["new","sent"].includes(lookDoc.status) ? 1 : 0);
   const fs = fixState && fixState.status, ls = finalState && finalState.status;
   msg.className = "msg";
   if (ls === "requested") { btn.disabled = true; msg.classList.add("working"); msg.textContent = finalState.message || "Передано Claude: чекаю на фінальний файл у чаті."; return; }
@@ -1224,6 +1307,83 @@ function updateFinal(){
   if (why && !msg.textContent) msg.textContent = why;
 }
 
+function fxSummary(e){
+  if (Array.isArray(e.items)) return e.items.slice(0, 5).map(String).join(" · ");
+  if (e.type === "word-swap") return String(e.text || "") + " → " + String(e.text2 || "");
+  return [e.text, e.color].filter(Boolean).map(String).join(" · ");
+}
+{
+  const sel = $("fxType");
+  for (const [kind, label] of [["interrupt", "Перебивки"], ["transition", "Переходи"]]) {
+    const g = document.createElement("optgroup"); g.label = label;
+    for (const e of FX_PAGE.filter(x => x.kind === kind)) { const o = document.createElement("option"); o.value = e.id; o.textContent = e.name; g.append(o); }
+    sel.append(g);
+  }
+  sel.addEventListener("change", () => { fxDurs(); fxShow(); });
+  ["fxItems","fxText","fxText2","fxColor"].forEach(id => $(id).addEventListener("input", fxShow));
+  fxDurs(); fxShow();
+  // every effect that works, grouped; effects that do not work are never listed
+  const cl = $("catList"), groups = [...new Set(FX_PAGE.map(e => e.group))];
+  for (const g of groups) {
+    const h = document.createElement("h3"); h.textContent = g; cl.append(h);
+    const ul = document.createElement("ul"); ul.className = "cat";
+    for (const e of FX_PAGE.filter(x => x.group === g)) {
+      const li = document.createElement("li"), nm = document.createElement("span"), wh = document.createElement("span"), ds = document.createElement("span");
+      nm.className = "nm"; nm.textContent = e.name;
+      wh.className = "wh"; wh.textContent = e.kind === "transition" ? "на склейці" : "з будь-якого моменту";
+      ds.className = "ds"; ds.textContent = e.what + " " + e.when; li.append(nm, wh, ds); ul.append(li);
+    }
+    cl.append(ul);
+  }
+  $("catCount").textContent = FX_PAGE.length;
+}
+// «Примірка ефектів»: state/fx_preview {status: requested|working|done|blocked, at, message}; effect_previews/<type> {type, asset, at, version}
+let tryState = null, tryItems = [];
+function renderTry(){
+  const st = tryState && tryState.status, msg = $("tryMsg"), btn = $("tryBtn");
+  btn.disabled = !comments || !db || st === "requested" || st === "working";
+  msg.textContent = st === "requested" ? "Передано Claude…" : st === "working" ? "Claude монтує приклади…"
+    : st === "blocked" ? (tryState.message || "Не вийшло. Подробиці в чаті.") : st === "done" ? (tryState.message || "Готово: торкніться прикладу, щоб переглянути.") : (!comments ? "Кнопка працює лише всередині Claude." : "");
+  const strip = $("tryStrip"); strip.textContent = "";
+  const list = tryItems.filter(x => FX_NAME[x.type] && /^[0-9a-f]{32}$/.test(x.asset || ""));
+  for (const it of FX_PAGE.map(e => list.find(x => x.type === e.id)).filter(Boolean)) {
+    const tile = document.createElement("div"); tile.className = "tile";
+    const v = document.createElement("video"); v.src = "/_blob/" + it.asset; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "metadata";
+    v.setAttribute("aria-label", "Приклад: " + FX_NAME[it.type]);
+    v.addEventListener("loadedmetadata", () => { if (v.paused) v.currentTime = Math.min(1.6, (v.duration || 3) / 2); }, { once: true });
+    v.onclick = () => { if (v.paused) { strip.querySelectorAll("video").forEach(o => { if (o !== v) o.pause(); }); v.play().catch(() => {}); } else v.pause(); };
+    const b = document.createElement("b"); b.textContent = FX_NAME[it.type];
+    const add = document.createElement("button"); add.type = "button"; add.className = "btn"; add.textContent = "Додати";
+    add.onclick = () => fxPrefill(it.type, +it.at || 0);
+    tile.append(v, b, add); strip.append(tile);
+  }
+  $("tryNav").hidden = strip.children.length < 2;
+}
+{
+  const strip = $("tryStrip"), step = d => strip.scrollBy({ left: d * 256, behavior: "smooth" });
+  $("tryPrev").onclick = () => step(-1); $("tryNext").onclick = () => step(1);
+  strip.addEventListener("keydown", e => { if (e.key === "ArrowLeft") { step(-1); e.preventDefault(); } if (e.key === "ArrowRight") { step(1); e.preventDefault(); } });
+}
+function fxPrefill(type, at){
+  $("foldNew").open = true; $("fxBox").open = true; $("fxType").value = type; fxDurs(); fxShow();
+  stamp = Math.round(at * 10) / 10; $("general").checked = false; $("stampv").textContent = fmt(stamp);
+  vid.currentTime = stamp; vid.pause();
+  const field = type === "checklist" ? $("fxItems") : FX_LIMIT[type] ? $("fxText") : $("fxColor");
+  $("fxBox").scrollIntoView({ block: "nearest" }); field.focus();
+  setStatus("Напишіть свій текст і натисніть «Зберегти».");
+}
+$("tryBtn").addEventListener("click", async () => {
+  const btn = $("tryBtn"); if (!comments || !db) return;
+  btn.disabled = true;
+  const at = Math.round(vid.currentTime * 10) / 10;
+  try {
+    await db.doc("state/fx_preview").set({ status: "requested", at, version: curVersion, requestedAt: new Date().toISOString(), by: me });
+    const anchor = await comments.anchorFor(btn);
+    await comments.sendToClaude({ anchor, text: "ПРИМІРКА ЕФЕКТІВ. Зроби короткі приклади всіх ефектів сторінки на моменті " + fmt(at) + " поточної версії (" + (curVersion || "?") + "), поклади їх у сховище сторінки й запиши в effect_previews/<ефект> {type, asset, at}." });
+  } catch(err) { $("tryMsg").textContent = "Не вдалося: " + (err.code || err.message); btn.disabled = false; }
+});
+renderTry();
+
 $("form").addEventListener("submit", async e => {
   e.preventDefault();
   const text = $("text").value.trim();
@@ -1239,7 +1399,17 @@ $("form").addEventListener("submit", async e => {
     if (pv && pv.url === u.href && pv.status === "done" && /^[0-9a-f]{32}$/.test(pv.asset || "")) { insert.asset = pv.asset; insert.type = String(pv.type || ""); }
     if (insert.mode !== "full") insert.box = { x: +box.x.toFixed(3), y: +box.y.toFixed(3), w: +box.w.toFixed(3), h: +box.h.toFixed(3) };
   }
-  if (!text && !insert && !insFile) { setStatus("Напишіть текст коментаря або додайте посилання чи файл для вставки."); return; }
+  let effect = null;
+  if ($("fxBox").open) {
+    const r = fxRead();
+    if (!r.empty) {
+      if (r.warn) { setStatus(r.warn); return; }
+      if ($("general").checked) { setStatus("Перебивці чи переходу потрібен момент у відео: зніміть позначку «Загальний коментар»."); return; }
+      if (insert || insFile) { setStatus("Додайте вставку й перебивку чи перехід окремими коментарями."); return; }
+      effect = r.fx;
+    }
+  }
+  if (!text && !insert && !insFile && !effect) { setStatus("Напишіть текст коментаря або додайте вставку, перебивку чи перехід."); return; }
   if (!$("general").checked && stamp == null) { setStatus("Спершу натисніть «Коментар у цей момент» або позначте загальний коментар."); return; }
   if (!db) { setStatus("Сховище коментарів недоступне в цьому перегляді."); return; }
   $("save").disabled = true; setStatus("Зберігаю…");
@@ -1250,7 +1420,8 @@ $("form").addEventListener("submit", async e => {
       insert = { url: "/_blob/" + up.id, asset: up.id, name: insFile.name.slice(0, 80), type: insFile.type, mode: curMode() };
       if (insert.mode !== "full") insert.box = { x: +box.x.toFixed(3), y: +box.y.toFixed(3), w: +box.w.toFixed(3), h: +box.h.toFixed(3) };
     }
-    await db.collection("review_comments").add({ t: $("general").checked ? null : stamp, text, ...(insert ? { insert } : {}), status: "new", createdAt: new Date().toISOString(), by: me });
+    await db.collection("review_comments").add({ t: $("general").checked ? null : stamp, text, ...(insert ? { insert } : {}), ...(effect ? { effect } : {}), status: "new", createdAt: new Date().toISOString(), by: me });
+    $("fxItems").value = ""; $("fxText").value = ""; $("fxText2").value = ""; $("fxBox").open = false; fxShow();
     $("text").value = ""; $("insUrl").value = ""; clearFile(); $("insBox").open = false; resetBox(); stamp = null; $("stampv").textContent = "—"; $("general").checked = false; setStatus("Збережено.");
   } catch(err) { setStatus("Не збережено: " + (err.code || err.message) + ". Спробуйте ще раз."); }
   $("save").disabled = false;
@@ -1259,8 +1430,8 @@ $("form").addEventListener("submit", async e => {
 $("fixBtn").addEventListener("click", async () => {
   const btn = $("fixBtn"), msg = $("fixMsg");
   const pending = items.filter(i => (i.status || "new") === "new");
-  const lookNew = lookPending(), coverNew = coverPending();
-  if (!comments || !db || (!pending.length && !lookNew && !coverNew)) return;
+  const lookNew = lookPending();
+  if (!comments || !db || (!pending.length && !lookNew)) return;
   btn.disabled = true; msg.className = "msg working"; msg.textContent = "Надсилаю Claude…";
   try {
     const can = await comments.canSendToClaude();
@@ -1272,8 +1443,7 @@ $("fixBtn").addEventListener("click", async () => {
     const anchor = await comments.anchorFor(btn);
     const list = pending.slice().sort((a,b)=>(a.t??1e9)-(b.t??1e9)).map(i => "• " + fmt(i.t) + " — " + i.text).join("\n");
     const lookLine = lookNew ? "\nВигляд змінено (state/look): " + lookSummary(look) + "." : "";
-    const coverLine = coverNew ? "\nОбкладинка (state/cover): " + (cv.in_reel ? "поставити першим кадром на " + cv.duration.toFixed(1) + " с" : "прибрати з початку ролика") + "." : "";
-    const text = ("ВИПРАВ. Нових коментарів: " + pending.length + ". Прочитай колекцію review_comments (status = new) і документ state/look у сховищі цієї сторінки, внеси всі правки одним рендером, поклади нове відео в state/video і відповідай під кожним коментарем." + lookLine + coverLine + "\n\n" + list).slice(0, 3900);
+    const text = ("ВИПРАВ. Нових коментарів: " + pending.length + ". Прочитай колекцію review_comments (status = new) і документ state/look у сховищі цієї сторінки, внеси всі правки одним рендером, поклади нове відео в state/video і відповідай під кожним коментарем." + lookLine + "\n\n" + list).slice(0, 3900);
     await comments.sendToClaude({ anchor, text });
     await db.doc("state/fix").set({ status: "requested", requestedAt: new Date().toISOString(), count: pending.length, message: "Передано Claude. Чекаю, поки почне." });
     for (const i of pending) { try { await db.collection("review_comments").doc(i.id).update({ status: "sent" }); } catch(_){} }
@@ -1313,244 +1483,6 @@ $("finalBtn").addEventListener("click", async () => {
   }
 });
 
-/* ---------- Обкладинка: settings in state/cover (page), result in state/cover_result (Claude) ---------- */
-const CW = 1080, CH = 1920, GRID_TOP = 240, GRID_BOT = 1680;
-const CV_TEXT = { title: { id: "title", text: "", font: "sans", weight: 900, size: 110, color: "#FFFFFF", align: "center", x: 540, y: 700, max_width: 900, outline: 0, upper: false, box: { on: false, color: "#000000", opacity: 0.9 } },
-                  sub: { id: "sub", text: "", font: "script", weight: 300, size: 90, color: "#FFC95C", align: "center", x: 540, y: 1000, max_width: 900, outline: 0, upper: false, box: { on: false, color: "#000000", opacity: 0.9 } } };
-let cv = { bg: "frame", at: null, photo_asset: "", color: "#111111", darken: 0, gradient: "", in_reel: false, duration: 0.5, rev: 0,
-           texts: [structuredClone(CV_TEXT.title), structuredClone(CV_TEXT.sub)] };
-let cvRes = null, cvLoaded = false, cvTimer = null, cvBgImg = null, cvBgKey = "", cvDrag = null;
-const cvVid = document.createElement("video"); cvVid.muted = true; cvVid.preload = "auto"; cvVid.playsInline = true;
-const cvT = id => cv.texts.find(t => t.id === id);
-const cvWhich = () => radioVal("cvWhich") || "title";
-const hex6 = v => /^#[0-9a-fA-F]{6}$/.test(v || "") ? v.toUpperCase() : null;
-
-function cvClean(raw){
-  const d = raw && typeof raw === "object" ? raw : {};
-  const num = (v, lo, hi, def) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def; };
-  const out = { bg: ["frame","photo","color"].includes(d.bg) ? d.bg : "frame", at: d.at == null ? null : num(d.at, 0, 1e5, 0),
-    photo_asset: /^[0-9a-f]{32}$/.test(d.photo_asset || "") ? d.photo_asset : "", color: hex6(d.color) || "#111111",
-    darken: num(d.darken, 0, 0.8, 0), gradient: ["top","bottom"].includes(d.gradient) ? d.gradient : "",
-    in_reel: !!d.in_reel, duration: num(d.duration, 0.1, 3, 0.5), rev: num(d.rev, 0, 1e9, 0), texts: [] };
-  for (const id of ["title", "sub"]) {
-    const src = (Array.isArray(d.texts) ? d.texts : []).find(t => t && t.id === id) || {}, def = CV_TEXT[id];
-    out.texts.push({ id, text: String(src.text ?? "").slice(0, 160), font: ["sans","serif","script"].includes(src.font) ? src.font : def.font,
-      weight: [300,600,900].includes(Number(src.weight)) ? Number(src.weight) : def.weight, size: num(src.size, 32, 240, def.size),
-      color: hex6(src.color) || def.color, align: ["left","center"].includes(src.align) ? src.align : def.align,
-      x: num(src.x, 0, CW, def.x), y: num(src.y, 0, CH - 40, def.y), max_width: num(src.max_width, 200, 1000, def.max_width),
-      outline: num(src.outline, 0, 16, 0), upper: !!src.upper,
-      box: { on: !!(src.box && src.box.on), color: hex6(src.box && src.box.color) || "#000000", opacity: num(src.box && src.box.opacity, 0.2, 1, 0.9) } });
-  }
-  return out;
-}
-function cvFontCSS(t){
-  const w = t.font === "script" ? 400 : t.font === "serif" ? (t.weight >= 600 ? 700 : 400) : t.weight;
-  return w + " " + t.size + "px " + FONT_CSS[t.font];
-}
-function cvLayout(ctx, t){
-  const text = t.upper ? t.text.toUpperCase() : t.text;
-  ctx.font = cvFontCSS(t);
-  const lines = [];
-  for (const para of text.split("\n")) {
-    const words = para.split(/\s+/).filter(Boolean);
-    if (!words.length) { lines.push(""); continue; }
-    let cur = words[0];
-    for (const w of words.slice(1)) { const c = cur + " " + w; if (ctx.measureText(c).width <= t.max_width) cur = c; else { lines.push(cur); cur = w; } }
-    lines.push(cur);
-  }
-  const m = ctx.measureText("Ag");
-  const asc = m.fontBoundingBoxAscent || t.size * 0.9, desc = m.fontBoundingBoxDescent || t.size * 0.25;
-  const lh = Math.round((asc + desc) * 1.12), widths = lines.map(l => ctx.measureText(l).width);
-  const bw = Math.ceil(Math.max(0, ...widths)), bh = lh * (lines.length - 1) + asc + desc;
-  const x0 = t.align === "center" ? t.x - bw / 2 : t.x, grow = Math.max(t.outline, t.box.on ? 24 : 0);
-  return { lines, widths, lh, asc, x0, y0: t.y, bw, bh, box: [x0 - grow, t.y - grow, x0 + bw + grow, t.y + bh + grow] };
-}
-function cvDraw(){
-  const c = $("cvCanvas"), ctx = c.getContext("2d");
-  ctx.setTransform(c.width / CW, 0, 0, c.height / CH, 0, 0);
-  ctx.fillStyle = cv.bg === "color" ? cv.color : "#1b1d22"; ctx.fillRect(0, 0, CW, CH);
-  if (cv.bg !== "color" && cvBgImg) {
-    const iw = cvBgImg.videoWidth || cvBgImg.naturalWidth || cvBgImg.width, ih = cvBgImg.videoHeight || cvBgImg.naturalHeight || cvBgImg.height;
-    if (iw && ih) { const k = Math.max(CW / iw, CH / ih), w = iw * k, h = ih * k, fy = cv.bg === "photo" ? 0.4 : 0.5;
-      ctx.drawImage(cvBgImg, (CW - w) / 2, Math.min(0, Math.max(CH - h, CH / 2 - h * fy)), w, h); }
-  } else if (cv.bg !== "color") {
-    ctx.fillStyle = "#8a8f9c"; ctx.font = "600 44px Inter,sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(cv.bg === "frame" ? "Візьміть кадр із плеєра" : "Виберіть фото", CW / 2, CH / 2); ctx.textAlign = "left";
-  }
-  if (cv.darken) {
-    if (!cv.gradient) { ctx.fillStyle = "rgba(0,0,0," + cv.darken + ")"; ctx.fillRect(0, 0, CW, CH); }
-    else { const g = ctx.createLinearGradient(0, 0, 0, CH); const a = "rgba(0,0,0," + cv.darken + ")", z = "rgba(0,0,0,0)";
-      g.addColorStop(0, cv.gradient === "top" ? a : z); g.addColorStop(1, cv.gradient === "top" ? z : a); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH); }
-  }
-  for (const t of cv.texts) {
-    if (!t.text.trim()) continue;
-    const L = cvLayout(ctx, t);
-    if (t.box.on) { ctx.fillStyle = hexA(t.box.color, t.box.opacity); ctx.beginPath(); ctx.roundRect(L.box[0], L.box[1], L.box[2] - L.box[0], L.box[3] - L.box[1], 16); ctx.fill(); }
-    ctx.font = cvFontCSS(t); ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
-    L.lines.forEach((line, i) => {
-      const lx = t.align === "center" ? t.x - L.widths[i] / 2 : t.x, ly = L.y0 + L.asc + i * L.lh;
-      if (t.outline) { ctx.strokeStyle = "#000"; ctx.lineWidth = t.outline * 2; ctx.strokeText(line, lx, ly); }
-      ctx.fillStyle = t.color; ctx.fillText(line, lx, ly);
-    });
-    if (cvDrag && cvDrag.id === t.id) { ctx.strokeStyle = "#ffd84d"; ctx.lineWidth = 4; ctx.setLineDash([]); ctx.strokeRect(L.box[0], L.box[1], L.box[2] - L.box[0], L.box[3] - L.box[1]); }
-  }
-  // profile grid crop (3:4): outside the dashed lines the cover is hidden in the grid
-  ctx.fillStyle = "rgba(10,12,16,.45)"; ctx.fillRect(0, 0, CW, GRID_TOP); ctx.fillRect(0, GRID_BOT, CW, CH - GRID_BOT);
-  ctx.strokeStyle = "#5fd3ff"; ctx.lineWidth = 5; ctx.setLineDash([22, 14]);
-  ctx.beginPath(); ctx.moveTo(0, GRID_TOP); ctx.lineTo(CW, GRID_TOP); ctx.moveTo(0, GRID_BOT); ctx.lineTo(CW, GRID_BOT); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = "#5fd3ff"; ctx.font = "600 34px Inter,sans-serif"; ctx.fillText("видно в сітці профілю", 24, GRID_TOP + 44);
-  if ($("cvZones").checked) {
-    ctx.fillStyle = "rgba(214,69,69,.35)";
-    ctx.fillRect(0, 0, CW, CH * 0.11); ctx.fillRect(0, CH * 0.79, CW, CH * 0.21); ctx.fillRect(CW * 0.88, CH * 0.45, CW * 0.12, CH * 0.34);
-  }
-}
-function cvShow(){
-  setRadio("cvBg", cv.bg); setRadio("cvGrad", cv.gradient);
-  $("cvFrameRow").hidden = cv.bg !== "frame"; $("cvPhotoRow").hidden = cv.bg !== "photo"; $("cvColorRow").hidden = cv.bg !== "color";
-  $("cvAt").textContent = cv.at == null ? "кадр ще не вибрано" : "кадр на " + fmt(cv.at);
-  $("cvPhotoMsg").textContent = cv.photo_asset ? "фото додано" : "";
-  $("cvColor").value = cv.color.toLowerCase(); $("cvDark").value = Math.round(cv.darken * 100); $("cvDarkV").textContent = Math.round(cv.darken * 100) + "%";
-  if (document.activeElement !== $("cvTitle")) $("cvTitle").value = cvT("title").text;
-  if (document.activeElement !== $("cvSubT")) $("cvSubT").value = cvT("sub").text;
-  const t = cvT(cvWhich());
-  setRadio("cvFont", t.font); setRadio("cvWeight", String(t.weight)); setRadio("cvAlign", t.align);
-  $("cvWeightRow").hidden = t.font === "script";
-  $("cvSize").value = t.size; $("cvSizeV").textContent = t.size; $("cvTColor").value = t.color.toLowerCase();
-  $("cvUpper").checked = t.upper; $("cvOutline").checked = t.outline > 0; $("cvBox").checked = t.box.on; $("cvBoxColor").value = t.box.color.toLowerCase();
-  $("cvInReel").checked = cv.in_reel; $("cvDur").value = cv.duration; $("cvDurV").textContent = String(cv.duration.toFixed(1)).replace(".", ",") + " с";
-  cvBg(); cvDraw(); cvState();
-}
-function cvBg(){
-  const key = cv.bg === "frame" ? "f:" + (cleanSrc || mainSrc) + "@" + cv.at : cv.bg === "photo" ? "p:" + cv.photo_asset : "";
-  if (key === cvBgKey) return;
-  cvBgKey = key; cvBgImg = null;
-  if (cv.bg === "frame" && cv.at != null && (cleanSrc || mainSrc)) {
-    const src = cleanSrc || mainSrc;
-    const go = () => { cvVid.onseeked = () => { if (cvBgKey === key) { cvBgImg = cvVid; cvDraw(); } }; cvVid.currentTime = Math.min(cv.at, Math.max(0, (cvVid.duration || cv.at) - 0.05)); };
-    if (cvVid.getAttribute("src") !== src) { cvVid.onloadedmetadata = go; cvVid.src = src; } else go();
-  } else if (cv.bg === "photo" && cv.photo_asset) {
-    const img = new Image(); img.onload = () => { if (cvBgKey === key) { cvBgImg = img; cvDraw(); } }; img.src = "/_blob/" + cv.photo_asset;
-  }
-}
-function cvSave(look = true){
-  if (look) cv.rev = (cv.rev || 0) + 1;   // «на початок ролика» and its duration do not change the PNG cvDraw(); cvState();
-  clearTimeout(cvTimer);
-  cvTimer = setTimeout(async () => { cvTimer = null; if (!db) return;
-    try { await db.doc("state/cover").set({ ...cv, updatedAt: new Date().toISOString(), by: me }); }
-    catch(e){ $("cvMsg").className = "msg blocked"; $("cvMsg").textContent = "Не збережено: " + (e.code || e.message); } }, 450);
-}
-const cvReelKey = () => cv.in_reel ? "on:" + cv.duration.toFixed(1) : "off";
-function coverPending(){ return !!(cvRes && cvRes.approved === "done" && cvLoaded && cvReelKey() !== (cvRes.applied || "off")); }
-function cvState(){
-  const r = cvRes, st = r && r.status, fresh = r && r.rev === cv.rev, hasText = cv.texts.some(t => t.text.trim());
-  const msg = $("cvMsg"), btn = $("cvMake"); msg.className = "msg";
-  let why = "";
-  if (!comments) why = "Кнопка працює лише для редактора сторінки всередині Claude.";
-  else if (!hasText) why = "Додайте заголовок.";
-  else if (cv.bg === "frame" && cv.at == null) why = "Візьміть кадр із плеєра.";
-  else if (cv.bg === "photo" && !cv.photo_asset) why = "Виберіть фото.";
-  const busy = st === "requested" || st === "working";
-  btn.disabled = !!why || busy || (st === "done" && fresh);
-  if (busy) { msg.classList.add("working"); msg.textContent = r.message || "Claude робить обкладинку…"; }
-  else if (st === "blocked") { msg.classList.add("blocked"); msg.textContent = r.message || "Claude не зміг зробити обкладинку. Подробиці в чаті."; }
-  else if (st === "done" && !fresh) msg.textContent = "Ви змінили налаштування після готової обкладинки. Натисніть «Зробити обкладинку» ще раз.";
-  else if (st === "done") { msg.classList.add("done"); msg.textContent = r.message || "Готово. Перевірте обкладинку нижче."; }
-  else msg.textContent = why;
-  const okPng = r && st === "done" && /^\/_blob\//.test(r.png || "");
-  $("cvResult").hidden = !okPng;
-  if (okPng) {
-    if ($("cvImg").getAttribute("src") !== r.png) $("cvImg").src = r.png;
-    $("cvReport").textContent = r.report || "";
-    $("cvGuides").hidden = !/^\/_blob\//.test(r.guides || ""); if (r.guides) $("cvGuides").href = r.guides;
-    const ap = $("cvApMsg"), ab = $("cvApprove"); ap.className = "msg";
-    if (r.approved === "done") { ab.hidden = true; ap.classList.add("done"); ap.textContent = "Погоджено. Тепер її можна поставити першим кадром."; }
-    else if (r.approved === "requested") { ab.hidden = false; ab.disabled = true; ap.classList.add("working"); ap.textContent = "Передано Claude. Чекаю на підтвердження."; }
-    else { ab.hidden = false; ab.disabled = !fresh || !comments; ap.textContent = fresh ? "" : "Спершу зробіть обкладинку з новими налаштуваннями."; }
-  }
-  const approved = r && r.approved === "done";
-  $("cvInReel").disabled = !approved; $("cvDur").disabled = !approved || !cv.in_reel;
-  $("cvCur").textContent = approved ? (r.applied && r.applied !== "off" ? "· у ролику" : "· погоджено") : st === "done" ? "· готово, чекає погодження" : cv.texts.some(t => t.text.trim()) ? "· чернетка" : "· натисніть, щоб зробити";
-  updateFix(); updateFinal();
-}
-async function cvAsk(text, onSent, msgEl, btn){
-  if (!comments || !db) return;
-  btn.disabled = true; msgEl.className = "msg working"; msgEl.textContent = "Надсилаю Claude…";
-  try {
-    const can = await comments.canSendToClaude();
-    if (can !== "available") { msgEl.className = "msg blocked"; msgEl.textContent = can === "no_session" ? "Зараз немає сесії Claude, яка може прийняти запит. Напишіть у чаті." : "Надіслати Claude з цієї сторінки не можна. Напишіть у чаті."; btn.disabled = false; return; }
-    clearTimeout(cvTimer); cvTimer = null;
-    await db.doc("state/cover").set({ ...cv, updatedAt: new Date().toISOString(), by: me });
-    await comments.sendToClaude({ anchor: await comments.anchorFor(btn), text });
-    await onSent();
-  } catch (e) {
-    const c = e && e.code; msgEl.className = "msg blocked";
-    msgEl.textContent = c === "consent_required" ? "Дозвольте сторінці писати коментарі від вашого імені й натисніть ще раз." : "Не вдалося надіслати (" + (c || "помилка") + "). Напишіть у чаті.";
-    btn.disabled = false;
-  }
-}
-$("cvMake").addEventListener("click", () => cvAsk(
-  "ОБКЛАДИНКА. Прочитай state/cover (версія налаштувань " + cv.rev + "), зроби обкладинку за правилами Cover Studio, виправ усі FAIL і поклади PNG та аркуш перевірки в state/cover_result.",
-  () => db.doc("state/cover_result").set({ status: "requested", rev: cv.rev, requestedAt: new Date().toISOString(), message: "Передано Claude. Чекаю, поки почне." }),
-  $("cvMsg"), $("cvMake")));
-$("cvApprove").addEventListener("click", () => { if (!cvRes || !cvRes.sha) return; cvAsk(
-  "ПОГОДЖУЮ ОБКЛАДИНКУ sha256=" + cvRes.sha + ". Погоджено на сторінці «Перегляд ролика» після перегляду саме цієї обкладинки.",
-  () => db.doc("state/cover_result").update({ approved: "requested" }), $("cvApMsg"), $("cvApprove")); });
-document.querySelectorAll('input[name=cvBg]').forEach(r => r.addEventListener("change", () => { cv.bg = radioVal("cvBg"); cvShow(); cvSave(); }));
-document.querySelectorAll('input[name=cvGrad]').forEach(r => r.addEventListener("change", () => { cv.gradient = radioVal("cvGrad"); cvSave(); }));
-document.querySelectorAll('input[name=cvWhich]').forEach(r => r.addEventListener("change", cvShow));
-const cvSet = fn => () => { fn(cvT(cvWhich())); cvShow(); cvSave(); };
-document.querySelectorAll('input[name=cvFont]').forEach(r => r.addEventListener("change", cvSet(t => t.font = radioVal("cvFont"))));
-document.querySelectorAll('input[name=cvWeight]').forEach(r => r.addEventListener("change", cvSet(t => t.weight = Number(radioVal("cvWeight")))));
-document.querySelectorAll('input[name=cvAlign]').forEach(r => r.addEventListener("change", cvSet(t => { t.align = radioVal("cvAlign"); t.x = t.align === "center" ? CW / 2 : 90; })));
-$("cvSize").addEventListener("input", cvSet(t => t.size = Number($("cvSize").value)));
-$("cvTColor").addEventListener("input", cvSet(t => t.color = $("cvTColor").value.toUpperCase()));
-$("cvUpper").addEventListener("change", cvSet(t => t.upper = $("cvUpper").checked));
-$("cvOutline").addEventListener("change", cvSet(t => t.outline = $("cvOutline").checked ? 6 : 0));
-$("cvBox").addEventListener("change", cvSet(t => t.box.on = $("cvBox").checked));
-$("cvBoxColor").addEventListener("input", cvSet(t => { t.box.color = $("cvBoxColor").value.toUpperCase(); t.box.on = true; }));
-$("cvTitle").addEventListener("input", () => { cvT("title").text = $("cvTitle").value.slice(0, 160); cvSave(); });
-$("cvSubT").addEventListener("input", () => { cvT("sub").text = $("cvSubT").value.slice(0, 160); cvSave(); });
-$("cvColor").addEventListener("input", () => { cv.color = $("cvColor").value.toUpperCase(); cvSave(); });
-$("cvDark").addEventListener("input", () => { cv.darken = Number($("cvDark").value) / 100; $("cvDarkV").textContent = $("cvDark").value + "%"; cvSave(); });
-$("cvZones").addEventListener("change", cvDraw);
-$("cvInReel").addEventListener("change", () => { cv.in_reel = $("cvInReel").checked; cvShow(); cvSave(false); });
-$("cvDur").addEventListener("input", () => { cv.duration = Number($("cvDur").value); $("cvDurV").textContent = cv.duration.toFixed(1).replace(".", ",") + " с"; cvSave(false); });
-$("cvTake").addEventListener("click", () => { const v = $("vid"); if (!mainSrc) return; cv.at = Math.round(v.currentTime * 10) / 10; cvShow(); cvSave(); });
-$("cvFile").addEventListener("change", async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = "";
-  if (!f) return;
-  if (!assets) { $("cvPhotoMsg").textContent = "Додавати фото може лише власник сторінки."; return; }
-  $("cvPhotoMsg").textContent = "Завантажую…";
-  try { const up = await assets.upload(f); cv.photo_asset = up.id; cvShow(); cvSave(); }
-  catch(err){ $("cvPhotoMsg").textContent = "Не вдалося завантажити: " + (err.code || err.message); }
-});
-(() => {
-  const c = $("cvCanvas");
-  const pt = e => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * CW, y: (e.clientY - r.top) / r.height * CH }; };
-  c.addEventListener("pointerdown", e => {
-    const p = pt(e), ctx = c.getContext("2d");
-    for (const t of cv.texts.slice().reverse()) {
-      if (!t.text.trim()) continue;
-      const b = cvLayout(ctx, t).box;
-      if (p.x >= b[0] - 20 && p.x <= b[2] + 20 && p.y >= b[1] - 20 && p.y <= b[3] + 20) {
-        cvDrag = { id: t.id, dx: p.x - t.x, dy: p.y - t.y }; c.setPointerCapture(e.pointerId); c.classList.add("drag");
-        if (cvWhich() !== t.id) { setRadio("cvWhich", t.id); cvShow(); }
-        cvDraw(); return;
-      }
-    }
-  });
-  c.addEventListener("pointermove", e => {
-    if (!cvDrag) return;
-    const p = pt(e), t = cvT(cvDrag.id);
-    t.x = Math.round(Math.min(CW, Math.max(0, p.x - cvDrag.dx))); t.y = Math.round(Math.min(CH - 40, Math.max(0, p.y - cvDrag.dy)));
-    cvDraw();
-  });
-  const end = () => { if (!cvDrag) return; cvDrag = null; c.classList.remove("drag"); cvSave(); };
-  c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
-})();
-$("foldCover").addEventListener("toggle", () => document.body.classList.toggle("cvOpen", $("foldCover").open));
-cvShow();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(cvDraw);
 
 (async () => {
   const c = window.claude;
@@ -1566,6 +1498,9 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(cvDraw);
     items = snap.docs.map(s => ({ id: s.id, ...s.data() }));
     render();
   }, err => { clearTimeout(timer); setStatus("Не вдалося прочитати коментарі: " + err.code); });
+  db.doc("state/cuts").onSnapshot(s => { const d = s.exists ? s.data() : null; cutPoints = d && Array.isArray(d.points) ? d.points.map(Number).filter(x => x >= 0) : []; fxShow(); }, () => {});
+  db.doc("state/fx_preview").onSnapshot(s => { tryState = s.exists ? s.data() : null; renderTry(); }, () => {});
+  db.collection("effect_previews").onSnapshot(snap => { tryItems = snap.docs.map(d => ({ ...(d.data() || {}), id: d.id })); renderTry(); }, () => {});
   db.collection("insert_previews").onSnapshot(snap => {
     linkPreviews = {}; snap.docs.forEach(d => { linkPreviews[d.id] = d.data(); });
     if (document.getElementById("insBox").open) askState();
@@ -1573,7 +1508,6 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(cvDraw);
   db.doc("state/video").onSnapshot(s => {
     const v = s.exists ? s.data() : null;
     if (v && typeof v.url === "string" && v.url.startsWith("/_blob/")) { curVersion = v.version || null; setVideo(v.url, "Версія " + (v.version || "?") + (v.note ? " · " + v.note : ""), typeof v.clean === "string" && v.clean.startsWith("/_blob/") ? v.clean : ""); setPvNote(); }
-    cvBg(); cvDraw();
     updateFinal();
   }, () => {});
   db.doc("state/final").onSnapshot(s => { finalState = s.exists ? s.data() : null; updateFinal(); }, () => {});
@@ -1588,8 +1522,6 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(cvDraw);
     updateFix(); updateFinal();
   }, () => {});
   db.doc("state/fix").onSnapshot(s => { fixState = s.exists ? s.data() : null; updateFix(); updateFinal(); }, () => {});
-  db.doc("state/cover").onSnapshot(s => { if (!cvTimer && !cvDrag) { cv = cvClean(s.exists ? s.data() : {}); } cvLoaded = true; cvShow(); }, () => {});
-  db.doc("state/cover_result").onSnapshot(s => { cvRes = s.exists ? s.data() : null; cvState(); }, () => {});
   updateFix(); updateFinal();
 })();
 render();

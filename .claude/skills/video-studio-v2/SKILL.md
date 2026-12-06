@@ -9,7 +9,7 @@ disable-model-invocation: true
 ## Activation
 
 - This is the main editing workflow. `/video-studio` routes ready-made video files here after its first questions (type of video, hook) and the Drive download. In this file «the person» means whoever uses this AI LAB copy and edits their own video.
-- Stay on the V1 chat flow from `.claude/skills/video-studio/SKILL.md` when the review page cannot be used (no Artifact tool in this host, the page does not open, or the person asks to work only in chat) and for jobs V2 does not render: «Нарізка + озвучка», a hook clip, Motion Effects, Take Selector, the meme/GIF studio (`asset-add`, GIPHY) and the person's own sound files (V2 mixes only the AI LAB sound library, see «Sound library and rules»). Say in one line which path is used and why.
+- Stay on the V1 chat flow from `.claude/skills/video-studio/SKILL.md` when the review page cannot be used (no Artifact tool in this host, the page does not open, or the person asks to work only in chat) and for jobs V2 does not render: «Нарізка + озвучка», a hook clip, Motion Effects that are not in V2 (see «Effects in V2» below), Take Selector, the meme/GIF studio (`asset-add`, GIPHY) and the person's own sound files (V2 mixes only the AI LAB sound library, see «Sound library and rules»). Say in one line which path is used and why.
 - All V1 rules from `CLAUDE.md` (Video Studio) still apply: no render before the subtitle version is approved, full transcript in chat, the four-column Graphic Plan, a separate Sound Design Plan, no background music unless asked, processing only in the cloud session, the final MP4 in the same chat.
 - Do not describe V2 as production-ready. Say what was verified (see the review page section) and what was not.
 
@@ -29,6 +29,7 @@ Minimize the person's Claude Usage by consolidating analysis, review feedback an
 8. Preserve subtitle approval integrity. If subtitle text or segmentation changes, the previous approval is invalid and must be renewed before the affected render. Never bypass the existing approval safeguards.
 9. Run final visual, audio and technical quality checks.
 10. Deliver the final MP4 as a downloadable attachment in the same chat **only after the person presses «Фінальна версія в чат» on the page** (or writes «фінал» in chat). Intermediate versions go only to the page player, never to chat. Report delivery only after the host confirms the attachment is available.
+11. Right after the final MP4 is delivered, offer once to make the reel cover in Design (see «Reel cover in Design»). Do not start it without a yes.
 
 ## REEL AI STUDIO review page (primary review surface)
 
@@ -40,6 +41,7 @@ Data in the page database:
 
 **Link previews (`insert_previews/<key>`).** The artifact sandbox blocks media from other sites (Vlipsy, Giphy, Instagram…), so «Показати прев'ю» writes `{url, status: requested}` and wakes Claude with a message starting «ПРЕВ'Ю ВСТАВКИ». Then, without waiting for «Виправ»: set `status: working`; run `v2_toolkit.py fetch --url <url> --out-dir VIDEO-EDITING-TOOLKIT/job/inserts --name <key>` (page links resolve through `og:video`/`og:image`, social links through yt-dlp); upload the file to the page's asset store (Artifact publish with `url`, `file_path`, `asset: true`); write `{status: done, asset: <id>, type: <mime>, url}` to the same doc. On failure write `status: blocked` and a short Ukrainian `reply`. Only fetch the link the person pasted; this is a preview, not approval of the insert, and the file stays in the gitignored job folder. When the comment is saved, `insert.asset` points to that same file, so «Виправ» reuses it instead of downloading again.
 - `state/video`: `{url: "/_blob/<id>", version, note, clean}`; the player always shows this version. `clean` is the same cut rendered with `v2_toolkit.py render ... --subtitles <approved> --clean-preview` (same lock check, subtitles not burned in), uploaded as an asset: while the live subtitle preview is on, the player switches to it so the old burned-in subtitles do not overlap the preview. It is a review aid only, never a delivery. Write `url` and `clean` together for each new version (or leave `clean` out; the page then says the old subtitles show under the preview).
+  Optional `effect` comes from the page's «Додати перебивку або перехід» block: an interruption `{type: circle|square|bg-only, duration, text?, color?}` starts at `t` and lasts `duration` seconds; a transition `{type: dip|dissolve|whip|iris|zoom}` goes on the cut nearest to `t` (the page offers the cuts as chips from `state/cuts`). Add it to the Effects Plan and get the plan approved in chat before rendering (see «Effects in V2» and «Transitions in V2»).
 - `state/fix`: `{status: requested|working|done|blocked, message?}`.
 - `state/final`: `{status: requested|done|blocked, version, message?}`.
 - `state/look`: `{subtitle_preset, text_case, subtitle_scale, accent, shade, shade_strength, brightness, contrast, voice_clean, sfx, status: new|sent|done, applied}` from the page's «Вигляд» card (see «Look layer» below). `status: new` enables «Виправ» even with no comments; on «Виправ» the page sets `sent`. After the render, write `status: done` and `applied` = the values actually rendered, so the page preview stays relative to the current version.
@@ -85,6 +87,56 @@ Every insert fades in and out (0.2 s), its own audio is muted, the speaker's voi
 Workflow: collect the person's links (chat, the page's «Додати вставку» block, or comment text such as «0:05 — цей мем <link>»), fetch them, show an **Inserts Plan** table in chat (`# | Час | Що показуємо | Джерело | Вигляд`) and wait for approval before rendering. Render with `v2_toolkit.py render` (same arguments as V1 render; the subtitle approval lock applies unchanged), then run V1 `validate` and two-pass loudness normalisation as before. Describe each insert in the Graphic Plan's «Камера / ефект» column. Sounds (`plan.sfx`) come from the AI LAB sound library by name (see «Sound library and rules»); the generated whoosh/pop of the look layer are the fallback when the library is not installed.
 
 Verified in this session: card, full and pip with images and video on the real job; subtitles stay on top; fetch of direct images and page preview images; meme captions; synthetic tests. Not yet verified: a social-platform download that succeeds, animated GIF inserts.
+
+## Effects in V2
+
+**Who chooses what.** The page shows only some **interruptions** (`circle`, `square`, `bg-only`) and **transitions** (`dip`, `dissolve`, `whip`, `iris`, `zoom`): the person sees, tries and adds them. **Everything else works but is chosen in chat** — text effects and the checklist (`typewriter`, `punch`, `marker`, `word-swap`, `checklist`), `split`, `strip` and the V1 matte effects: Claude decides whether one fits, puts it in the Editing Plan with the reason in one line, and removes it when the person says «прибери». No more than the moments in the speech justify; none is better than a forced one. **When to use which: [EFFECTS-GUIDE_UA.md](EFFECTS-GUIDE_UA.md)** — read it before every Editing Plan.
+
+Code: `VIDEO-EDITING-TOOLKIT/v2/effects.py`, used by `v2_toolkit.py render` through an optional `effects` list in the edit plan; times are on the **final (post-cut) timeline**, like inserts, so effects go into the same render as cuts, inserts, look and subtitles. FFmpeg and libass only, no person matte.
+
+| id | Name | Plan fields | On screen |
+|---|---|---|---|
+| `checklist` | Чекліст | `items` (1–5, ≤24 chars) | `items × 0.35 + 0.8` to 10 s |
+| `typewriter` | Машинка | `text` (≤28) | 1–6 s, long enough to type |
+| `punch` | Удар | `text` (≤14) | 0.6–4 s |
+| `marker` | Маркер | `text` (≤24) | 1–6 s |
+| `word-swap` | Зміна слова | `text`, `text2` (≤18 each) | 1.2–6 s |
+| `circle` | Кружечок на фоні | `color` `#RRGGBB` | 1–6 s |
+| `square` | Квадрат на фоні | `color` | 1–6 s |
+| `bg-only` | Тільки фон | `text` (≤24), `color` | 1.2–6 s |
+| `split` | Спліт: ви й вставка | `path` (image/video), `side` `right|left` (where the speaker stands), `color` | 1.5–6 s |
+
+```json
+"effects": [{"type": "punch", "start": 2.0, "end": 3.2, "text": "90%", "position": "auto|top|lower"},
+            {"type": "circle", "start": 5.0, "end": 7.0, "color": "#F2F2F2"}]
+```
+
+- **Rules.** Text only from the person's words; numbers only real ones. Effects never overlap each other or a card/pip insert; `circle`, `square` and `bg-only` also never overlap a full-screen insert and must stay inside one continuous take (no cut inside). Text colour of `punch` and `word-swap` is the look's accent; fonts are Inter from `v2/setup_fonts.sh` (the render refuses when they are missing). Layer order: inserts → effects → titles → subtitles.
+- **«Спліт».** The speaker is cut out with the V1 person matte (`motion_effects.py matte --input job/source.mp4`, cached per source in `job/matte/`), slides aside on the colour background, and the insert comes in as a rounded card on the other side. Before the first split: run `matte`, show its QA sheet in chat and let the person check the edges (hair, hands, fast motion). Without a matte for this exact source the render refuses. Not on the page: Claude proposes it in chat when the person shows and comments on a result, a student's work or a product, and asks for that photo or video. `render` and `effect-previews` take `--workspace` when the job folder is elsewhere.
+- **Placement.** `position: auto` (default) runs the V1 face detector on the shown source piece and moves the checklist or the text below the face; without the face packages (`motion_effects.py face-setup`) it prints `Face check: NOT RUN` and keeps the top slot: check by eye. Interruptions show the face area of the frame inside the shape: check the crop by eye. The render prints one `Effect:` line per effect and `SAFE ZONE:` lines when a graphic enters an Instagram zone or overlaps the subtitles.
+- **Catalog.** `VIDEO-EDITING-TOOLKIT/v2/effects-catalog.json` lists **only effects that work**, each with `kind`: `interrupt` and `transition` are `where: page`; `effect` is `where: chat` (the text effects and checklist above, plus V1 Motion Effects rendered through the chat). Effects that do not work are never listed and never shown or offered to participants. The page embeds the same catalog (`<script id="fxCatalog">`); a test keeps them equal. When an effect is added, renamed or removed, update the catalog, the page copy and `SUPPORTED` / `TRANSITIONS` together.
+- **Claude's choice of effects.** After transcription run `v2_toolkit.py suggest-effects --transcript transcript.json --plan edit-plan.json --output job/effect-proposals.json`: up to 3 candidates (enumerations → checklist, numbers → punch, «не …, а …» → word-swap, «головне/важливо …» → bg-only), at least 1.5 s apart, cut-out words skipped. Treat them as raw material: keep only those that help the viewer, fix item wording only from the transcript, and put the chosen ones in the Editing Plan as «Ефекти, які я додаю» (`# | Час | Ефект | Текст | Чому`). Nothing is written to the page; the person approves or removes them in chat together with the plan.
+- **«Примірка» (try on own video).** The page's collapsed row «Приміряти на моєму відео» in «Перебивки й переходи» writes `state/fx_preview {status: requested, at, version}` and wakes Claude with «ПРИМІРКА ЕФЕКТІВ». Then: set `status: working`; run `v2_toolkit.py effect-previews --input job/source.mp4 --plan <plan of the current version> --approval … --subtitles <approved> --at <at> --out-dir VIDEO-EDITING-TOOLKIT/job/effect-previews` (same render lock; subtitles checked, not burned in; by default the page items from the catalog (`where: page`): interruptions on the current frame and transitions; chat items such as `split` (grey placeholder card, only when the matte exists; otherwise `skipped_no_matte`) and `strip` only with `--types`, to show a sample in chat, on the real cut nearest to `at` with 1.5 s of footage on each side; 540×960, no audio; placeholder text marked as an example; `previews.json` lists `skipped_no_cut` when the video has no such cut); upload each MP4 as a page asset and write `effect_previews/<type> {type, asset, at, version}`; set `status: done` (or `blocked` with a short Ukrainian `message`). The person taps a sample to play it and «Додати» opens the add form at that moment with that item. Samples are a review aid, never a delivery, and stay in the gitignored job folder. Chat effects are not in the strip; text effects can be shown as a short sample in chat on request. Matte effects: on request, preview them in chat with V1 `motion_effects.py preview` after `matte` and its QA sheet.
+- **Workflow.** Collect interruptions and transitions from the page, Claude's chosen effects and chat («0:05 — удар: 90%»), show one **Effects Plan** in chat (`# | Час | Ефект | Текст | Місце`), render only after approval, describe each effect in the Graphic Plan's «Камера / ефект» column. An effect never changes the approved subtitle text, so the subtitle approval stays valid.
+
+## Transitions in V2
+
+Code: `VIDEO-EDITING-TOOLKIT/v2/transitions.py`, used by `v2_toolkit.py render` through an optional `transitions` list: `"transitions": [{"type": "dissolve", "at": 4.2}]`. `at` is on the final timeline and snaps to the nearest cut within 0.35 s (a cut is a point where two kept source pieces meet; zoom changes inside one take are not cuts). The video length and the subtitle timing do not change.
+
+| id | Name | What happens | Window |
+|---|---|---|---|
+| `dip` | Спокійна зміна | short dip to dark on the cut | ±0.18 s |
+| `dissolve` | Перетікання | the old shot melts into the new one | 0.35 s after the cut |
+| `whip` | Ривок убік | sideways swipe with motion blur, old shot out, new shot in | ±0.14 s |
+| `iris` | Діафрагма з точки | the new shot opens in a growing circle from the centre | 0.4 s after the cut |
+| `zoom` | Зум-перехід | punch-in with blur through the cut | ±0.22 s |
+| `strip` | Проїзд стрічкою (chat only) | the shot shrinks into a film frame, the strip rolls up to the new shot, it grows back | ±0.32 s |
+
+- **Rules.** Transitions only on cuts, at least 1 s apart, not on the first or last moments; `dissolve`, `iris`, `whip` and `strip` need a little source footage past the cut (the render refuses otherwise and names another transition). A transition never overlaps an interruption or a full-screen insert. Use them for a change of thought, not on every cut: one or two per reel is usually enough.
+- **Cuts for the page.** After each version run `v2_toolkit.py cut-points --input job/source.mp4 --plan <plan> --output job/cuts.json` and write the result to the page as `state/cuts {points: [...]}`: the page shows them as chips in the add form when a transition is chosen.
+- **Known limit.** The overlays of `dissolve`, `whip`, `iris` and `strip` read the source again without the smooth zoom, so during those few frames the zoom level can differ slightly from the main picture: check by eye.
+
+Verified: synthetic tests only (validation, cuts mapping, face-slot choice with a fake detector, renders where each effect and transition shows inside its window — the dip goes dark on the cut, the film band of «Проїзд стрічкою» shows mid-way, «Спліт» with a synthetic matte — proposals from a sample transcript, preview samples, cut points) and the page blocks in a local headless browser with a mocked page database. Not yet verified: a real participant video (and the real MODNet matte inside «Спліт»), the face check with the real detector, the page inside the Claude host, playback of the sample tiles on a phone.
 
 ## Look layer: subtitle styles, smooth zoom, colour, voice, whoosh/pop, safe zones
 
@@ -173,25 +225,13 @@ Workflow:
 
 Verified: download of the owner's archive by link, SHA-256 check and preparation of all 179 sounds in a cloud session; synthetic render tests (sounds audible, voice level unchanged around them, `length` cuts, broken rules and missing sounds refused); a test render with the real sounds. Not yet verified: a real Reel with voice; listen before delivery. The sounds were sorted by folder names and measurements, not by listening.
 
-## Reel cover on the page («Обкладинка»)
+## Reel cover in Design
 
-The page's «Обкладинка» block replaces the chat-only Cover Studio loop in V2; the PNG, the checks and the approval are still V1 Cover Studio (`video_toolkit.py cover` / `cover-approve`, CLAUDE.md rule 13). The person picks the background (a frame taken from the player, their own photo uploaded as a page asset, or a colour), writes a heading and an optional subheading, sets font, weight, size, colour, alignment, upper case, outline and a plate, and drags the text on a 9:16 canvas. The canvas dims everything outside the profile-grid crop (3:4, visible y 240–1680) and can show the Reels button zones. It is a preview only: the real PNG comes from V1.
-
-Data:
-- `state/cover` (written by the page): `{bg: frame|photo|color, at, photo_asset, color, darken, gradient, texts: [{id: title|sub, text, font: sans|serif|script, weight, size, color, align, x, y, max_width, outline, upper, box: {on, color, opacity}}], in_reel, duration, rev}`. `at` is a time on the **current version's** output timeline; `rev` changes with every visual change (not with `in_reel`/`duration`).
-- `state/cover_result` (written by Claude): `{status: requested|working|done|blocked, rev, png, guides, sha, report, message, approved: requested|done, applied}`.
-
-«Зробити обкладинку» wakes Claude with a message starting «ОБКЛАДИНКА»:
-1. Set `status: working`. Save `state/cover` to the job folder as JSON (for `bg: photo`, download `photo_asset` with the Artifact tool into the gitignored job folder).
-2. `v2_toolkit.py cover-spec --page job/cover/page.json --source job/source.mp4 --plan <plan of the current version> [--photo <file>] --out job/cover/cover.json` (maps `at` through the cuts to the source; needs the fonts from `v2/setup_fonts.sh`).
-3. `video_toolkit.py cover --spec job/cover/cover.json --output job/cover/cover.png --guides job/cover/cover-guides.png --report job/cover/cover-report.md` (always pass all three paths). Fix every FAIL before showing it: move or shrink the text in `cover.json` and tell the person what changed in `message`, or write `status: blocked` with a short Ukrainian reason when the fix would change their design.
-4. Upload the PNG and the guides sheet as assets; write `{status: done, rev: <the rev you rendered>, png, guides, sha: <SHA-256 of cover.png>, report: <short Ukrainian FAIL/WARN summary>, message}`. Do not mark it approved.
-
-«Погоджую цю обкладинку» sends «ПОГОДЖУЮ ОБКЛАДИНКУ sha256=…» and sets `approved: requested`. Only then run `cover-approve --cover job/cover/cover.png --approval job/cover/cover-approval.json --confirm-user-approval`, and only if the sha in the message equals the SHA-256 of the current `cover.png` and the page's `state/cover.rev` equals `cover_result.rev`; otherwise write `approved` back to absent with a message to make the cover again. The person's click on the page is the explicit approval of this exact PNG; never approve a cover yourself. Write `approved: done` after `cover-approve` succeeds and record the approval in `job/state`.
-
-«Поставити обкладинку першим кадром ролика» (only after approval) goes with the next «Виправ» (the message has an «Обкладинка (state/cover)» line): put `"cover": {"image": "<cover.png>", "duration": <duration>}` in the edit plan (`cover.reel_cover` builds it) and render with `--cover-approval job/cover/cover-approval.json`. The V2 render runs the V1 check: exact PNG approval, 0.1–3 s, never hides the first approved subtitle; on refusal tell the person in the reply. Unticked: remove `cover` from the plan. After the render write `cover_result.applied` = `"on:<duration with one decimal>"` or `"off"`.
-
-With «Фінальна версія в чат» also send the approved cover PNG in chat. Nothing is published. Checked in tests (synthetic media): the spec mapping, a render with an approved cover, refusal of a changed PNG and of a missing approval; checked with a stub runtime: the page block, its messages and the «Виправ» line. Not yet checked in the real host: the page buttons waking Claude and the photo upload.
+The review page has no cover block. Right after the final MP4 is in chat, offer once: «Зробимо обкладинку для цього рілса в Design?». On yes:
+- Make it on the Design canvas following `03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md`: the person's own design system found automatically, one canvas «Обкладинка «<тема>»», one 1080×1920 layout, everything important inside the profile-grid crop (3:4, y 240–1680) and clear of the Reels button zones; only approved text; the background is a frame of the final video (take it with FFmpeg from the final MP4) or the person's own photo.
+- Edits happen on the canvas. When the person approves, export the PNG.
+- As the reel's first frames only on request: run V1 `video_toolkit.py cover-approve` on that exact exported PNG after the person's explicit approval, then render with `--cover-approval` (the cover must not hide the first approved subtitle). Never publish.
+- V1 Cover Studio in chat (`video_toolkit.py cover`) stays the fallback when Design cannot be used. `v2_toolkit.py cover-spec` and `v2/cover.py` remain for old jobs whose page still has the cover block.
 
 ## Artifact boundary
 
