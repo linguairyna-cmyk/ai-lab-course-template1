@@ -49,6 +49,11 @@ LINK_ALLOWLIST = {
 LINK_SKIP_PREFIXES = (
     "02-INSTAGRAM-AGENT/upstream/",
     ".claude/skills/social/references/listening",  # upstream install paths, AI LAB note added on top
+    # copied verbatim from Clipwing/skills and Leonxlnx/earshot (THIRD-PARTY-NOTICES); their paths name files
+    # in the user's video project, not in this repository
+    ".claude/skills/real-sfx/",
+    ".claude/skills/earshot/",
+    ".claude/skills/real-sound/",
 )
 # Generated at runtime inside ignored folders.
 RUNTIME_PATH_PARTS = ("/job/", "/dist/")

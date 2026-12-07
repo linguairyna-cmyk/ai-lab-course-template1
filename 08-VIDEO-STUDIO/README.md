@@ -8,6 +8,7 @@
 ## Canonical libraries
 
 - [VIDEO-EDITING-REFERENCE-LIBRARY.md](VIDEO-EDITING-REFERENCE-LIBRARY.md) — 16 рівноцінних візуальних референсів і п'ять архетипів монтажу.
+- [STYLE-PRESET-VOICE-LED_UA.md](STYLE-PRESET-VOICE-LED_UA.md) — стильовий пресет «Монтаж під голос»: незмінна основа, драматургія, варіанти A «Колаж», B «Кіно», C «Список на ходу» і відповідність прийомів інструментам студії. Лише коли людина обрала цей стиль.
 - [TEXT-AND-SUBTITLE-SYSTEM.md](TEXT-AND-SUBTITLE-SYSTEM.md) — розміщення тексту, типи субтитрів, safe zones та адаптивна композиція.
 - [SUBTITLE-MASTER-PROMPT_UA.md](SUBTITLE-MASTER-PROMPT_UA.md) — готовий майстер-промпт для цих субтитрів у будь-якому чаті; кольори й шрифти — з дизайн-системи людини.
 - [SUBTITLE-STYLE-LIBRARY_UA.md](SUBTITLE-STYLE-LIBRARY_UA.md) — чотири готові стилі анімованих субтитрів і сім акцентів; кольори й шрифти — з дизайн-системи людини.

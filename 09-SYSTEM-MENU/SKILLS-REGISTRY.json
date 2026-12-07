@@ -456,6 +456,73 @@
         "VIDEO-EDITING-TOOLKIT/v2/"
       ],
       "route_via": "video-studio"
+    },
+    {
+      "name": "skill-creator",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "anthropics/claude-plugins-official (Apache-2.0) — THIRD-PARTY-NOTICES/skill-creator-NOTICE.md",
+      "purpose": "Створення нових Skills, покращення наявних і перевірка, наскільки добре вони спрацьовують",
+      "triggers": [
+        "створи Skill",
+        "новий Skill",
+        "покращ Skill",
+        "перевір Skill"
+      ]
+    },
+    {
+      "name": "extra-sfx",
+      "group": "core",
+      "status": "active",
+      "source": "AI LAB",
+      "user_facing_command": false,
+      "purpose": "Додаткові звуки для монтажу з Openverse, earshot і uisfx, коли в бібліотеці AI LAB немає потрібного; з записаною ліцензією (job/sfx-extra/)",
+      "triggers": [
+        "звук з Openverse",
+        "звук з earshot",
+        "звуки інтерфейсу uisfx",
+        "потрібного звуку немає в бібліотеці",
+        "інший звук для ролика"
+      ],
+      "route_via": "video-studio"
+    },
+    {
+      "name": "real-sfx",
+      "group": "core",
+      "status": "active",
+      "source": "Clipwing/skills (MIT), скопійовано без змін, крім позначки в description",
+      "user_facing_command": false,
+      "purpose": "Саунд-дизайн моушн-відео справжніми записаними звуками з власних бібліотек і uisfx (CC0); допоміжний Skill монтажу (запускає /video-studio або людина прямо за назвою)",
+      "triggers": [
+        "Real SFX",
+        "real-sfx"
+      ],
+      "route_via": "video-studio"
+    },
+    {
+      "name": "earshot",
+      "group": "core",
+      "status": "active",
+      "source": "Leonxlnx/earshot (MIT), скопійовано без змін, крім позначки в description",
+      "user_facing_command": false,
+      "purpose": "Звуки, зроблені кодом за описом словами, і «слухання» звукових файлів (earshot CLI); допоміжний Skill монтажу (запускає /video-studio або людина прямо за назвою)",
+      "triggers": [
+        "earshot"
+      ],
+      "route_via": "video-studio"
+    },
+    {
+      "name": "real-sound",
+      "group": "core",
+      "status": "active",
+      "source": "Leonxlnx/earshot (MIT), скопійовано без змін, крім позначки в description",
+      "user_facing_command": false,
+      "purpose": "Повний саундтрек для відео, зробленого кодом, з ліцензованих записів (частина earshot); допоміжний Skill монтажу (запускає /video-studio або людина прямо за назвою)",
+      "triggers": [
+        "real-sound"
+      ],
+      "route_via": "video-studio"
     }
   ]
 }

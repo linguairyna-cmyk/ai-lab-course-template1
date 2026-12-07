@@ -106,6 +106,45 @@ class ResolveAndRulesTests(unittest.TestCase):
         approved = self.resolve([{"sound": "chime", "at": 1}, {"sound": "click", "at": 2, "rule_ok": True}])
         self.assertEqual(sfx.check_rules(approved), [])
 
+    def extras(self, sounds, files=True):
+        folder = self.lib / "extra"
+        folder.mkdir(exist_ok=True)
+        (folder / "catalog.json").write_text(json.dumps({"version": 1, "sounds": sounds}), encoding="utf-8")
+        if files:
+            for s in sounds:
+                (folder / f"{s['id']}.wav").write_bytes(b"x")
+        return folder
+
+    def test_extra_sounds_by_name_with_licence(self):
+        folder = self.extras([
+            {"id": "x-swoosh", "source": "openverse", "license": "by", "title": "Swoosh", "creator": "Ann",
+             "attribution_required": True, "attribution": "«Swoosh» — Ann, CC BY 4.0", "max_seconds": 1.5},
+            {"id": "x-pop", "source": "earshot", "license": "earshot render", "level": "quiet"}])
+        ev = sfx.resolve_events([{"sound": "x-swoosh", "at": 5}, {"sound": "x-pop", "at": 1},
+                                 {"sound": "chime", "at": 9}], 60, self.lib, folder)
+        self.assertEqual([e["sound"] for e in ev], ["x-pop", "x-swoosh", "chime-01"])
+        self.assertEqual([e["db"] for e in ev], [-25, -20, -20])
+        self.assertEqual(ev[0]["path"], folder / "x-pop.wav")
+        self.assertEqual((ev[0]["credit"], ev[1]["credit"]), (None, "«Swoosh» — Ann, CC BY 4.0"))
+        self.assertEqual(sfx.check_rules(ev), [])
+        self.assertTrue(any("ближче" in p for p in sfx.check_rules(
+            sfx.resolve_events([{"sound": "x-pop", "at": 1}, {"sound": "chime", "at": 2}], 60, self.lib, folder))))
+        for raw, expect in [([{"sound": "x-none", "at": 1}], "not in"),
+                            ([{"sound": "x-swoosh", "at": 1, "length": 3}], "length"),
+                            ([{"sound": "x-swoosh", "at": 1, "path": "a.wav"}], "file paths")]:
+            with self.assertRaisesRegex(sfx.SfxError, expect):
+                sfx.resolve_events(raw, 60, self.lib, folder)
+        (folder / "x-pop.wav").unlink()
+        with self.assertRaisesRegex(sfx.SfxError, "missing"):
+            sfx.resolve_events([{"sound": "x-pop", "at": 1}], 60, self.lib, folder)
+        # no catalog, or one without a licence: extras are refused; library sounds never read the catalog
+        with self.assertRaisesRegex(sfx.SfxError, "not in"):
+            sfx.resolve_events([{"sound": "x-pop", "at": 1}], 60, self.lib, self.lib / "nowhere")
+        bad = self.extras([{"id": "x-anon", "source": "web"}])
+        with self.assertRaisesRegex(sfx.SfxError, "licence"):
+            sfx.resolve_events([{"sound": "x-anon", "at": 1}], 60, self.lib, bad)
+        self.assertEqual(len(sfx.resolve_events([{"sound": "chime", "at": 1}], 60, self.lib, bad)), 1)
+
     def test_suggest_follows_priority_and_gap(self):
         plan = {"inserts": [{"start": 1.2, "end": 2, "mode": "card"}, {"start": 5.0, "end": 6, "mode": "full"},
                             {"start": 12.0, "end": 13, "mode": "card"}],
@@ -179,6 +218,19 @@ class PrepareAndRenderTests(unittest.TestCase):
             self.assertAlmostEqual(self.peak(t / "out.mp4", 3.2, 0.6), voice_before, delta=0.5)  # voice not ducked
             self.assertAlmostEqual(self.peak(t / "out.mp4", 6.5, 0.5), voice_before, delta=0.5)  # length=0.3 cut it
             self.assertAlmostEqual(voice_before, self.peak(t / "source.mp4", 0.5, 1.0), delta=0.6)
+
+            extra = t / "extra"  # an extra sound recorded with a CC BY licence: mixed, and its credit printed
+            extra.mkdir()
+            shutil.copy(t / "tone.wav", extra / "x-tone.wav")
+            (extra / "catalog.json").write_text(json.dumps({"version": 1, "sounds": [
+                {"id": "x-tone", "source": "openverse", "license": "by", "attribution_required": True,
+                 "attribution": "«Tone» — Ann, CC BY 4.0"}]}), encoding="utf-8")
+            env["REEL_SFX_EXTRA"] = str(extra)
+            result = render({**plan, "sfx": [{"sound": "x-tone", "at": 2.0, "db": -6}]})
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+            self.assertIn("Sound: 2.00s x-tone -6 dB", result.stdout)
+            self.assertIn("Credit: x-tone: «Tone» — Ann, CC BY 4.0", result.stdout)
+            self.assertGreater(self.peak(t / "out.mp4", 2.0, 0.4), voice_before + 6)
 
             for bad, expect in [
                 ({**plan, "sfx": [{"sound": "chime", "at": 2.0}, {"sound": "click", "at": 3.0}]}, "ближче"),
