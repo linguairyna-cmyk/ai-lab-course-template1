@@ -1,5 +1,5 @@
 {
- "version": "2026-12-07-00e30e5",
+ "version": "2026-12-07-1be6ebc",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "aa85bb7cdeae3ae6a725874eac9c1c6a3d17bbf7d5619a3ba415a4025b308ad8",
   ".claude/settings.json": "b50a31c4271fc3dc037e01627071a4f7215ab78fbbee365eb9fa613dc4b493ec",
@@ -208,7 +208,7 @@
   ".claude/skills/threads-studio/references/post-formats.md": "a790960380516f88b834fe2edfb51559506c936d2db65302a15891e16ad64731",
   ".claude/skills/threads-studio/references/strategy.md": "4a12fc23142da4dca5030ccc1b31e5d5b45419319313c108b3f6efc5044308f5",
   ".claude/skills/video-studio-v2/EFFECTS-GUIDE_UA.md": "fa9a58e77f839dd33473f4a051c07b42d4d3d735ba235e42f80fca6495b92dc6",
-  ".claude/skills/video-studio-v2/SKILL.md": "ef2925a8b21eaa3d963cffec39e35e523ddf01284b67e869b405680b22534d3a",
+  ".claude/skills/video-studio-v2/SKILL.md": "09395bbdec932df835732d3308a6aee8d09b8041f42d25e0a35eb09b9634324c",
   ".claude/skills/video-studio-v2/assets/reel-ai-studio.html": "22b0d6eefede2f7f8fbd87ba162cd0b175b5b78f6fcaf5ff52b181d860d59335",
   ".claude/skills/video-studio/SKILL.md": "5d782b3b8835372bea656523518d23dfeee3f33dd0f62d5ce7e0c53515679f3f",
   ".claude/skills/video-studio/references/backend-notes.md": "92b9b4e0046e393e36ff18a2d19a41987b591a78616c21e9097cde7f8b0ed223",
@@ -732,6 +732,7 @@
    "e3b2ae561b26657797a9c7fc77a1c5142f29cb2f4718fa488e5987babe612ff7",
    "e7a5bdb645e3ccd83d6fb2fb20c3c14e1a6c08b4222dc3c8b74cdb39005f220f",
    "eaa101e0ce4accaf191e9de66b0e6ff393f636be1612cc7d43d6cdb9ed2b4ad9",
+   "ef2925a8b21eaa3d963cffec39e35e523ddf01284b67e869b405680b22534d3a",
    "f820964cc22c2ea36d57035adc457c676648f022c4abc21ea2e9d756aafacdf4"
   ],
   ".claude/skills/video-studio-v2/assets/reel-ai-studio.html": [
