@@ -123,7 +123,6 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
 -->
 <script type="application/json" id="plan-data">
 {
-  "designSystemUrl": "",
   "title": "Контент-план",
   "subtitle": "Приклад для тесту шаблону. Усе тут чернетки: нічого не опубліковано й не заплановано.",
   "demo": true,
@@ -202,7 +201,7 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
       <li>Усе зберігається само: через 2 секунди після того, як ви перестали друкувати, і додатково кожні 5 хвилин.</li>
       <li>Коли натискаєте «погоджено», текст зберігається як нова версія. Версії видно під полем, будь-яку можна повернути.</li>
       <li>Під текстом — лічильник знаків і ліміт платформи. Жовтий — майже ліміт, червоний — задовго.</li>
-      <li>Під кадрами сторіз дня і під постами — кнопка «СКОПІЮВАТИ ВСЕ». Вона копіює готове завдання для дизайн-системи й тексти всіх кадрів чи слайдів дня (С1, С2…), а «СКОПІЮВАТИ ТИЖДЕНЬ» — усі дні тижня одразу, і відкриває вашу дизайн-систему в новій вкладці: вставте туди скопійоване й створіть сторіз чи пост.</li>
+      <li>Під кадрами сторіз дня і під постами — кнопка «СКОПІЮВАТИ ВСЕ». Вона копіює готове завдання для дизайн-системи й тексти всіх кадрів чи слайдів дня (С1, С2…), а «СКОПІЮВАТИ ТИЖДЕНЬ» — усі дні тижня одразу. Вставте скопійоване в потрібний чат і створіть там сторіз чи пост.</li>
       <li>«Повернути початковий» поверне перший варіант, але спершу запитає підтвердження. Поточний текст збережеться як версія.</li>
     </ul>
   </details>
@@ -299,9 +298,8 @@ function fieldHTML(s){
     ${versionsHTML(st)}</article>`;
 }
 // «СКОПІЮВАТИ ВСЕ» під сторіз і постами Instagram: тексти всіх кадрів чи слайдів дня одним блоком (С1, С2…)
-// і відкриває дизайн-систему людини (PLAN.designSystemUrl) у новій вкладці — там людина сама робить макет.
+// людина сама вставляє скопійоване в потрібний чат і робить там макет.
 const COPY_SUBS={stories:"Сторіз",post:"Пост"};
-const dsUrl=/^https:\/\/claude\.ai\//.test(PLAN.designSystemUrl||"")?PLAN.designSystemUrl:"";
 // Готове завдання для дизайн-системи: спершу що зробити, далі тексти С1, С2… з типом кадру з плану.
 const STICKER=/опитуван|питанн|квіз|тест|слайдер|наліпк|реакці|відлік/i;
 const TASK={
@@ -320,8 +318,7 @@ const daysWith=sub=>PLAN.days.filter(d=>slotsOf(d,"instagram",sub).length);
 function copyAllText(d,sub){return `${TASK[sub].day}\n\n${dayBlock(d,sub)}`}
 function copyWeekText(sub){return `${TASK[sub].week}${PLAN.title?`\nПлан: ${PLAN.title}`:""}\n\n${daysWith(sub).map(d=>dayBlock(d,sub)).join("\n\n")}`}
 function copyBtn(attr,sub,label,ghost){
-  const c=`btn${ghost?" ghost":""}`;
-  return dsUrl?`<a class="${c}" href="${esc(dsUrl)}" target="_blank" rel="noopener" data-${attr}="${sub}">${label}</a>`:`<button class="${c}" type="button" data-${attr}="${sub}">${label}</button>`;
+  return `<button class="btn${ghost?" ghost":""}" type="button" data-${attr}="${sub}">${label}</button>`;
 }
 function copyAllHTML(d,sub){
   if(!COPY_SUBS[sub]||!slotsOf(d,"instagram",sub).length)return "";
@@ -339,7 +336,7 @@ async function copyAll(el,sub,week){
   const d=dayOf(cur);if(!d&&!week)return;
   const ok=await copyNow(week?copyWeekText(sub):copyAllText(d,sub));
   const no=week?daysWith(sub).flatMap(x=>notApproved(x,sub,true)):notApproved(d,sub,false);
-  const t=!ok?"Не вдалося скопіювати: виділіть тексти вручну":no.length?`Скопійовано, але не погоджено: ${no.join(", ")}`:"Скопійовано — встав у дизайн-системі";
+  const t=!ok?"Не вдалося скопіювати: виділіть тексти вручну":no.length?`Скопійовано, але не погоджено: ${no.join(", ")}`:"Скопійовано — встав у чат";
   const m=el.closest(".copyall")?.querySelector(".camsg");if(!m)return;m.textContent=t;clearTimeout(m._t);m._t=setTimeout(()=>{m.textContent=""},ok&&!no.length?3000:6000);
 }
 function savedText(st){return st.dirty?"Є незбережені зміни":(st.updated?"Збережено "+fmtDate(st.updated):"")}
