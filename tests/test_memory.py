@@ -169,6 +169,34 @@ class MemoryTest(unittest.TestCase):
         self.assertEqual(self.read(a, "voice.md"), "x")
         self.assertIn("profile/voice.md", self.branch_files())
 
+    def test_env_check_runs_after_restore(self):
+        a, b = self.clone("a"), self.clone("b")
+        self.write(a, "onboarding-status.json", '{"status": "in_progress"}')
+        self.run_memory(a, "sync")
+        result = self.run_memory(b, "sync", "--hook", "session-start", "--with-env-check")
+        ctx = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("[AI LAB — СЕРЕДОВИЩЕ]", ctx)
+        self.assertIn("Профіль відновлено", ctx)
+        self.assertNotIn("Ще не створений", ctx)      # the check saw the restored profile
+
+    def test_stale_error_is_cleared_before_env_check(self):
+        b = self.clone("b")
+        gdir = Path(subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=b, capture_output=True,
+                                   text=True, check=True).stdout.strip())
+        (gdir / "ai-lab-memory-last-error.txt").write_text("old failure", encoding="utf-8")
+        result = self.run_memory(b, "sync", "--hook", "session-start", "--with-env-check")
+        self.assertNotIn("old failure", result.stdout)
+
+    def test_transient_errors_are_explained(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("memory_mod", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        err = "fatal: could not read Username for 'https://github.com': terminal prompts disabled"
+        self.assertTrue(mod.is_transient(err))
+        self.assertIn("тимчасово", mod.explain(err))
+        self.assertFalse(mod.is_transient("! [rejected] non-fast-forward"))
+
     def test_settings_register_both_hooks(self):
         settings = json.loads((SCRIPT.parent.parent / ".claude" / "settings.json").read_text(encoding="utf-8"))
         start = settings["hooks"]["SessionStart"][0]["hooks"][0]["command"]
