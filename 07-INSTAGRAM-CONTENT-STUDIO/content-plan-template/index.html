@@ -23,6 +23,10 @@
   --font-head:var(--font);
   --radius:20px;
   --shadow:0 8px 24px rgba(31,35,48,.08);
+  --ok:#1f7a45;          /* «погоджено», «збережено» */
+  --warn:#8a5d00;        /* «майже ліміт» */
+  --danger:#b3261e;      /* «задовго», підтвердження повернення */
+  --danger-bg:#fff6f5;   /* фон підтвердження */
 }
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip}
@@ -61,14 +65,36 @@ h1{font:800 clamp(28px,4.5vw,44px)/1.1 var(--font-head);margin:0;text-wrap:balan
 .fmt{font-size:14px;color:var(--soft);margin:6px 0 10px}
 label{font-size:14px;font-weight:700;display:block;margin-bottom:4px}
 textarea,input,select{font:16px/1.55 var(--font);color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;width:100%}
-textarea{min-height:160px;resize:vertical}
+textarea{min-height:120px;resize:none;overflow:hidden}
+textarea.comment{min-height:64px;overflow-wrap:anywhere}
 textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brand);outline-offset:1px}
-.row{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:12px;margin-top:10px}
+.row{display:grid;gap:12px;margin-top:10px}
+.lbl{font-size:14px;font-weight:700;display:block;margin-bottom:4px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .btn{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:10px 18px;border-radius:9999px;font-weight:700;background:var(--brand);color:var(--brand-ink)}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .btn[disabled]{opacity:.5;cursor:default}
 .saved{font-size:14px;color:var(--soft)}
+.saved.ok{color:var(--ok);font-weight:700}
+.seg{display:flex;border:2px solid var(--line);border-radius:9999px;padding:3px;gap:3px;max-width:520px}
+.seg button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:8px 6px;border-radius:9999px;font-size:15px;font-weight:700;color:var(--soft);flex:1;text-align:center;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--brand);color:var(--brand-ink)}
+.seg button[data-st="погоджено"][aria-pressed=true]{background:var(--ok);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.count{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-size:13px;color:var(--soft);margin-top:4px}
+.count.near{color:var(--warn);font-weight:700}.count.over{color:var(--danger);font-weight:700}
+.confirm{margin-top:10px;border:2px solid var(--danger);border-radius:14px;padding:12px 14px;background:var(--danger-bg)}
+.confirm p{margin:0 0 4px;font-weight:700}
+.btn.danger{background:var(--danger);color:#fff}
+.ver{margin-top:10px;font-size:14px}
+.ver summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.ver summary:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.ver ul{margin:0;padding-left:20px;color:var(--soft)}
+.ver li{margin:0 0 4px}
+.ver .mini{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 6px;margin-left:4px;font-weight:700;color:var(--ink);text-decoration:underline;display:inline-flex;align-items:center}
+.ver .mini:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.autosave{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;margin:0 0 14px}
+.autosave .dot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
 .empty{color:var(--soft);border:2px dashed var(--line);border-radius:var(--radius);padding:18px}
 .note{margin-top:18px;border-left:4px solid var(--brand);padding:2px 0 2px 14px;max-width:80ch}
 .note summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
@@ -81,7 +107,6 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
 .warn{background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:14px}
 .sum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin-top:12px}
 @media(max-width:860px){.week{grid-template-columns:repeat(var(--days,7),minmax(100px,1fr));overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.day{scroll-snap-align:start}}
-@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
 .fixall{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.fixall .btn{min-height:44px}#fixmsg{color:var(--soft);font-size:15px}
 </style>
 </head>
@@ -168,14 +193,17 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
       <li>Напишіть у коментарі, що змінити («коротше», «надто офіційно»).</li>
       <li>«Виправити» під полем — Claude виправить лише цей текст. Зручно, коли правите по одному тексту й хочете одразу побачити результат.</li>
       <li>«Виправити все» над полями — Claude виправить усі тексти з коментарями за всі дні й платформи. Зручно, коли спершу пишете коментарі до багатьох текстів, а виправлення отримуєте наприкінці одним натиском. Потім перегляньте виправлені тексти.</li>
-      <li>Виправлення Claude зберігаються автоматично. Якщо правите текст чи статус самі, натисніть «Зберегти».</li>
-      <li>«Повернути початковий» поверне перший варіант.</li>
+      <li>Усе зберігається само: через 2 секунди після того, як ви перестали друкувати, і додатково кожні 5 хвилин.</li>
+      <li>Коли натискаєте «погоджено», текст зберігається як нова версія. Версії видно під полем, будь-яку можна повернути.</li>
+      <li>Під текстом — лічильник знаків і ліміт платформи. Жовтий — майже ліміт, червоний — задовго.</li>
+      <li>«Повернути початковий» поверне перший варіант, але спершу запитає підтвердження. Поточний текст збережеться як версія.</li>
     </ul>
   </details>
   <div class="week" id="week" role="tablist" aria-label="Дні"></div>
 </div></header>
 <main class="band" style="padding-top:0"><div class="wrap">
   <p class="warn" id="dbwarn" hidden>Збереження зараз недоступне в цьому перегляді. Правки залишаться лише на екрані, доки сторінку не перезавантажено.</p>
+  <p class="autosave" id="autosave" role="status" hidden><span class="dot" aria-hidden="true"></span><span><b>Усе зберігається само:</b> через 2 секунди після того, як ви перестали друкувати, і додатково кожні 5 хв.<span id="lastsave"></span></span></p>
   <div class="fixall" id="fixbar" hidden><button class="btn" type="button" id="fixall">Виправити все</button><span id="fixmsg" role="status"></span></div>
   <section class="panel" id="panel" aria-live="polite"></section>
   <div class="sum" id="sum"></div>
@@ -186,23 +214,45 @@ const PLAN=JSON.parse(document.getElementById("plan-data").textContent);
 const PLATFORMS={instagram:"Instagram",telegram:"Telegram",threads:"Threads"};
 const IG_SUBS=[["stories","Сторіз"],["reels","Рілс"],["post","Пост"]];
 const STATUSES=["чернетка","на правках","погоджено"];
+const AUTOSAVE_PAUSE=2000;          // зберегти через 2 с після останнього натискання
+const AUTOSAVE_EVERY=5*60*1000;     // запасне збереження кожні 5 хв
+const MAX_VERSIONS=30;              // скільки версій кожного тексту зберігати
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const platforms=(PLAN.platforms||[]).filter(p=>PLATFORMS[p]);
+const fmtTime=iso=>new Date(iso).toLocaleTimeString("uk-UA",{hour:"2-digit",minute:"2-digit"});
+const fmtDate=iso=>new Date(iso).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
 
 // Кожен текст = окреме поле з власним id.
 function slotsOf(day,platform,sub){
-  if(platform==="instagram")return (day.instagram?.[sub]||[]).map((x,k)=>({...x,id:`${day.id}-ig-${sub}-${k+1}`,label:sub==="stories"?`Кадр ${k+1}`:sub==="reels"?`Рілс ${k+1}`:`Пост ${k+1}`}));
-  if(platform==="telegram")return (day.telegram||[]).map((x,k)=>({...x,id:`${day.id}-tg-${k+1}`,label:`Пост ${k+1}`}));
-  if(platform==="threads")return (day.threads||[]).map((x,k)=>({...x,id:`${day.id}-th-${k+1}`,label:`Тред ${k+1}`}));
+  if(platform==="instagram")return (day.instagram?.[sub]||[]).map((x,k)=>({...x,platform,sub,id:`${day.id}-ig-${sub}-${k+1}`,label:sub==="stories"?`Кадр ${k+1}`:sub==="reels"?`Рілс ${k+1}`:`Пост ${k+1}`}));
+  if(platform==="telegram")return (day.telegram||[]).map((x,k)=>({...x,platform,id:`${day.id}-tg-${k+1}`,label:`Пост ${k+1}`}));
+  if(platform==="threads")return (day.threads||[]).map((x,k)=>({...x,platform,id:`${day.id}-th-${k+1}`,label:`Тред ${k+1}`}));
   return [];
 }
-function allSlots(day){const out=[];for(const p of platforms){if(p==="instagram")for(const [s] of IG_SUBS)out.push(...slotsOf(day,p,s).map(x=>({...x,platform:p,sub:s})));else out.push(...slotsOf(day,p).map(x=>({...x,platform:p})))}return out}
+function allSlots(day){const out=[];for(const p of platforms){if(p==="instagram")for(const [s] of IG_SUBS)out.push(...slotsOf(day,p,s));else out.push(...slotsOf(day,p))}return out}
 
 const state={};
-for(const d of PLAN.days)for(const s of allSlots(d))state[s.id]={initial:s.text||"",text:s.text||"",status:"чернетка",comment:"",updated:"",dirty:false};
-let cur=PLAN.days[0]?.id,curP=platforms[0],curSub="stories",db=null,sample=null;const busy=new Set();
+for(const d of PLAN.days)for(const s of allSlots(d))state[s.id]={initial:s.text||"",text:s.text||"",status:"чернетка",comment:"",updated:"",dirty:false,versions:[],msg:"",ok:false,confirm:false};
+let cur=PLAN.days[0]?.id,curP=platforms[0],curSub="stories",db=null,sample=null,lastSave="",touched=false;const busy=new Set(),timers={};
 const dayOf=id=>PLAN.days.find(d=>d.id===id);
+function slotMeta(id){for(const d of PLAN.days)for(const s of allSlots(d))if(s.id===id)return {day:d.id,...s};return null}
+
+// Ліміти платформ. Для рілс і поста в Instagram рахується лише підпис (після «ПІДПИС:»), якщо він позначений.
+function limitOf(s){
+  if(s.platform==="threads")return {max:500,what:"Threads"};
+  if(s.platform==="telegram")return (s.media||/фото|відео|медіа|альбом/i.test(s.fmt||""))?{max:1024,what:"підпис під медіа в Telegram"}:{max:4096,what:"допис у Telegram"};
+  if(s.platform==="instagram"&&(s.sub==="post"||s.sub==="reels"))return {max:2200,what:"підпис в Instagram",caption:true};
+  return null;
+}
+function countHTML(s,text){
+  const L=limitOf(s);let t=text;
+  if(L?.caption){const i=t.search(/ПІДПИС:/i);if(i>=0)t=t.slice(i).replace(/^ПІДПИС:\s*/i,"")}
+  const n=[...t].length;
+  if(!L)return `<div class="count"><span>${n} знаків</span></div>`;
+  const over=n>L.max,near=!over&&n>L.max*0.9;
+  return `<div class="count${over?" over":near?" near":""}"><span>${n} з ${L.max} знаків${L.caption&&t!==text?" у підписі":""} · ліміт: ${L.what}</span>${over?`<span>Задовго на ${n-L.max}: скоротіть або розбийте на два</span>`:near?"<span>Майже ліміт</span>":""}</div>`;
+}
 
 function renderHead(){
   document.title=PLAN.title||"Контент-план";$("#title").textContent=PLAN.title||"Контент-план";$("#subtitle").textContent=PLAN.subtitle||"";
@@ -216,26 +266,35 @@ function renderWeek(){
       <span class="wd">${esc(d.wd)}</span><span class="num">${esc(d.num)}</span><span class="st">${esc(d.stage)}</span>
       <span class="cnt">погоджено ${ok} з ${sl.length}</span></button>`}).join("");
 }
+function versionsHTML(st){
+  if(!st.versions.length)return "";
+  const list=[...st.versions].reverse().map(v=>`<li>Версія ${v.n} · ${esc(v.status)}${v.note?` · ${esc(v.note)}`:""} · ${fmtDate(v.at)}${v.text===st.text?" · зараз на сторінці":` <button class="mini" type="button" data-act="restore" data-n="${v.n}">Повернути цю версію</button>`}</li>`).join("");
+  return `<details class="ver"><summary>Версії · ${st.versions.length}</summary><ul>${list}</ul></details>`;
+}
 function fieldHTML(s){
   const st=state[s.id];
   return `<article class="field" data-slot="${s.id}">
     <div class="fhead"><h3>${esc(s.label)}</h3>${s.type?`<span class="type">${esc(s.type)}</span>`:""}</div>
     ${s.fmt?`<p class="fmt">${esc(s.fmt)}</p>`:""}
     <label for="t-${s.id}">Текст</label><textarea id="t-${s.id}" data-k="text" spellcheck="true">${esc(st.text)}</textarea>
+    ${countHTML(s,st.text)}
     <div class="row">
-      <div><label for="s-${s.id}">Статус</label><select id="s-${s.id}" data-k="status">${STATUSES.map(x=>`<option${x===st.status?" selected":""}>${x}</option>`).join("")}</select></div>
-      <div><label for="c-${s.id}">Коментар</label><input id="c-${s.id}" data-k="comment" type="text" value="${esc(st.comment)}" placeholder="напр. «коротше», «надто офіційно»"></div>
+      <div><span class="lbl" id="sl-${s.id}">Статус</span><div class="seg" role="group" aria-labelledby="sl-${s.id}">${STATUSES.map(x=>`<button type="button" data-st="${x}" aria-pressed="${x===st.status}">${x}</button>`).join("")}</div></div>
+      <div><label for="c-${s.id}">Коментар</label><textarea class="comment" id="c-${s.id}" data-k="comment" rows="2" placeholder="напр. «коротше», «надто офіційно»">${esc(st.comment)}</textarea></div>
     </div>
     <div class="actions">
-      <button class="btn" type="button" data-act="save">Зберегти</button>
       <button class="btn ghost" type="button" data-act="fix" hidden>Виправити</button>
       <button class="btn ghost" type="button" data-act="copy">Скопіювати</button>
       <button class="btn ghost" type="button" data-act="reset">Повернути початковий</button>
-      <span class="saved" role="status">${savedText(st)}</span>
-    </div></article>`;
+      <span class="saved${st.ok?" ok":""}" role="status">${esc(st.msg||savedText(st))}</span>
+    </div>
+    ${st.confirm?`<div class="confirm" role="group" aria-label="Підтвердження"><p>Повернути перший варіант тексту?</p><span>Поточний текст не зникне: він збережеться як версія, і його можна буде повернути.</span><div class="actions"><button class="btn danger" type="button" data-act="reset-yes">Так, повернути</button><button class="btn ghost" type="button" data-act="reset-no">Скасувати</button></div></div>`:""}
+    ${versionsHTML(st)}</article>`;
 }
-function savedText(st){return st.dirty?"Є незбережені зміни":(st.updated?"Збережено "+new Date(st.updated).toLocaleString("uk-UA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"")}
+function savedText(st){return st.dirty?"Є незбережені зміни":(st.updated?"Збережено "+fmtDate(st.updated):"")}
 function countLabel(d,p,sub){return slotsOf(d,p,sub).length}
+const grow=t=>{t.style.height="auto";t.style.height=(t.scrollHeight+4)+"px"};
+const growAll=()=>document.querySelectorAll("#panel textarea").forEach(grow);
 function renderPanel(){
   const d=dayOf(cur);if(!d){$("#panel").innerHTML=`<p class="empty">У плані ще немає днів.</p>`;return}
   if(!platforms.includes(curP))curP=platforms[0];
@@ -250,29 +309,74 @@ function renderPanel(){
     ${d.goal?`<p class="goal">${esc(d.goal)}</p>`:""}
     <div class="tabs" role="tablist" aria-label="Платформи">${tabs}</div>${subs}
     <div class="fields">${slots.length?slots.map(fieldHTML).join(""):`<p class="empty">На цей день тут нічого не заплановано.</p>`}</div>`;
+  growAll();showFix();
+}
+const boxOf=id=>document.querySelector(`[data-slot="${id}"]`);
+// Перемалювати одне поле (після зміни статусу, версій, підтвердження).
+function refreshBox(id,focusSel){
+  const bx=boxOf(id),m=slotMeta(id);if(!bx||!m)return;
+  const open=bx.querySelector(".ver")?.open;bx.outerHTML=fieldHTML(m);
+  const nb=boxOf(id);if(open&&nb.querySelector(".ver"))nb.querySelector(".ver").open=true;
+  nb.querySelectorAll("textarea").forEach(grow);showFix();if(focusSel)nb.querySelector(focusSel)?.focus();
 }
 function renderSum(){const all=Object.values(state),c=x=>all.filter(s=>s.status===x).length;
   $("#sum").innerHTML=`<span>Усього текстів: ${all.length}</span>${STATUSES.map(x=>`<span>${x}: ${c(x)}</span>`).join("")}`}
-function slotMeta(id){for(const d of PLAN.days)for(const s of allSlots(d))if(s.id===id)return {day:d.id,...s};return null}
+function setMsg(id,t,ok=false){const st=state[id];st.msg=t;st.ok=ok;const bx=boxOf(id);if(bx){const el=bx.querySelector(".saved");el.textContent=t;el.classList.toggle("ok",ok)}}
+function setText(id,t){const bx=boxOf(id);if(bx){const ta=bx.querySelector('[data-k="text"]');ta.value=t;grow(ta);updateCount(id)}}
+function updateCount(id){const bx=boxOf(id),m=slotMeta(id);if(bx&&m)bx.querySelector(".count").outerHTML=countHTML(m,state[id].text)}
+
+// Версії: знімок тексту й статусу. Нова версія — при «погоджено», перед поверненням і перед виправленням Claude.
+function addVersion(id,note){
+  const st=state[id],last=st.versions[st.versions.length-1];
+  if(last&&last.text===st.text&&(last.status===st.status||note))return last;   // той самий текст уже є у версіях
+  const v={n:(last?.n||0)+1,status:st.status,text:st.text,at:new Date().toISOString(),note:note||""};
+  st.versions.push(v);if(st.versions.length>MAX_VERSIONS)st.versions.splice(0,st.versions.length-MAX_VERSIONS);return v;
+}
+function markSaved(iso){lastSave=iso;const el=$("#lastsave");if(el)el.textContent=` Останнє збереження о ${fmtTime(iso)}.`}
 async function persist(id){
+  clearTimeout(timers[id]);delete timers[id];
   const st=state[id],m=slotMeta(id);st.updated=new Date().toISOString();
   if(!db){st.dirty=false;renderWeek();renderSum();return "local"}
-  try{await db.collection("drafts").doc(id).set({card:m.day,platform:m.platform,format:m.sub||"",slot:m.label,type:m.type||"",initial:st.initial,text:st.text,status:st.status,comment:st.comment,updated:st.updated});st.dirty=false;return "ok"}
+  try{await db.collection("drafts").doc(id).set({card:m.day,platform:m.platform,format:m.sub||"",slot:m.label,type:m.type||"",initial:st.initial,text:st.text,status:st.status,comment:st.comment,updated:st.updated,versions:st.versions});st.dirty=false;markSaved(st.updated);return "ok"}
   catch(e){st.dirty=true;return "fail"}
   finally{renderWeek();renderSum()}
 }
-async function save(id,box){
-  const b=box.querySelector('[data-act="save"]');b.disabled=true;const r=await persist(id);b.disabled=false;
-  box.querySelector(".saved").textContent=r==="local"?"Збережено лише на екрані":r==="fail"?"Не вдалося зберегти, спробуйте ще раз":savedText(state[id]);
+const resultMsg=(r,okText)=>r==="local"?["Збережено лише на екрані",false]:r==="fail"?["Не вдалося зберегти, спробую ще раз за 5 хв",false]:[okText,true];
+async function autoSave(id){
+  const st=state[id];if(!st.dirty||busy.has(id))return;
+  setMsg(id,"Зберігаю…");const r=await persist(id);
+  if(st.dirty&&r!=="fail")return;            // поки зберігали, з'явилися нові правки — збережуться наступним разом
+  setMsg(id,...resultMsg(r,`✓ Збережено о ${fmtTime(st.updated)}`));
 }
-const boxOf=id=>document.querySelector(`[data-slot="${id}"]`);
-function setMsg(id,t){const bx=boxOf(id);if(bx)bx.querySelector(".saved").textContent=t}
-function setText(id,t){const bx=boxOf(id);if(bx)bx.querySelector("textarea").value=t}
+function schedule(id){clearTimeout(timers[id]);timers[id]=setTimeout(()=>autoSave(id),AUTOSAVE_PAUSE)}
+setInterval(()=>{for(const id of Object.keys(state))if(state[id].dirty)autoSave(id)},AUTOSAVE_EVERY);
+// Попередження перед закриттям, якщо щось ще не збережено.
+window.addEventListener("beforeunload",e=>{
+  const unsaved=Object.values(state).some(s=>s.dirty)||Object.keys(timers).length||(!db&&touched);
+  if(unsaved){e.preventDefault();e.returnValue=""}
+});
+
+async function setStatus(id,status){
+  const st=state[id];if(st.status===status||busy.has(id))return;
+  st.status=status;st.dirty=true;touched=true;
+  const v=status==="погоджено"?addVersion(id):null;
+  refreshBox(id,`[data-st="${status}"]`);setMsg(id,"Зберігаю…");
+  const r=await persist(id);
+  setMsg(id,...resultMsg(r,v?`✓ Погоджено. Версію ${v.n} збережено о ${fmtTime(v.at)}`:`✓ Збережено о ${fmtTime(st.updated)}`));
+  if(v)refreshBox(id,`[data-st="${status}"]`);
+}
+async function restoreText(id,text,note,doneMsg){
+  const st=state[id];
+  if(st.text!==text)addVersion(id,note);
+  st.text=text;if(st.status==="погоджено")st.status="на правках";
+  st.confirm=false;st.dirty=true;touched=true;refreshBox(id);setMsg(id,"Зберігаю…");
+  const r=await persist(id);setMsg(id,...resultMsg(r,doneMsg));
+}
 async function fixSlot(id){
   const st=state[id],m=slotMeta(id);
   if(!sample){setMsg(id,"Виправлення зараз недоступне в цьому перегляді");return false}
   if(!st.comment.trim()){setMsg(id,"Спершу напишіть у коментарі, що змінити");boxOf(id)?.querySelector('[data-k="comment"]').focus();return false}
-  if(busy.has(id))return false;busy.add(id);lock(id,true);setMsg(id,"Claude виправляє текст…");
+  if(busy.has(id))return false;busy.add(id);clearTimeout(timers[id]);delete timers[id];lock(id,true);setMsg(id,"Claude виправляє текст…");
   const where=m.platform==="instagram"?`Instagram, ${({stories:"сторіз",reels:"рілс",post:"пост"})[m.sub]}`:m.platform==="telegram"?"Telegram":"Threads";
   const prompt=[
     "Ти редактор текстів для соцмереж. Виправ текст за коментарем автора.",
@@ -289,21 +393,23 @@ async function fixSlot(id){
   try{
     const r=await sample(prompt,{modelTier:"default",cache:false,onText:({text})=>{if(text&&text!=="Thinking...")setText(id,text)}});
     const out=(r.text||"").trim();if(!out)throw {message:"порожня відповідь"};
-    st.text=out;setText(id,out);st.fixedFor=st.comment;if(st.status==="погоджено")st.status="на правках";ok=true;
+    addVersion(id,"до виправлення");
+    st.text=out;setText(id,out);st.fixedFor=st.comment;if(st.status==="погоджено")st.status="на правках";st.dirty=true;touched=true;ok=true;
   }catch(e){st.text=before;setText(id,before);
     setMsg(id,e&&e.code==="rate_limited"?"Забагато запитів, спробуйте за хвилину":e&&e.code==="not_granted"?"Виправлення не дозволене в цьому перегляді":"Не вдалося виправити, спробуйте ще раз")}
   finally{busy.delete(id);lock(id,false)}
-  if(ok){await persist(id);setMsg(id,st.dirty?"Виправлено, але не збережено: натисніть «Зберегти»":"Виправлено й збережено. «Повернути початковий» поверне перший варіант")}
+  if(ok){const r=await persist(id);refreshBox(id);
+    setMsg(id,...resultMsg(r,"✓ Виправлено й збережено. Попередній текст — у версіях"))}
   return ok;
 }
-function lock(id,on){const bx=boxOf(id);if(!bx)return;bx.querySelector("textarea").readOnly=on;bx.querySelectorAll("button").forEach(x=>x.disabled=on)}
+function lock(id,on){const bx=boxOf(id);if(!bx)return;bx.querySelectorAll("textarea").forEach(t=>t.readOnly=on);bx.querySelectorAll("button").forEach(x=>x.disabled=on)}
 async function fixAll(){
   const ids=Object.keys(state).filter(id=>state[id].comment.trim()&&state[id].fixedFor!==state[id].comment);
   const btn=$("#fixall"),msg=$("#fixmsg");
   if(!ids.length){msg.textContent="Немає нових коментарів. Напишіть у коментарях, що змінити, і натисніть ще раз";return}
   btn.disabled=true;let done=0,fail=0;
   for(const [i,id] of ids.entries()){msg.textContent=`Claude виправляє ${i+1} з ${ids.length}…`;(await fixSlot(id))?done++:fail++}
-  btn.disabled=false;renderPanel();showFix();
+  btn.disabled=false;renderPanel();
   msg.textContent=`Готово: виправлено й збережено ${done} з ${ids.length}`+(fail?`. Не вдалося: ${fail}, натисніть ще раз`:"");
 }
 document.addEventListener("click",async e=>{
@@ -311,26 +417,37 @@ document.addEventListener("click",async e=>{
   const day=e.target.closest("[data-day]");if(day){cur=day.dataset.day;renderWeek();renderPanel();return}
   const p=e.target.closest("[data-p]");if(p){curP=p.dataset.p;renderPanel();return}
   const sb=e.target.closest("[data-sub]");if(sb){curSub=sb.dataset.sub;renderPanel();return}
+  const stb=e.target.closest("[data-st]");if(stb){setStatus(stb.closest("[data-slot]").dataset.slot,stb.dataset.st);return}
   const a=e.target.closest("[data-act]");if(!a)return;const box=a.closest("[data-slot]"),id=box.dataset.slot,st=state[id];
-  if(a.dataset.act==="save")save(id,box);
   if(a.dataset.act==="fix")fixSlot(id);
-  if(a.dataset.act==="copy"){try{await navigator.clipboard.writeText(st.text);box.querySelector(".saved").textContent="Скопійовано"}catch(_){box.querySelector(".saved").textContent="Не вдалося скопіювати: виділіть текст вручну"}}
-  if(a.dataset.act==="reset"){st.text=st.initial;st.dirty=true;box.querySelector("textarea").value=st.initial;box.querySelector(".saved").textContent="Є незбережені зміни"}
+  if(a.dataset.act==="copy"){try{await navigator.clipboard.writeText(st.text);setMsg(id,"Скопійовано")}catch(_){setMsg(id,"Не вдалося скопіювати: виділіть текст вручну")}}
+  if(a.dataset.act==="reset"){if(st.text===st.initial){setMsg(id,"Це вже перший варіант");return}st.confirm=true;refreshBox(id,'[data-act="reset-yes"]')}
+  if(a.dataset.act==="reset-no"){st.confirm=false;refreshBox(id,'[data-act="reset"]')}
+  if(a.dataset.act==="reset-yes")restoreText(id,st.initial,"перед поверненням першого варіанту","✓ Повернуто перший варіант. Попередній текст — у версіях");
+  if(a.dataset.act==="restore"){const v=st.versions.find(x=>x.n===+a.dataset.n);if(v)restoreText(id,v.text,`перед поверненням версії ${v.n}`,`✓ Повернуто версію ${v.n}. Попередній текст — у версіях`)}
 });
-document.addEventListener("input",e=>{const box=e.target.closest("[data-slot]");const k=e.target.dataset?.k;if(!box||!k)return;const st=state[box.dataset.slot];st[k]=e.target.value;st.dirty=true;box.querySelector(".saved").textContent="Є незбережені зміни"});
+document.addEventListener("input",e=>{
+  const box=e.target.closest("[data-slot]");const k=e.target.dataset?.k;if(!box||!k)return;
+  const id=box.dataset.slot,st=state[id];st[k]=e.target.value;st.dirty=true;touched=true;
+  grow(e.target);if(k==="text")updateCount(id);
+  setMsg(id,"Є незбережені зміни");schedule(id);
+});
 document.addEventListener("keydown",e=>{const t=e.target.closest(".day");if(!t||!["ArrowLeft","ArrowRight"].includes(e.key))return;
   const i=PLAN.days.findIndex(d=>d.id===cur),n=PLAN.days[(i+(e.key==="ArrowRight"?1:PLAN.days.length-1))%PLAN.days.length];cur=n.id;renderWeek();renderPanel();document.getElementById("tab-"+n.id)?.focus()});
-renderHead();renderWeek();renderPanel();renderSum();
+window.addEventListener("resize",growAll);
 const showFix=()=>{document.querySelectorAll('[data-act="fix"]').forEach(b=>b.hidden=!sample);$("#fixbar").hidden=!sample};
-new MutationObserver(showFix).observe(document.getElementById("panel"),{childList:true});
+renderHead();renderWeek();renderPanel();renderSum();
 (async()=>{try{sample=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){sample=null}showFix()})();
 (async()=>{
   const timer=setTimeout(()=>{if(!db)$("#dbwarn").hidden=false},10000);
   try{db=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){db=null}
   clearTimeout(timer);if(!db){$("#dbwarn").hidden=false;return}
+  $("#autosave").hidden=false;
   db.collection("drafts").onSnapshot(snap=>{
-    for(const doc of (snap.docs||[])){const v=doc.data?doc.data():doc,s=state[doc.id];if(!s||s.dirty)continue;
-      if(typeof v.text==="string")s.text=v.text;if(STATUSES.includes(v.status))s.status=v.status;if(typeof v.comment==="string")s.comment=v.comment;if(typeof v.updated==="string")s.updated=v.updated}
+    for(const doc of (snap.docs||[])){const v=doc.data?doc.data():doc,s=state[doc.id];if(!s||s.dirty||timers[doc.id]||busy.has(doc.id))continue;
+      if(typeof v.text==="string")s.text=v.text;if(STATUSES.includes(v.status))s.status=v.status;if(typeof v.comment==="string")s.comment=v.comment;
+      if(typeof v.updated==="string"){s.updated=v.updated;if(!lastSave||v.updated>lastSave)markSaved(v.updated)}
+      if(Array.isArray(v.versions))s.versions=v.versions.filter(x=>x&&typeof x.text==="string"&&Number.isFinite(x.n))}
     renderWeek();renderSum();const a=document.activeElement;if(!a||!a.closest("[data-slot]"))renderPanel();
   },()=>{$("#dbwarn").hidden=false});
 })();

@@ -28,6 +28,7 @@
 - corrections-log.template.md — журнал правок, з якого повторювані коментарі стають правилами (після погодження);
 - approved-example.template.md — формат прикладу для банку погоджених і відхилених матеріалів (`.user-profile/approved-examples/`).
 - video-glossary.template.md — словник термінів для субтитрів відео (`.user-profile/video-glossary.txt`).
+- video-style.template.md — стиль монтажу роликів, складений із власних роликів чи референсів (`.user-profile/video-style.md`).
 - session-log.template.md — журнал сесій для «що далі» (`.user-profile/session-log.md`);
 - topics-log.template.md — журнал тем для попереджень про повтори (`.user-profile/topics-log.md`);
 - content-results.template.md — розбір статистики публікацій і запропоновані зміни (`.user-profile/content-results/`).
