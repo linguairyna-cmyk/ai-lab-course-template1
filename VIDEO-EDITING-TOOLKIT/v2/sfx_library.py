@@ -17,7 +17,7 @@ Edit plan (times on the output timeline, after cuts):
 `level` is very_quiet | quiet | normal | accent (default: the group's level); `db`
 (-40…-6) sets the gain exactly instead. The rules approved by the owner are checked
 before every render (check_rules): one sound per 2.5 s at most, no sound inside a word
-the voice emphasised, one bass-drop per video, glitch + glass at most two, never the
+the voice emphasised, one bass-drop per video, glitch + glass + fail at most two, never the
 same file twice in a row. `"rule_ok": true` on an event records that the person
 explicitly approved breaking a rule for that one sound.
 

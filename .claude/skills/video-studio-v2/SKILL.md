@@ -207,9 +207,9 @@ Mention the look in the Graphic Plan (subtitle style in the «Субтитри»
 
 ## Sound library and rules «коли який звук»
 
-Code: `VIDEO-EDITING-TOOLKIT/v2/sfx_library.py`, catalog and rules `v2/sfx-catalog.json`, source and permission in `VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md`. 179 sounds in 19 groups: the course owner's own recordings, shared with every participant. The files are not in GitHub: `sfx_library.py setup` (part of `setup_cloud_environment.sh`) downloads the owner's archive by its Drive link, checks each file's SHA-256 and prepares it once. Before the first render with sounds in a session, run `python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py list`; if a group shows 0 installed, run `setup`. If the archive is unavailable, say so in one line and offer the generated whoosh/pop (`look.sfx`) or «без звуків».
+Code: `VIDEO-EDITING-TOOLKIT/v2/sfx_library.py`, catalog and rules `v2/sfx-catalog.json`, source and permission in `VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md`. 184 sounds in 21 groups: the course owner's own recordings, shared with every participant. The files are not in GitHub: `sfx_library.py setup` (part of `setup_cloud_environment.sh`) downloads the owner's archive by its Drive link, checks each file's SHA-256 and prepares it once. Before the first render with sounds in a session, run `python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py list`; if a group shows 0 installed, run `setup`. If the archive is unavailable, say so in one line and offer the generated whoosh/pop (`look.sfx`) or «без звуків».
 
-The approved system (the owner approved it on 2026-12-06; change it only with the owner):
+The approved system (the owner approved it on 2026-12-06, `pop` and `fail` added 2026-12-07; change it only with the owner):
 
 | # | Подія в ролику | Група | Гучність |
 |---|---|---|---|
@@ -218,8 +218,8 @@ The approved system (the owner approved it on 2026-12-06; change it only with th
 | 3 | напис на екрані зʼявляється | `frame-click` (клацання (перехід кадру)) | quiet |
 | 4 | хук — головна фраза на початку (не більше одного на ролик) | `bass-drop` (бас-дроп) | accent |
 | 5 | перехід до нової частини ролика | `whoosh-long` (вжух довгий) | normal |
-| 6 | помилка, міф, «так не треба» (не більше двох разом зі склом) | `glitch` (глітч, перешкоди) | normal |
-| 7 | помилка, міф, «так не треба» (не більше двох разом із глітчем) | `glass` (розбите скло) | normal |
+| 6 | помилка, міф, «так не треба» (не більше двох разом зі склом і фейлом) | `glitch` (глітч, перешкоди) | normal |
+| 7 | помилка, міф, «так не треба» (не більше двох разом із глітчем і фейлом) | `glass` (розбите скло) | normal |
 | 8 | тема ШІ, технологій, екрани | `data` (компʼютерні дані) | quiet |
 | 9 | тема ШІ, технологій, екрани | `whoosh-cyber` (вжух кібер) | quiet |
 | 10 | список, нотатки, конспект | `paper-flip` (перегортання аркуша) | quiet |
@@ -232,11 +232,13 @@ The approved system (the owner approved it on 2026-12-06; change it only with th
 | 17 | текст пишеться від руки (1–2 с) | `pencil` (олівець) | very_quiet |
 | 18 | текст пишеться від руки (1–2 с) | `marker` (маркер) | very_quiet |
 | 19 | клік по кнопці, вибір | `click` (клік звичайний) | quiet |
+| 20 | на екрані зʼявляється емодзі, стікер, значок чи маленька плашка | `pop` (поп) | quiet |
+| 21 | «не вийшло», розчарування, «ой» (не більше двох разом із глітчем і склом) | `fail` (фейл) | normal |
 
 Levels: very_quiet −30 dB, quiet −25, normal −20, accent −14 (gain on the prepared file). Rules, checked by every render (`check_rules`; a render with a broken rule is refused):
 - one sound per 2.5 s at most;
 - never inside a word the voice emphasised (gold/script parts of the approved subtitles); at the word's start is fine;
-- one `bass-drop` per video; `glitch` + `glass` at most two together;
+- one `bass-drop` per video; `glitch` + `glass` + `fail` at most two together;
 - the same file never twice in a row: give the group name and the variants rotate; give an exact variant (`chime-02`) only when the person picked it;
 - the voice stays primary: sounds mix with `normalize=0` and a peak limiter; no background music; «без звуків» when the video needs none.
 `"rule_ok": true` on one sound records that the person explicitly approved breaking a rule for it; never set it on your own. Library sounds and `look.sfx` are not used together (the render refuses both).
@@ -262,7 +264,7 @@ Workflow:
 3. Show the **Sound Design Plan** in chat (`# | Час | Подія в кадрі | Звук | Гучність`, Ukrainian group names) with the Graphic Plan; render only after the person approves it. The subtitle lock still comes first and sounds never change it.
 4. On the review page the person adds, moves or removes sounds in timestamped comments («0:05 — тут дзвіночок», «прибери клацання на 0:12», «тихіше»); apply them to `plan.sfx`, list the changes in the reply and in the updated Sound Design Plan. The render prints one `Sound:` line per sound; check them against the plan.
 
-Verified: download of the owner's archive by link, SHA-256 check and preparation of all 179 sounds in a cloud session; synthetic render tests (sounds audible, voice level unchanged around them, `length` cuts, broken rules and missing sounds refused); a test render with the real sounds. Not yet verified: a real Reel with voice; listen before delivery. The sounds were sorted by folder names and measurements, not by listening.
+Verified: download of the owner's archive by link, SHA-256 check and preparation of all 184 sounds in a cloud session; synthetic render tests (sounds audible, voice level unchanged around them, `length` cuts, broken rules and missing sounds refused); a test render with the real sounds. Not yet verified: a real Reel with voice; listen before delivery. The sounds were sorted by folder names and measurements, not by listening.
 
 ## Reel cover in Design
 
