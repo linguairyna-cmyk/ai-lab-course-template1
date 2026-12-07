@@ -1,14 +1,15 @@
 {
- "version": "2026-12-07-39e3829",
+ "version": "2026-12-07-8ddbc4e",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "aa85bb7cdeae3ae6a725874eac9c1c6a3d17bbf7d5619a3ba415a4025b308ad8",
   ".claude/settings.json": "b50a31c4271fc3dc037e01627071a4f7215ab78fbbee365eb9fa613dc4b493ec",
   ".claude/skills/ai-lab-update/SKILL.md": "256161c30c4ee7e23a64fd5fd5e08a1aecb64b80e70a1cbaef824ce912710f79",
   ".claude/skills/app-builder/SKILL.md": "6518edd61c2d375edc3d7e84ce1c903286d540ab1f24f99f2c47e40c2ee194e9",
-  ".claude/skills/carousel-studio/SKILL.md": "92db38cd062dde0592b55454611b0d43e59555c6b5970073b330f01385141344",
+  ".claude/skills/carousel-studio/SKILL.md": "95a9a158cb3c7cc25082cbd7d64113d24bd62b4df1d9a1a969a3261258151a52",
   ".claude/skills/carousel-studio/references/brain-dump-to-slides.md": "61d7943d236959a40c7f681e2aa1a096ebc49eb74ab16fb1e89d492c3a38ac9e",
-  ".claude/skills/carousel-studio/references/carousel-kit.md": "976a4f7ad3830a57b83b063ccc58114997d8bbdc6633976887bf16348cdee337",
-  ".claude/skills/carousel-studio/references/design-build-and-qa.md": "4888e835bc2dce07d65cac3ea91955ada7a4da5d7e4f12dc1efc3da314108693",
+  ".claude/skills/carousel-studio/references/carousel-kit.md": "c7bc85ef0b213bacb4493497a760c4cec5b2677b337c6c2b1bffd720daea128f",
+  ".claude/skills/carousel-studio/references/craft-and-polish.md": "d5856580ab4f8194333ac0773086994180897f5d829b250d594dac3152a51935",
+  ".claude/skills/carousel-studio/references/design-build-and-qa.md": "1e21dfb671909e49e6f8e55b27bcd852c5e25c421c880aa82933003fb7893387",
   ".claude/skills/carousel-studio/references/design-system-setup.md": "1441fc58654e643abf316f9a9766bcf1a372430627baebbf87f6cf92c344e184",
   ".claude/skills/carousel-studio/references/export-and-results.md": "a91e4aef12c4632bd5db9aa79e78eeb3c5b46748791a0d1228188e40a2bc8577",
   ".claude/skills/carousel-studio/references/modes-and-concepts.md": "5d74b0833dd0b99c31b4bc27da2fde7b6cd9443557a7180361476a7600875753",
@@ -258,30 +259,39 @@
   "02-INSTAGRAM-AGENT/upstream/README.md": "c020dd05a442eca931524207942ddffe56f67ed47b67563967093337ce52cb8d",
   "02-INSTAGRAM-AGENT/upstream/templates/voice.md": "8089a6c57b4a149c82bf8ee8bb85c9d7bbe6638ab4fee906fe491e1e403147c6",
   "03-CAROUSEL-STUDIO/CAROUSEL_STUDIO_MASTER_PROMPT_UA_v2.md": "60f9fd152b782979ee679269fce84b9a862720b36635de6eed63b61977dd3143",
-  "03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md": "a05fce4a7b628bb38ad683d3ed971eeaff5486254ec14cdb1724bfc6e91a3f8b",
+  "03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md": "39ab175c4b83955479fc951b882e34bc1e5294a1f9d40f6fb4833bddf1be07fe",
   "03-CAROUSEL-STUDIO/DESIGN-SYSTEM-INTEGRATION.md": "bb6311b852bb548af6d827ba5e45534a8a835995eb70310bbdaae19e7450266f",
   "03-CAROUSEL-STUDIO/FIRST-SESSION-AND-REPEAT-WORKFLOW_UA.md": "c07bc9692588a449a5b5c9fcf2b16999481ae1a5b18a5a644e6a706567e96625",
   "03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md": "22809bce6aa55469e416634d67e73566c558da4197cd6d4ffa4658758dd70274",
   "03-CAROUSEL-STUDIO/README.md": "06666e85101ec28de6137553c77f43e1a55e379ebd8ec208b962764eeac024ab",
   "03-CAROUSEL-STUDIO/VISUAL-CAROUSEL-CONCEPTS.md": "23a87047a8e59776c267b61afa8605356fdfbdd77aea470c8a75869668230c6d",
-  "03-CAROUSEL-STUDIO/carousel-kit/README.md": "52dc75759862868c66e4177f508a5f6059e1f3143d869eb0aae697b6cdde99fa",
-  "03-CAROUSEL-STUDIO/carousel-kit/carousel_kit.mjs": "d56d726584b65bb9f3f201c9bee7db03965ab5d5ad01d1ed246e8ec47a687a40",
+  "03-CAROUSEL-STUDIO/carousel-kit/README.md": "678fe709d3df40eb9acadfe22e488d520ea5f7eb056bc70a8917657585393d82",
+  "03-CAROUSEL-STUDIO/carousel-kit/carousel_kit.mjs": "6fcd017011156b7fa7ab4800d8a23ac2b8d69dc1c335bb58e8910c740dbb4677",
   "03-CAROUSEL-STUDIO/carousel-kit/examples/assets/demo-photo.svg": "7bdb067d7643924f7db50a6d06039e8ae768e27486ee9e61d144179678713620",
   "03-CAROUSEL-STUDIO/carousel-kit/examples/demo-carousel.json": "ddd6578311ecbf9f1f33b47de9f07367c8f9fd80636d57f6cb7b10583a4e5023",
   "03-CAROUSEL-STUDIO/carousel-kit/from_design.mjs": "8552fcc626bdedb554b45aa658b38c283133dcec1113ad3381d46b0f9d596525",
+  "03-CAROUSEL-STUDIO/carousel-kit/palette.mjs": "72fb97fcc27acbe1942b7f383539961932bef0daed5e867b32a13715d8d61bc7",
+  "03-CAROUSEL-STUDIO/carousel-kit/perspective.mjs": "24065dd58b672e0f1c34c26692b7cd1371da538ab5ff6367608bbb964278609c",
   "03-CAROUSEL-STUDIO/carousel-kit/templates/base.css": "b610e46b1b9f24269a34c1625c31af50e0bf31dc8136761853a517e3dde01f8d",
   "03-CAROUSEL-STUDIO/carousel-kit/templates/templates.mjs": "005cc5785f9aa6e8a10e21dc18171e1b176fef55507f8c0022669540e20626b8",
-  "03-CAROUSEL-STUDIO/carousel-kit/tests/carousel_kit.test.mjs": "50b0ab10503627306814ebaf958424780dddc8b75938aa57d25d26298fcca2fd",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/carousel_kit.test.mjs": "e41241aec07c78fa246f46dfc0ac9713ad7282d3bae213fc37f77d9f087c7446",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-broken-1.html": "71d5856f09c93bf1a658f9568e971b3774bd075cdcd72735c1de44f7de87f357",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-broken-2.html": "d44b1a288ad4ae1e2c2acc4e07853eebdf85629e3acc9c572b88784c40e60045",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-broken-3.html": "49dab15a126152da0700300ec39685c2d897844156bf67804872eb2f564e6a24",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-broken.json": "1d4610f53fc5112e42aadd59379dca47c68af854d305352abd6d248a78d61469",
-  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-good-1.html": "2d852c17d7041dd1090e1cc3eaf8838329782e7b9d717761da254c922245fd00",
-  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-good-2.html": "56ebf88736bfd66d26173c462b79710d8792923db682d810543ffb3b88f79744",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-good-1.html": "5714da8a3475a0e81c1dd98ca52cd4d3571b264b1b054f0b52005184de34221f",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-good-2.html": "29be3b2ea364d81a8099bfcd772d3b4a2623c9dfc5bd0b4cf38ad71d9848b4fd",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-good.json": "cc9c801e69cdd06317bd053b88c0b3e4d7eeaf56e8db0860cc22ae6fedcf5076",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bright-busy.svg": "5ff7d8227a22a237ead94e1a38cca7fdc80bf77d9bcefa1c3190b5392629874c",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/broken-carousel.json": "35771944af4e34937aed28653851f4cd907d329578ad9f143011bff8a602bca0",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/craft-1.html": "d6e76f8ff3b8e0601f52192c311e781c36943b696ba612cab345915c0bd17703",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/craft-2.html": "105e5611f6e7fa3063625eed9924f26c93d2d354825a33848d342a29d547687b",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/craft-3.html": "42c870cc0d7d90ba295540b23bfb02412a4d0733089eb68b25f9728a725ca64f",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/craft-4.html": "4c27df1f1c0feaaf31325c1e7f721892d6a05f49bfc6b14ad40bd859696c31c3",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/craft-5.html": "45394694d052e3e86000eb07ec73c9c0bb42bcca20ca3c2485d2854764a520de",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/craft.json": "9b36a25a575679a1a88b4a404a0ba1f8f8864156a0680e32732860a0ccffca5d",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/custom-unsafe.html": "27554d17c26c2ed3602b86476823329090fe8f1994e6794dc611dd7e623c34a8",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/tools.test.mjs": "923af8f06d7065c3d1a01cf81d6b535a03b932cebe26406658bd56117bb883e0",
   "03-CAROUSEL-STUDIO/carousel-kit/tokens.example.json": "06be15271b2b46b6c7786879d1dc977d459a7b7bac9b74756d4813e79f3de1a9",
   "03-CAROUSEL-STUDIO/layout-templates/gallery.html": "c6422af72eaaa57410f4508e80c2bd307cc4b237bb3ec18a77ecc99680b0647a",
   "04-REEL-AI-STUDIO/01_Master_Prompt/REEL_AI_STUDIO_Claude_GitHub_Chat_Build_Prompt_v12.md": "451d0fe9c505c55c8732e8107df99ef32b2069dc6eb9a5ccb579f3427b6b7e1c",
@@ -561,6 +571,7 @@
    "7c7b4f9da3907f75bc82f566ca610d06af194f59ebf3e0428cd882115e03fe93",
    "89e7390eb9b2ed89cf4670a43d21ec64beb90c60cabc310982a8ba391336cacf",
    "8e146a1b1e0506d002d1b5af50fccd38e2f026331ae2c88def35aaf9728a4f6a",
+   "92db38cd062dde0592b55454611b0d43e59555c6b5970073b330f01385141344",
    "a2df9b7a40943f1c8719b451517e2aacab439b9b7e25cbb7f286fc15aa1f3f6f",
    "a700d8f554ebd2b2adf0359583ef99751264a2c70e484d7703b7646ec0938c10",
    "ce6509cc46826fa8fbbe7d7635e252c36f063daf0a2c59fbe79a26064001d8ef",
@@ -569,9 +580,13 @@
    "fb32852d6e232213aebc1fdd3f0da103ef3674c29a2abdca869d5fa187115cc7",
    "fcaf1555ec8bcf6efeb7f9187b03e57f465721284ae8339a8d52166d8a826c7e"
   ],
+  ".claude/skills/carousel-studio/references/carousel-kit.md": [
+   "976a4f7ad3830a57b83b063ccc58114997d8bbdc6633976887bf16348cdee337"
+  ],
   ".claude/skills/carousel-studio/references/design-build-and-qa.md": [
    "29e3cd6c5fe0e444e17e15799f5db33924d371f8f3115c42074cf79d7b9552ee",
-   "443248c2fcab4a5ca5ba56929c221d98c9f0e3fa4160625332914263a4adf78d"
+   "443248c2fcab4a5ca5ba56929c221d98c9f0e3fa4160625332914263a4adf78d",
+   "4888e835bc2dce07d65cac3ea91955ada7a4da5d7e4f12dc1efc3da314108693"
   ],
   ".claude/skills/competitor-profiling/SKILL.md": [
    "18ad6cb9c35f18bc066518c1343cea16e62ab27abd546595d76b2236ad7388c0",
@@ -986,6 +1001,7 @@
    "94e4e241d750678718bdd2a3d535b3a4676f686149ff7775ee7a532c71da62e3",
    "97471178e64d5bf6b3a1150f3d11560356b9f78ed5c071949d44327fe78136c9",
    "9d9de235de7cc06c1900994e1418588918df1b309cf2616af5a4a9ca354fa848",
+   "a05fce4a7b628bb38ad683d3ed971eeaff5486254ec14cdb1724bfc6e91a3f8b",
    "b5eee94aed3c5bef17834c8b82308dceed70e75a5e0eb8d21231638b37417f84",
    "dce0cac852b429c6eebfd1b52495dd768e254af5d517ca5be0b8325aec5c6d17",
    "f257da476816c50547046cc80cbef5c50c8aa83ad1b639e4dad8360f35fa8b16"
@@ -1024,6 +1040,7 @@
    "1cd0d1a84139aad3e99c9005d3a1b3868641a6c654b584695178f8e2e731f38d",
    "21cef7cd56f89b1644e53bc0ac837b77d38e650b7f460cf51791b52ff4fc13be",
    "41dd8c5cccffd161b596fdee9afe64f1ee10b27e3df6bcbd9a3a3ebfe0b103ad",
+   "52dc75759862868c66e4177f508a5f6059e1f3143d869eb0aae697b6cdde99fa",
    "592e932ffff59fec6a50c605126826cbfebc5e3afa07b9c429866f61f57b6e95",
    "60c9b7ea29daa2085329337cf722d1fbcfc8f668bbe4b44e8832d0a3ad05fbd0",
    "e8bfcf6e28b3e093286b35507539c28c5beb0b9f736d5631bc49c0e0d281ee76"
@@ -1033,6 +1050,7 @@
    "44cfc7afc742ea5e4d59b078534edf784892c6e43920d57a2437b0ca03b0a58d",
    "93c75aa0ab205e918cf28901a7ed7feb64fad7163a1cf01c1128604147826415",
    "b90d3f94b63c0e4a33d7f51aebe025060b06b61041ce3379f2461738d12402d0",
+   "d56d726584b65bb9f3f201c9bee7db03965ab5d5ad01d1ed246e8ec47a687a40",
    "ed224b4834a81adb55cb19aa367dc378c34fd53dd3e0fae582c4edbde78ffffe"
   ],
   "03-CAROUSEL-STUDIO/carousel-kit/examples/demo-carousel.json": [
@@ -1053,10 +1071,17 @@
   "03-CAROUSEL-STUDIO/carousel-kit/tests/carousel_kit.test.mjs": [
    "05ff975019bbcbb0a8e9c9be9498c43bee0e676ea526d906758b766e321c2407",
    "3999207f680470e4adf2038762b60e1551c404352d53b3f6ca41f68079e2e206",
+   "50b0ab10503627306814ebaf958424780dddc8b75938aa57d25d26298fcca2fd",
    "873ca8329574e43ecdd8058870ddffef853eacb93354389d13378b3eea69080f",
    "ab7cb425a6e58280c58c7addb3afef0ab50467b8facc331ba6689ab11f0f1700",
    "dede111793dbcc7ac6d83594a67278ea03b3a8fb0fcc48527ca0e9f82163ff6c",
    "ecc87347f27453ae7ba31de628aa7c220a576d861ced4d8926219b8b2a4f97c6"
+  ],
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-good-1.html": [
+   "2d852c17d7041dd1090e1cc3eaf8838329782e7b9d717761da254c922245fd00"
+  ],
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-good-2.html": [
+   "56ebf88736bfd66d26173c462b79710d8792923db682d810543ffb3b88f79744"
   ],
   "03-CAROUSEL-STUDIO/carousel-kit/tokens.example.json": [
    "50ca0597aa8d6596cbf78aa40ba5ecd535f65a0f297ca425709292e3022b99a1",

@@ -28,6 +28,20 @@ const CONTRAST_PERCENTILE = 0.1; // 90% площі під текстом маю�
 const UPSCALE_WARN = 1.25;       // фото розтягнуте більш ніж у 1.25 раза — може бути розмитим
 const DEFAULT_BODY_MIN = 40;     // мінімум основного тексту на полотні 1080 px (≈ 14.5 pt на телефоні), якщо в tokens немає type_scale.body_min
 // Основний текст: абзаци й пункти списку. Підписи, нікнейм, нумерація, автор цитати — не основний текст.
+// Ремесло макета (див. .claude/skills/carousel-studio/references/craft-and-polish.md)
+const EMPTY_BAND_PX = 300;      // порожня горизонтальна смуга, з якої слайд виглядає незаповненим
+const WALL_PARAGRAPHS = 2;      // вільного основного тексту на внутрішньому слайді — не більше 2 абзаців…
+const WALL_LINES = 6;           // …і не більше 6 рядків; решту — у форму (картки, кроки, список)
+const ORPHAN_SHARE = 0.3;       // останній рядок заголовка з одного слова, коротший за 30% ширини блоку
+const SERIF_TEXT_MIN = 56;      // контрастні засічки дрібніше — тонкі штрихи рвуться на телефоні
+const SERIF_DIGITS_MIN = 100;
+const SERIF_COVER_NUMBER_MIN = 200;
+// Контрастні (дисплейні) засічки. Текстові засічки на кшталт Lora чи Merriweather сюди не входять.
+const CONTRAST_SERIF_RE = "playfair|cormorant|bodoni|didot|prata|abril|dm serif|gilda|yeseva|rozha|marcellus|cinzel|tenor";
+// Службові знаки, які не мають бути видимі на слайді: HTML-сутності, шаблонні поля, \u-коди, теги.
+export const SERVICE_MARK_RE = String.raw`&(?:[a-zA-Z]{2,8}|#\d{2,5}|#x[0-9a-fA-F]{2,5});|\{\{[^{}]{0,40}\}\}|\{(?:NB|nbsp|NBSP|shy)\}|\\u[0-9a-fA-F]{4}|<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?>`;
+const TITLE_SELECTOR = "h1, h2, [data-role='title']";
+
 const BODY_SELECTOR = "p, li, [data-role='body']";
 const NOT_BODY_SELECTOR = "h1, h2, h3, blockquote, .label, .footer, .author, [data-counter], [data-role='title'], [data-role='label'], [data-role='caption'], [data-role='meta']";
 
@@ -134,7 +148,7 @@ export function checkTextLimits(slides, limits = {}) {
 
 // ---------- перевірки в браузері (виконуються всередині сторінки) ----------
 
-function inPageChecks({ safe, minFont, bodyMinFont, bodySel, notBodySel, glyphs, cropRect, upscaleWarn }) {
+function inPageChecks({ safe, minFont, bodyMinFont, bodySel, notBodySel, glyphs, cropRect, upscaleWarn, craft }) {
   const issues = [];
   const slide = document.querySelector(".slide") || document.body;
   const sr = slide.getBoundingClientRect();
@@ -269,10 +283,190 @@ function inPageChecks({ safe, minFont, bodyMinFont, bodySel, notBodySel, glyphs,
       snippet: snippet(el) || el.tagName.toLowerCase(),
     });
   }
+
+  // 5. Ремесло макета: накладки на текст, порожні смуги, суцільний текст, «вдова» в заголовку,
+  //    дрібні контрастні засічки, службові знаки, капс заголовка (для перевірки серії).
+  const craftData = craft ? craftChecks(craft) : { titleCaps: null };
+  function craftChecks(c) {
+    const sw = sr.width, sh = sr.height;
+    const paints = (el) => {
+      if (!(el instanceof Element) || el === slide) return false;
+      if (["IMG", "SVG", "CANVAS", "VIDEO", "PICTURE"].includes(el.tagName.toUpperCase())) return true;
+      if (el instanceof SVGElement) return true; // фігура SVG потрапляє в hit-test лише зафарбованою частиною
+      const cs = getComputedStyle(el);
+      const bg = parse(cs.backgroundColor);
+      if (bg && bg.a > 0.05) return true;
+      if (cs.backgroundImage && cs.backgroundImage !== "none") return true;
+      if (["Top", "Right", "Bottom", "Left"].some((k) => parseFloat(cs[`border${k}Width`]) > 0 && cs[`border${k}Style`] !== "none")) return true;
+      return [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    };
+    const effOpacity = (el) => { let o = 1; for (let e = el; e && e !== document.documentElement; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity); return o; };
+    const label = (el) => {
+      const t = snippet(el);
+      if (t) return `«${t}»`;
+      const id = el.id ? `#${el.id}` : "";
+      const cls = typeof el.className === "string" && el.className.trim() ? `.${el.className.trim().split(/\s+/)[0]}` : "";
+      return `<${el.tagName.toLowerCase()}${id}${cls}>`;
+    };
+    // Слова елемента з їхніми прямокутниками (останній фрагмент, якщо слово перенеслося).
+    const wordRects = (el) => {
+      const out = [];
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const re = /\S+/g; let m;
+        while ((m = re.exec(n.textContent))) {
+          const rg = document.createRange();
+          rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
+          const rects = [...rg.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+          if (rects.length) out.push({ word: m[0], rect: rects[rects.length - 1] });
+        }
+      }
+      return out;
+    };
+    // Рядки тексту: слова, згруповані за вертикаллю.
+    const lines = (el) => {
+      const res = [];
+      for (const w of wordRects(el)) {
+        const mid = (w.rect.top + w.rect.bottom) / 2;
+        const line = res.find((l) => mid > l.top && mid < l.bottom);
+        if (line) { line.words.push(w); line.left = Math.min(line.left, w.rect.left); line.right = Math.max(line.right, w.rect.right); }
+        else res.push({ top: w.rect.top, bottom: w.rect.bottom, left: w.rect.left, right: w.rect.right, words: [w] });
+      }
+      return res.sort((a, b) => a.top - b.top);
+    };
+    const own = textEls.filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+
+    // 5.1 Щось лежить поверх тексту (предмет, картка, фото). Декор з pointer-events:none не враховується;
+    //     навмисну накладку познач data-over.
+    const covered = new Map();
+    for (const el of own) {
+      if (el.closest("[data-bridge]")) continue;
+      for (const w of wordRects(el)) {
+        const r = w.rect;
+        const x = r.left + r.width / 2, y = r.top + r.height / 2;
+        if (x < 0 || y < 0 || x >= sw || y >= sh) continue;
+        for (const top of document.elementsFromPoint(x, y)) {
+          if (top === el || el.contains(top) || top.contains(el)) break;
+          if (top.closest("[data-over]") || !paints(top) || effOpacity(top) < 0.3) continue;
+          covered.set(el, top);
+          break;
+        }
+        if (covered.has(el)) break;
+      }
+    }
+    for (const [el, top] of covered) {
+      issues.push({ level: "FAIL", code: "text_covered", message: `${label(top)} лежить поверх тексту «${snippet(el)}» і закриває його. Посунь елемент, постав його під текст (z-index) або, якщо накладка задумана, познач її data-over.` });
+    }
+
+    // 5.2 Порожня горизонтальна смуга в межах безпечної зони. Лише для макетів з Design (custom):
+    //     базові макети Kit мають сталу композицію. Фото чи картинка на весь слайд — смуги немає.
+    const spans = [];
+    const fullPicture = [...slide.querySelectorAll("img, svg, picture, video, canvas, [style*='background-image']")].some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width * r.height > 0.8 * sw * sh && effOpacity(el) > 0.3;
+    }) || getComputedStyle(slide).backgroundImage.includes("url(");
+    for (const el of slide.querySelectorAll("*")) {
+      if (getComputedStyle(el).visibility === "hidden" || effOpacity(el) < 0.05) continue;
+      if (!paints(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.width * r.height > 0.8 * sw * sh) continue; // фон на весь слайд
+      spans.push([Math.max(0, r.top - sr.top), Math.min(sh, r.bottom - sr.top)]);
+    }
+    for (const el of own) for (const l of lines(el)) spans.push([l.top - sr.top, l.bottom - sr.top]);
+    spans.sort((a, b) => a[0] - b[0]);
+    let y = c.safeTop;
+    const gaps = [];
+    for (const [a, b] of spans) {
+      if (b <= y) continue;
+      if (a - y > c.emptyBand) gaps.push([y, a]);
+      y = Math.max(y, b);
+    }
+    if (sh - c.safeBottom - y > c.emptyBand) gaps.push([y, sh - c.safeBottom]);
+    // Навмисне повітря з дизайн-системи: атрибут data-air на корені слайда.
+    const air = slide.hasAttribute("data-air") || Boolean(slide.querySelector("[data-air]"));
+    for (const [a, b] of (c.composition && !fullPicture && !air ? gaps : [])) {
+      issues.push({ level: "WARN", code: "empty_band", message: `Порожня смуга ${Math.round(a)}–${Math.round(b)} px (${Math.round(b - a)} px заввишки): слайд виглядає незаповненим. Збільш форму чи предмет або розподіли блоки рівніше. Якщо це задумане повітря з дизайн-системи — познач корінь слайда data-air.` });
+    }
+
+    // 5.3 Суцільний текст: забагато вільного основного тексту поза формою (картка, плитка, мокап, список).
+    //     Лише для макетів з Design (custom), як і 5.2.
+    if (!c.isCover && c.composition) {
+      let paragraphs = 0, lineCount = 0;
+      const blocks = new Set(own.map((el) => el.closest(bodySel)).filter((b) => b && !b.closest(notBodySel) && !b.closest("li, ul, ol")));
+      for (const b of blocks) {
+        if ([...blocks].some((o) => o !== b && o.contains(b))) continue; // <p> всередині <li> рахуємо раз
+        let inCard = false;
+        for (let e = b; e && e !== slide; e = e.parentElement) {
+          const cs = getComputedStyle(e);
+          const bg = parse(cs.backgroundColor);
+          if ((bg && bg.a > 0.05) || (e !== b && cs.backgroundImage !== "none") || ["Top", "Left"].some((k) => parseFloat(cs[`border${k}Width`]) > 0 && cs[`border${k}Style`] !== "none")) { inCard = true; break; }
+        }
+        if (inCard) continue;
+        if ((b.textContent || "").trim().split(/\s+/).length <= 4) continue;
+        paragraphs++;
+        lineCount += lines(b).length;
+      }
+      if (paragraphs > c.wallParagraphs || lineCount > c.wallLines) {
+        issues.push({ level: "WARN", code: "wall_of_text", message: `Суцільний текст: ${paragraphs} абз., ${lineCount} рядк. вільного тексту на слайді (орієнтир — до ${c.wallParagraphs} абзаців і ${c.wallLines} рядків). Залиш під заголовком 1–2 короткі рядки, а решту речень зроби частинами форми: кроки, картки, рядки списку, бульбашки чату. Затверджений текст не скорочуй — розкладай.` });
+      }
+    }
+
+    // 5.4 Одне коротке слово в останньому рядку заголовка.
+    for (const t of slide.querySelectorAll(c.titleSel)) {
+      if (t.parentElement && t.parentElement.closest(c.titleSel)) continue;
+      const ls = lines(t);
+      if (ls.length < 2) continue;
+      const last = ls[ls.length - 1];
+      const width = Math.max(...ls.map((l) => l.right - l.left));
+      if (last.words.length === 1 && last.right - last.left < c.orphanShare * width) {
+        issues.push({ level: "WARN", code: "orphan_word", message: `В останньому рядку заголовка одне коротке слово «${last.words[0].word}». Розшир колонку, перенеси слово раніше (<br>) або погодь іншу розбивку: «${snippet(t)}»` });
+      }
+    }
+
+    // 5.5 Контрастні засічки в дрібному розмірі.
+    const serifRe = new RegExp(c.serifRe, "i");
+    const smallSerif = [];
+    for (const el of own) {
+      const cs = getComputedStyle(el);
+      const fam = cs.fontFamily.split(",")[0].replace(/["']/g, "").trim();
+      if (!serifRe.test(fam)) continue;
+      const size = parseFloat(cs.fontSize);
+      const text = (el.textContent || "").trim();
+      const digits = /^[\d\s.,:%+×–—-]+$/.test(text);
+      if (c.isCover && digits && size < c.serifCoverNumberMin) {
+        issues.push({ level: "WARN", code: "serif_small", message: `Число засічками «${text}» ${size}px на обкладинці: у стрічці вона втричі менша, тонкі штрихи зникнуть. Від ${c.serifCoverNumberMin}px або шрифтом без засічок з дизайн-системи.` });
+      } else if (size < (digits ? c.serifDigitsMin : c.serifTextMin)) {
+        smallSerif.push(`«${snippet(el).slice(0, 24)}» ${size}px (${fam})`);
+      }
+    }
+    if (smallSerif.length) {
+      issues.push({ level: "WARN", code: "serif_small", message: `Дрібні контрастні засічки: ${smallSerif.slice(0, 4).join("; ")}${smallSerif.length > 4 ? " …" : ""}. На телефоні тонкі штрихи рвуться, «4» читається як «1»: текст засічками від ${c.serifTextMin}px, цифри від ${c.serifDigitsMin}px, дрібніше — шрифтом без засічок.` });
+    }
+
+    // 5.6 Службові знаки, видимі на слайді як текст.
+    const markRe = new RegExp(c.serviceRe, "g");
+    const marks = new Set();
+    for (const el of own) for (const n of el.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(markRe)) marks.add(m[0]);
+    if (marks.size) {
+      issues.push({ level: "FAIL", code: "service_marks", message: `На слайді видно службові знаки: ${[...marks].slice(0, 5).map((m) => `«${m}»`).join(", ")}. Нерозривний пробіл став самим символом (U+00A0), шаблонні поля заповни текстом, теги прибери.` });
+    }
+
+    // 5.7 Капс найбільшого тексту слайда — для перевірки єдиної системи в серії.
+    let titleCaps = null;
+    const big = own.filter((el) => !el.closest("[data-bridge]")).map((el) => ({ el, size: parseFloat(getComputedStyle(el).fontSize) })).sort((a, b) => b.size - a.size)[0];
+    if (big) {
+      const t = big.el.closest(c.titleSel) || big.el;
+      const letters = [...(t.textContent || "")].filter((ch) => /\p{L}/u.test(ch));
+      if (letters.length >= 3) titleCaps = getComputedStyle(t).textTransform === "uppercase" || letters.filter((ch) => ch === ch.toUpperCase() && ch !== ch.toLowerCase()).length > 0.7 * letters.length;
+    }
+    return { titleCaps };
+  }
+
   const counters = [...slide.querySelectorAll("[data-counter]")].map((el) => (el.textContent || "").trim());
   return {
     issues, texts, size: { width: Math.round(sr.width), height: Math.round(sr.height) }, fonts: fontReport,
-    flow: { edges, counters, colors: [...colors], titles },
+    flow: { edges, counters, colors: [...colors], titles, titleCaps: craftData.titleCaps },
   };
 }
 
@@ -455,6 +649,15 @@ export function checkFlow(slides, { width, tokens }) {
     const odd = sizes.map((v, i) => (v !== null && Math.abs(v - main) / main > 0.1 ? i + 1 : null)).filter(Boolean);
     if (odd.length) add("WARN", "title_size_jump", odd, `Заголовки на слайдах ${odd.join(", ")} іншого розміру, ніж на решті (${main} px): ${odd.map((k) => `${Math.round(sizes[k - 1])} px`).join(", ")}. Карусель «стрибає» при гортанні.`);
   }
+
+  // 5. Капс заголовків: на внутрішніх слайдах або всі великими літерами, або всі ні.
+  const inner = slides.map((s, i) => (i > 0 && i < n - 1 ? s.titleCaps : null));
+  const yes = inner.map((v, i) => (v === true ? i + 1 : null)).filter(Boolean);
+  const no = inner.map((v, i) => (v === false ? i + 1 : null)).filter(Boolean);
+  if (yes.length && no.length) {
+    const [odd, how] = yes.length <= no.length ? [yes, "великими літерами"] : [no, "не великими літерами"];
+    add("WARN", "caps_mixed", odd, `Заголовки на слайдах ${odd.join(", ")} набрані ${how}, а на решті внутрішніх слайдів — інакше. Зроби одну систему на всю серію (обкладинка й фінал можуть відрізнятися).`);
+  }
   return issues;
 }
 
@@ -546,7 +749,8 @@ function reportMarkdown(r) {
   });
   lines.push(`## Що перевірено автоматично`, ``,
     `Розмір полотна, однаковий розмір усіх слайдів, переповнення текстових блоків, вихід тексту за межі слайда й безпечної зони, обрізання обкладинки в сітці 3:4, мінімальний розмір шрифту, мінімальний розмір основного тексту (абзаци й пункти списку; типово 40 px), контраст тексту по реальних пікселях під ним — зокрема на фото (WCAG; 90% площі під текстом мають бути ≥ 3:1 для тексту від ${LARGE_TEXT_PX}px і ≥ 4.5:1 для меншого), чи завантажилися фото й чи не розтягнуті вони, доступність шрифтів і літер і ї є ґ (евристика), ліміти тексту на тип слайда.`, ``,
-    `Між слайдами: кількість слайдів (до ${MAX_SLIDES}), стикування елементів переходу (\`data-bridge\`) за геометрією і по пікселях шва, обрізані краєм елементи без позначки, правильність нумерації слайдів, кольори тексту й шрифти поза дизайн-системою, однаковий розмір заголовків внутрішніх слайдів.`, ``,
+    `Ремесло макета: предмет, картка чи фото поверх тексту, службові знаки на слайді (\`&nbsp;\`, \`{{…}}\`, теги), порожня смуга понад ${EMPTY_BAND_PX}px, суцільний текст (понад ${WALL_PARAGRAPHS} абзаци чи ${WALL_LINES} рядків вільного тексту на внутрішньому слайді), одне коротке слово в останньому рядку заголовка, контрастні засічки дрібніше ${SERIF_TEXT_MIN}px (цифри — ${SERIF_DIGITS_MIN}px).`, ``,
+    `Між слайдами: кількість слайдів (до ${MAX_SLIDES}), стикування елементів переходу (\`data-bridge\`) за геометрією і по пікселях шва, обрізані краєм елементи без позначки, правильність нумерації слайдів, кольори тексту й шрифти поза дизайн-системою, однаковий розмір заголовків внутрішніх слайдів, одна система капсу в заголовках.`, ``,
     `Не перевіряється автоматично: зміст і тон тексту, доречність фото, чи не перекриває текст обличчя або важливі деталі на фото, загальне враження. Це залишається за людиною.`);
   return lines.join("\n") + "\n";
 }
@@ -642,7 +846,13 @@ export async function run({ spec: specPath, tokens: tokensOverride, out, format 
         cropRect = { left: cut, right: preset.width - cut, top: 0, bottom: preset.height };
       }
       await page.evaluate(() => Promise.all([...document.images].map((im) => im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }))));
-      const res = await page.evaluate(inPageChecks, { safe, minFont: tokens.type_scale.min, bodyMinFont: bodyMin(tokens), bodySel: BODY_SELECTOR, notBodySel: NOT_BODY_SELECTOR, glyphs: UKRAINIAN_GLYPHS, cropRect, upscaleWarn: UPSCALE_WARN });
+      const craft = {
+        isCover: i === 0, composition: spec.slides[i].type === "custom", safeTop: safe.top, safeBottom: safe.bottom, emptyBand: EMPTY_BAND_PX,
+        wallParagraphs: WALL_PARAGRAPHS, wallLines: WALL_LINES, orphanShare: ORPHAN_SHARE, titleSel: TITLE_SELECTOR,
+        serifRe: CONTRAST_SERIF_RE, serifTextMin: SERIF_TEXT_MIN, serifDigitsMin: SERIF_DIGITS_MIN, serifCoverNumberMin: SERIF_COVER_NUMBER_MIN,
+        serviceRe: SERVICE_MARK_RE,
+      };
+      const res = await page.evaluate(inPageChecks, { safe, minFont: tokens.type_scale.min, bodyMinFont: bodyMin(tokens), bodySel: BODY_SELECTOR, notBodySel: NOT_BODY_SELECTOR, glyphs: UKRAINIAN_GLYPHS, cropRect, upscaleWarn: UPSCALE_WARN, craft });
       const png = path.join(pngDir, `slide-${String(i + 1).padStart(2, "0")}.png`);
       const clip = { x: 0, y: 0, width: preset.width, height: preset.height };
       await page.screenshot({ path: png, clip });

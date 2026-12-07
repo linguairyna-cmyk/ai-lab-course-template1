@@ -33,6 +33,7 @@ Keep each person's visual identity separate. Do not default to the current repos
 | Сирий матеріал, голосові, «розбий на слайди» | `references/brain-dump-to-slides.md` |
 | Після `COPY APPROVED`: власні фото й референси, формат, розподіл фото | `references/visual-intake-and-photos.md` |
 | Створення макета, Content/Visual/Technical QA | `references/design-build-and-qa.md` |
+| Ремесло макета: світ теми, форма слайда за змістом, світло й тіні, типографіка, верстка, що брати з референсу | `references/craft-and-polish.md` |
 | Carousel Kit: tokens, `carousel.json`, макети, перевірка, показ | `references/carousel-kit.md` |
 | Експорт PNG/ZIP, навчання на статистиці | `references/export-and-results.md` |
 
@@ -170,7 +171,7 @@ Keep each person's visual identity separate. Do not default to the current repos
 
 ## 11–12. Створення дизайну та контроль якості
 
-**Обов'язково відкрий `.claude/skills/carousel-studio/references/design-build-and-qa.md` перед створенням макета.** Там формат і canvas, візуальна система, фото й композиція, текст у дизайні, технічна реалізація, а також Content QA, Visual QA і Technical QA.
+**Обов'язково відкрий `.claude/skills/carousel-studio/references/design-build-and-qa.md` перед створенням макета.** Там формат і canvas, візуальна система, фото й композиція, текст у дизайні, технічна реалізація, а також Content QA, Visual QA і Technical QA. Разом із ним відкрий `references/craft-and-polish.md` — як зробити карусель не шаблонною в межах Design System.
 
 Макет створюється одразу на полотні Design: `03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md` (дизайн-система учасника — автоматично, усі слайди однією відправкою, перевірка через `carousel-kit/from_design.mjs` + `carousel_kit.mjs`).
 

@@ -1,0 +1,7 @@
+{ "tokens": "../../tokens.example.json", "slides": [
+  { "type": "custom", "html": "craft-1.html" },
+  { "type": "custom", "html": "craft-2.html" },
+  { "type": "custom", "html": "craft-3.html" },
+  { "type": "custom", "html": "craft-4.html" },
+  { "type": "custom", "html": "craft-5.html" }
+] }

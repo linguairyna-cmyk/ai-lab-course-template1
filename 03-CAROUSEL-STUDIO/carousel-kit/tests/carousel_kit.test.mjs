@@ -293,3 +293,47 @@ test("story format accepts only Design layouts", async () => {
   fs.writeFileSync(path.join(dir, "c.json"), JSON.stringify({ format: "story", tokens: path.join(KIT, "tokens.example.json"), slides: [{ type: "cover", title: "Т" }] }));
   await assert.rejects(run({ spec: path.join(dir, "c.json"), out: path.join(dir, "out") }), /лише макети з Design/);
 });
+
+// ---------- ремесло макета ----------
+
+test("craft checks: covered text, service marks, wall of text, empty band, orphan word, small serif, mixed caps", async () => {
+  const { report } = await run({ spec: path.join(HERE, "fixtures", "craft.json"), out: tmp() });
+  const codes = (n) => report.slides[n - 1].issues.map((i) => i.code);
+  // 1: число засічками на обкладинці й дрібний підпис засічками; data-air вимикає перевірку порожньої смуги
+  assert.equal(codes(1).filter((c) => c === "serif_small").length, 2, JSON.stringify(report.slides[0].issues));
+  assert.ok(!codes(1).includes("empty_band"));
+  // 2: картка поверх заголовка, {{…}} і &nbsp; на слайді, три вільні абзаци
+  for (const c of ["text_covered", "service_marks", "wall_of_text"]) assert.ok(codes(2).includes(c), c);
+  assert.match(report.slides[1].issues.find((i) => i.code === "service_marks").message, /\{\{імʼя\}\}.*&nbsp;/);
+  // 3: сяйво з pointer-events:none і наліпка data-over не вважаються накладкою; довгий список — не суцільний текст
+  assert.ok(!codes(3).includes("text_covered"), JSON.stringify(report.slides[2].issues));
+  assert.ok(!codes(3).includes("wall_of_text"));
+  assert.ok(!codes(3).includes("empty_band"));
+  // 4: одне коротке слово в останньому рядку заголовка і порожня нижня частина слайда
+  assert.ok(codes(4).includes("orphan_word"), JSON.stringify(report.slides[3].issues));
+  assert.ok(codes(4).includes("empty_band"));
+  // між слайдами: заголовок слайда 2 капсом, 3 і 4 — ні
+  const caps = report.flow.find((i) => i.code === "caps_mixed");
+  assert.ok(caps, JSON.stringify(report.flow));
+  assert.deepEqual(caps.slides, [2]);
+});
+
+test("craft composition checks skip Kit templates", async () => {
+  const dir = tmp();
+  const spec = writeCarousel(dir, [
+    { type: "cover", title: "Обкладинка" },
+    { type: "text", title: "Короткий слайд", body: "Один рядок." },
+    { type: "cta", title: "Збережи" },
+  ]);
+  const { report } = await run({ spec, out: path.join(dir, "out") });
+  const all = report.slides.flatMap((s) => s.issues.map((i) => i.code));
+  assert.ok(!all.includes("empty_band") && !all.includes("wall_of_text"), JSON.stringify(all));
+});
+
+test("checkFlow: caps_mixed ignores cover and final slide", () => {
+  const base = { edges: [], counters: [], colors: [], titles: [], fonts: [] };
+  const slides = [true, false, false, false, true].map((titleCaps) => ({ ...base, titleCaps }));
+  assert.ok(!checkFlow(slides, { width: 1080, tokens }).some((i) => i.code === "caps_mixed"));
+  slides[2].titleCaps = true;
+  assert.deepEqual(checkFlow(slides, { width: 1080, tokens }).find((i) => i.code === "caps_mixed").slides, [3]);
+});
