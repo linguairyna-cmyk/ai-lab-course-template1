@@ -79,6 +79,44 @@ class MemoryError_(Exception):
     pass
 
 
+# Errors that usually pass by themselves: the cloud session's GitHub access is not ready yet
+# (right after a chat starts or resumes) or the network blinked. Such calls are retried.
+TRANSIENT_ERRORS = ("could not read Username", "could not read Password", "Authentication failed",
+                    "terminal prompts disabled", "The requested URL returned error: 5", "returned error: 429",
+                    "Could not resolve host", "Connection timed out", "Connection reset", "Operation timed out",
+                    "Failed to connect", "unable to access", "RPC failed", "early EOF")
+RETRY_DELAYS = tuple(float(x) for x in os.environ.get("AI_LAB_MEMORY_RETRY_DELAYS", "2,5").split(",") if x)
+
+
+def is_transient(err: str) -> bool:
+    return any(k in err for k in TRANSIENT_ERRORS)
+
+
+def explain(err: str) -> str:
+    """Plain-language reason for a network error (the raw git text stays at the end for diagnosis)."""
+    raw = err.strip().splitlines()[-1][:200] if err.strip() else ""
+    if any(k in err for k in ("could not read Username", "could not read Password", "Authentication failed",
+                              "terminal prompts disabled")):
+        why = ("GitHub тимчасово не дав доступу до репозиторію (у цьому чаті ще не було входу в GitHub). "
+               "Зазвичай це минає саме за хвилину: профіль збережеться після наступної відповіді. "
+               "Якщо повторюється в кожному чаті — перевір, що GitHub підключено до Claude і Claude GitHub App має доступ до цього репозиторію.")
+    elif "Repository not found" in err or "not found" in err.lower():
+        why = "GitHub не знайшов репозиторій або Claude не має до нього доступу."
+    else:
+        why = "Немає зв'язку з GitHub (мережа). Зазвичай минає саме: профіль збережеться після наступної відповіді."
+    return f"{why} [git: {raw}]" if raw else why
+
+
+def git_net(root: Path, *args: str) -> subprocess.CompletedProcess:
+    """A git command that talks to GitHub, retried on errors that usually pass by themselves."""
+    for delay in (*RETRY_DELAYS, None):
+        r = git(root, *args, check=False)
+        if r.returncode == 0 or delay is None or not is_transient(r.stderr.decode(errors="replace")):
+            return r
+        time.sleep(delay)
+    return r
+
+
 # ── git helpers ────────────────────────────────────────────────────────────────
 
 def git(root: Path, *args: str, input: bytes | None = None, env: dict | None = None,
@@ -229,14 +267,14 @@ def save_state(root: Path, commit: str | None, files: dict[str, str]) -> None:
 
 def fetch_remote(root: Path) -> str | None:
     """Fetch the memory branch into a private ref. Returns its commit or None if the branch is absent."""
-    r = git(root, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", REMOTE,
-            f"+refs/heads/{BRANCH}:{LOCAL_REF}", check=False)
+    r = git_net(root, "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", REMOTE,
+                f"+refs/heads/{BRANCH}:{LOCAL_REF}")
     if r.returncode != 0:
         err = r.stderr.decode(errors="replace")
         if "couldn't find remote ref" in err or "could not find remote ref" in err.lower():
             git(root, "update-ref", "-d", LOCAL_REF, check=False)
             return None
-        raise MemoryError_(f"не вдалося отримати гілку пам'яті: {err.strip()[:300]}")
+        raise MemoryError_(f"Не вдалося відкрити гілку пам'яті. {explain(err)}")
     return git(root, "rev-parse", LOCAL_REF).stdout.decode().strip()
 
 
@@ -371,13 +409,13 @@ def push_with_retry(root: Path, base: dict[str, str], local: dict[str, str], par
         removed = sorted(p for p in remote if p not in merged)
         message = "Пам'ять AI LAB: " + ", ".join((changed + [f"−{p}" for p in removed])[:8])
         commit = build_commit(root, merged, parent, message)
-        r = git(root, "push", "--quiet", REMOTE, f"{commit}:refs/heads/{BRANCH}", check=False)
+        r = git_net(root, "push", "--quiet", REMOTE, f"{commit}:refs/heads/{BRANCH}")
         if r.returncode == 0:
             git(root, "update-ref", LOCAL_REF, commit, check=False)
             return commit, merged, remote
         err = r.stderr.decode(errors="replace")
         if not any(k in err for k in ("rejected", "fetch first", "non-fast-forward")):
-            raise MemoryError_(f"GitHub не прийняв збереження пам'яті: {err.strip()[:300]}")
+            raise MemoryError_(f"GitHub не прийняв збереження пам'яті. {explain(err)}")
         time.sleep(1 + attempt)
         parent = fetch_remote(root)
         remote = remote_files(root, parent)
@@ -397,8 +435,8 @@ def status(root: Path) -> dict:
 
 # ── hooks & CLI ────────────────────────────────────────────────────────────────
 
-def hook_output(root: Path, mode: str, report: dict) -> None:
-    """Print hook JSON. Errors are shown once (until they change), not after every answer."""
+def hook_output(root: Path, mode: str, report: dict) -> dict | None:
+    """Hook JSON to print. Errors are shown once (until they change), not after every answer."""
     error = "" if report["ok"] else report["message"]
     note_file = None
     try:
@@ -431,9 +469,8 @@ def hook_output(root: Path, mode: str, report: dict) -> None:
         if error:
             lines.append(f"[AI LAB — ПАМ'ЯТЬ НЕ ПРАЦЮЄ] {error} Коротко скажи про це людині українською.")
         if lines:
-            print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart",
-                                                     "additionalContext": "\n".join(lines)}}, ensure_ascii=False))
-        return
+            return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "\n".join(lines)}}
+        return None
     # Stop hook: speak only about something new.
     messages = []
     if error and error != previous:
@@ -443,7 +480,22 @@ def hook_output(root: Path, mode: str, report: dict) -> None:
     if report["skipped"] and report["saved"]:
         messages.append("Пам'ять AI LAB: " + "; ".join(report["skipped"]))
     if messages:
-        print(json.dumps({"systemMessage": " ".join(messages)}, ensure_ascii=False))
+        return {"systemMessage": " ".join(messages)}
+    return None
+
+
+def env_check_context(root: Path) -> str:
+    """Run scripts/env_check.py --hook AFTER the sync, so it reports this chat's real memory and profile.
+
+    Claude Code runs the hooks of one event in parallel: as a separate SessionStart hook the check
+    used to read the result of an earlier attempt and the profile before it was restored."""
+    script = Path(__file__).resolve().parent / "env_check.py"
+    try:
+        r = subprocess.run([sys.executable, str(script), "--hook", "--root", str(root)], input="{}",
+                           capture_output=True, text=True, timeout=20)
+        return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return ""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -453,6 +505,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--if-changed", action="store_true", help="skip the network unless the profile changed locally")
     parser.add_argument("--no-push", action="store_true", help="only pull from the memory branch")
     parser.add_argument("--hook", choices=["session-start", "stop"], help="hook mode: never fails, prints hook JSON")
+    parser.add_argument("--with-env-check", action="store_true",
+                        help="session-start hook: run scripts/env_check.py after the sync and add its report")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
@@ -468,9 +522,17 @@ def main(argv: list[str] | None = None) -> int:
             report = {"ok": False, "message": str(exc), "restored": [], "saved": [], "deleted": [],
                       "skipped": [], "conflicts": []}
         try:
-            hook_output(root, args.hook, report)
+            output = hook_output(root, args.hook, report)
         except Exception:
-            pass
+            output = None
+        if args.hook == "session-start" and args.with_env_check:
+            env_context = env_check_context(root)
+            if env_context:
+                memory_context = (output or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
+                output = {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext":
+                          "\n".join(c for c in (env_context, memory_context) if c)}}
+        if output:
+            print(json.dumps(output, ensure_ascii=False))
         return 0
 
     try:

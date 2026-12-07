@@ -1,8 +1,8 @@
 {
- "version": "2026-12-07-9989256",
+ "version": "2026-12-07-9d76795",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "aa85bb7cdeae3ae6a725874eac9c1c6a3d17bbf7d5619a3ba415a4025b308ad8",
-  ".claude/settings.json": "b50a31c4271fc3dc037e01627071a4f7215ab78fbbee365eb9fa613dc4b493ec",
+  ".claude/settings.json": "3717e4eb9f30edd523ec0c5c09aafa815eeeb361ddf45b07f83906ea86fe3fab",
   ".claude/skills/ai-lab-update/SKILL.md": "256161c30c4ee7e23a64fd5fd5e08a1aecb64b80e70a1cbaef824ce912710f79",
   ".claude/skills/app-builder/SKILL.md": "6518edd61c2d375edc3d7e84ce1c903286d540ab1f24f99f2c47e40c2ee194e9",
   ".claude/skills/carousel-studio/SKILL.md": "28479d0097418002f4ffb54384071ada7e71290674ad9dde8fdfc7711c75cd91",
@@ -237,9 +237,9 @@
   "00-START-HERE/FONT-LIBRARY_UA.md": "e611fb0aa6c8dbcd414694f0f2fdaaf664f9ec64d110001a4642d34d56d85b0a",
   "00-START-HERE/GLOSSARY_UA.md": "b2acb46f0786bf9ddc5c172d5405bd70cad4265cfa93c5fdea9eb4ec49ddda2b",
   "00-START-HERE/INSTAGRAM-MCP-SETUP_UA.md": "d79e6d549841af07a8a667c57c8af01898bc4171b96cbd0e44c19f098bcead63",
-  "00-START-HERE/MEMORY-BETWEEN-CHATS_UA.md": "79779ebc40c7b611a5f6e241b8799f456a103612b235500eb21bec758f185af2",
+  "00-START-HERE/MEMORY-BETWEEN-CHATS_UA.md": "85745b776339429b2ae217fe5e97f3b8438dfb0a6ee1f5f1b0f8464c173754b2",
   "00-START-HERE/PROGRAM-ALIGNMENT-MATRIX_UA.md": "8fa9cd64b33eb9484ce23359b7a2ba832aa28165b3e06879d1709e92f1b4cf5a",
-  "00-START-HERE/REPOSITORY_GUIDE_UA.md": "85609910357d3c9f69e9dc6c274eb663a58c0e5a1ccb10aa05f3957f72daef63",
+  "00-START-HERE/REPOSITORY_GUIDE_UA.md": "919548b6efd2143a1a0ae2a139563e86df38975f6c3ff5a8f8a171b1a3a5ac3d",
   "00-START-HERE/SESSION-CHECK_UA.md": "6d04af23db26f58b044ad650cb77c8002facf60bc9176f6ce9e7f1d847de9b9f",
   "00-START-HERE/SMOKE-SCENARIOS_UA.md": "6729a309685f33719ffa7bc2831b41c461ead1dd0419d357ad14dc69bde09430",
   "00-START-HERE/SOUND-EFFECTS_UA.md": "315c368ca0fa593058d67cee4909eabd4bb62ae2b23a29c5df55079bd48149ff",
@@ -423,7 +423,7 @@
   "08-VIDEO-STUDIO/templates/VIDEO_BRIEF_TEMPLATE.md": "af2cf945c523d950c8855fc46ee66ed842666aa1b1f8397363dce80792d9094c",
   "09-SYSTEM-MENU/README.md": "88ca4fa99855836d2b7775d170bc06957057aaa4cfb1c3429d25b69d7f924fe8",
   "09-SYSTEM-MENU/SKILLS-REGISTRY.json": "b8c4fbeef2c5520d4b5e14f807ae56e40b423034c1650e13a05b84e6516f95dd",
-  "CLAUDE.md": "9968e34e03c3fb11e7c2f6a84169d8b970be24dc56606cea581f913666c1f8df",
+  "CLAUDE.md": "64d6adef2724a1fc1050c37e6a7f4d404e5fe7e9cbb6f5519f56166db573e100",
   "PERSONAL-PROFILES/README.md": "1e95214c786960c3b39e577a2021c31bc36754bac4c87e7f69c826ea239e75f5",
   "PERSONAL-PROFILES/USER-WORKING-RULES.md": "36dba659173ee0a0a7cd618005aade437931a095a3e07bd1e4f7946f9f72c947",
   "PERSONAL-PROFILES/approved-example.template.md": "33174b5176853481959b21dab61810c50c7fc2bc65da33d73f1a42302ee52155",
@@ -527,17 +527,17 @@
   "VIDEO-EDITING-TOOLKIT/v2/transitions.py": "eb8293056c873223bb012f053ed423e6d76111af45387512f0e1ff9de36269b5",
   "VIDEO-EDITING-TOOLKIT/v2/v2_toolkit.py": "dfc4a591f05984ce3ff69328c17656ba3c01134764b4ef49d8acb28352739eaf",
   "scripts/check_repo.py": "e78e8eb15b497a5dae4660f9fd24a1c7b767977d3b1cdf5b6b96521745a8f399",
-  "scripts/env_check.py": "0a082c93954addb9ed5c87c93b3f4c062357fe835ac058008d5803e93191fc06",
+  "scripts/env_check.py": "a928326055274e9e9c4557c59c684f986567da64c576ff5fb5905bd5df18f585",
   "scripts/export-toolkit.sh": "94fd3954bb4b66d9aad0a82d025d0f72bda0c1ed2bb8eb666168df77211e831c",
-  "scripts/memory.py": "a4a170193bbb927cf673c4798cb3fb125c84e51b2778667ad252ed3ead447f81",
+  "scripts/memory.py": "f0c00a4db98d54f43a1d47ea25958ef63fb9846dc267b4a123af35672f4978d3",
   "scripts/prototype_check.mjs": "4dde13a7557acb89d469d1898ea6a66d281d442eea1748c2810525bcf750d3a1",
   "scripts/status.py": "ba0424095e9e4da37d7ecc3e460842357e188a98cb8c3c24e4011251abd25cf5",
   "scripts/topic_check.py": "de89a7868d70d0b9a0290db46d767ddddb186b22b00a7b09dadae601d50d4e73",
   "scripts/update_ai_lab.py": "4f2f6afe5161f15aa1569a870be58e09bc8f0bf1d9c3c67823d45d24134c711a",
   "tests/prototype_check.test.mjs": "315250e9591eaed2ca3c6b9e8f8fb39273f4b0640a7d35d67699d1c734c65563",
   "tests/test_check_repo.py": "2643e5330e42de054608831c48758754583b02eff6b93385e2fa08e4dd238109",
-  "tests/test_env_check.py": "539e7e5267aeab24e1398fa2553c44cce8a0118c280bd424b96409b699c1ceba",
-  "tests/test_memory.py": "c3f0c87bb323e3326796732f4060e4ccac2bd77961e676e5d66fb753360ce018",
+  "tests/test_env_check.py": "057e6e65bd99144cae10c32870894a5368d5eb6e56a5d7c8a3be89f594605dfc",
+  "tests/test_memory.py": "768dc2892d337e6d17ecae2c856a369a4c08f7a79161ec3676a815e4d668ff1e",
   "tests/test_onboarding_hook.py": "62ce58f4c2a4599456373840ac6dcfa15dc70f0088401c52ff7a0829bf9138c9",
   "tests/test_routing.py": "8715095e5f9a62610a90bc60cc3490bfac17e77a1dbb022b6530b62752db2ae4",
   "tests/test_skill_references.py": "cd4596aed1954b571b3f886c3c3427f2104a1dbfa45fad826fc1381b57a0035c",
@@ -554,7 +554,8 @@
   ],
   ".claude/settings.json": [
    "412705af05c1d002fc680686436411bee1447d7e2f36f1c8491c869dc1600bc0",
-   "617dfd942bf3f0af9ec0f95c462e4331127519fd5db6ba3fc464d19bd72876d9"
+   "617dfd942bf3f0af9ec0f95c462e4331127519fd5db6ba3fc464d19bd72876d9",
+   "b50a31c4271fc3dc037e01627071a4f7215ab78fbbee365eb9fa613dc4b493ec"
   ],
   ".claude/skills/ai-lab-update/SKILL.md": [
    "fa8653b39f6f3c2eda5bbaca74a8e1fbcc687d7763301617ac6399807ece825d"
@@ -921,6 +922,7 @@
   "00-START-HERE/MEMORY-BETWEEN-CHATS_UA.md": [
    "1a2d33113369ee1a22ec78f4e43bf5b36e45ffb75eb21919b9b8b9e8a105444f",
    "47930abe49365c5d26b757cbf13d53900b1595de1e17570acce53a90a75a22d6",
+   "79779ebc40c7b611a5f6e241b8799f456a103612b235500eb21bec758f185af2",
    "bb659cd58eb5fbfb6b8192ed266c2892b8265304350c324cf1edb3b92c10f5ae"
   ],
   "00-START-HERE/PROGRAM-ALIGNMENT-MATRIX_UA.md": [
@@ -936,6 +938,7 @@
    "4c94cd36a0ddf74eb7a01c0b77a3b581549210f31c74a9838200a15199dc1605",
    "73544d4e26ee70e034eae37d9308f0b9e09557e43c6a362cc806be1749a74304",
    "7ed92953dfffaea87a653169f267f61614c62ba8d0d0a70ed33ff5531bd7f04c",
+   "85609910357d3c9f69e9dc6c274eb663a58c0e5a1ccb10aa05f3957f72daef63",
    "864e735f6d998b552608da5955bb5ef78dda1875a1c5523ffd6580adec1a240e",
    "9c110c30ec92fa968a035d56640ad1d318b61259f4715bea45de96c1d9dc5141",
    "a8b6425bc7e5fd8ada4813a6724b0ccfd346de2c7b88ac7c290838325649fca7",
@@ -1438,6 +1441,7 @@
    "8fe8739aefd9f172a84f1d77c1dfc4543227ade6182293bf18418428c35f67ad",
    "9346f7cc761869a0398d3f0a2c5252ac1ffc054d7edfb3f9d9ba74854f5b8134",
    "9612ab5bf5609c115d72f2f36dd0ed95cd07d889cd2c197ab7b0c8421d335d51",
+   "9968e34e03c3fb11e7c2f6a84169d8b970be24dc56606cea581f913666c1f8df",
    "a5f96484afc6d9cae9d115f5ce731a1933356d8b41760f2ca55ce45c8d5e0098",
    "a8f08ec49ce9e752d78e6207a4f287b58885b7b8ec6831305d856ded47c1b3db",
    "b0cfb8894df078541224542afb23302bfe51bef639d3d86508e7d2a00b8a8086",
@@ -1732,6 +1736,12 @@
    "e1daa28b9e35b369a5ab3d4d4e9e8779e08b8b8e7024bd5db5db784782d97ddb",
    "f3e510817e4ee1d8f67813084512c18c5f55059da18675f468a1ef931ff4425a"
   ],
+  "scripts/env_check.py": [
+   "0a082c93954addb9ed5c87c93b3f4c062357fe835ac058008d5803e93191fc06"
+  ],
+  "scripts/memory.py": [
+   "a4a170193bbb927cf673c4798cb3fb125c84e51b2778667ad252ed3ead447f81"
+  ],
   "scripts/prototype_check.mjs": [
    "d04bfcffe768864810243cf23f731ecd9b2635385a802c6c7371a6a40f13bef3"
   ],
@@ -1747,6 +1757,12 @@
   ],
   "tests/test_check_repo.py": [
    "6494fa2bf65682476412b0442376ffd2310808eb1a35fa3d4f791138ddf23432"
+  ],
+  "tests/test_env_check.py": [
+   "539e7e5267aeab24e1398fa2553c44cce8a0118c280bd424b96409b699c1ceba"
+  ],
+  "tests/test_memory.py": [
+   "c3f0c87bb323e3326796732f4060e4ccac2bd77961e676e5d66fb753360ce018"
   ],
   "tests/test_onboarding_hook.py": [
    "86abb33c4a901ad043e6cf87a6eb359f83ecfdb53ff854c9264a8859262957fc",

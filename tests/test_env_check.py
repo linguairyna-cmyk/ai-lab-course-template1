@@ -42,9 +42,12 @@ class EnvCheckTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_settings_register_env_check_after_memory(self):
-        start = [h["command"] for h in SETTINGS["hooks"]["SessionStart"][0]["hooks"]]
+        # One command: the check must run after the sync, not in parallel with it (Claude Code runs
+        # hooks of one event in parallel, and the check then read a stale error and an unrestored profile).
+        start = [h["command"] for group in SETTINGS["hooks"]["SessionStart"] for h in group["hooks"]]
+        self.assertEqual(len(start), 1)
         self.assertIn("scripts/memory.py", start[0])
-        self.assertTrue(any("scripts/env_check.py\" --hook" in c for c in start))
+        self.assertIn("--with-env-check", start[0])
 
     def test_hook_mode_writes_marker_and_manual_run_sees_it(self):
         manual = by_key(ec.run_checks(self.root))

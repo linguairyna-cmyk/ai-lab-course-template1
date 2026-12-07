@@ -3,7 +3,8 @@
 
     python3 scripts/env_check.py           # short report for the person
     python3 scripts/env_check.py --json    # the same as JSON
-    python3 scripts/env_check.py --hook    # SessionStart hook: context for Claude + a marker file
+    python3 scripts/env_check.py --hook    # hook mode: context for Claude + a marker file
+                                          # (SessionStart runs it via memory.py --with-env-check, after the sync)
 
 Read-only and offline: it looks at local files, environment variables and installed programs.
 It makes no network calls (GitHub visibility is read from memory.py's cache), sends nothing
