@@ -112,8 +112,9 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
 .design p{margin:0 0 4px;font-size:14px}
 .design .lead{font-weight:700;font-size:15px}
 .design a{color:var(--ink);font-weight:700}
-.storylet{margin-top:16px;border-color:var(--brand)}
-.storylet h3{margin:0 0 4px;font-size:17px}
+.storylet{margin-top:16px}
+.mk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.mk a.btn{text-decoration:none}.mkdone{font-weight:700}.mkmsg{color:var(--soft);font-size:15px}
 .designbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;background:var(--card);border:2px solid var(--brand);border-radius:14px;padding:10px 14px}
 .designbar p{margin:0;font-size:15px}
 .fixall{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.fixall .btn{min-height:44px}#fixmsg{color:var(--soft);font-size:15px}
@@ -205,7 +206,7 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
       <li>Усе зберігається само: через 2 секунди після того, як ви перестали друкувати, і додатково кожні 5 хвилин.</li>
       <li>Коли натискаєте «погоджено», текст зберігається як нова версія. Версії видно під полем, будь-яку можна повернути.</li>
       <li>Під текстом — лічильник знаків і ліміт платформи. Жовтий — майже ліміт, червоний — задовго.</li>
-      <li>Пост зі статусом «погоджено» можна передати на макет кнопкою «Макет», а сторіз дня — усі разом однією кнопкою «Макет» під кадрами (вона з'являється, коли погоджені всі кадри). Запит одразу йде Claude коментарем, і Claude робить макет на полотні Design у вашій дизайн-системі; сторілет — усі кадри на одному полотні. Коли макет готовий, тут з'явиться посилання. Якщо Claude зараз не на зв'язку, кнопка скопіює повідомлення — вставте його в чат.</li>
+      <li>Пост зі статусом «погоджено» можна передати на макет кнопкою «МАКЕТ», а сторіз дня — усі разом однією кнопкою «МАКЕТ» під кадрами (вона з'являється, коли погоджені всі кадри). Запит одразу йде Claude коментарем, і Claude робить макет на полотні Design у вашій дизайн-системі; сторілет — усі кадри на одному полотні. Коли макет готовий, тут з'явиться посилання. Якщо Claude зараз не на зв'язку, кнопка скопіює повідомлення — вставте його в чат.</li>
       <li>«Повернути початковий» поверне перший варіант, але спершу запитає підтвердження. Поточний текст збережеться як версія.</li>
     </ul>
   </details>
@@ -303,8 +304,8 @@ function fieldHTML(s){
     ${st.confirm?`<div class="confirm" role="group" aria-label="Підтвердження"><p>Повернути перший варіант тексту?</p><span>Поточний текст не зникне: він збережеться як версія, і його можна буде повернути.</span><div class="actions"><button class="btn danger" type="button" data-act="reset-yes">Так, повернути</button><button class="btn ghost" type="button" data-act="reset-no">Скасувати</button></div></div>`:""}
     ${versionsHTML(st)}</article>`;
 }
-// Кнопка «Макет» (макет у Design): лише для сторіз і поста Instagram і лише для погодженого тексту.
-// Сторіз: одна кнопка «Макет» під кадрами дня — макет усіх кадрів одразу, на одному полотні.
+// Кнопка «МАКЕТ» (макет у Design): лише для сторіз і поста Instagram і лише для погодженого тексту.
+// Сторіз: одна кнопка «МАКЕТ» під кадрами дня — макет усіх кадрів одразу, на одному полотні.
 // Вона активна, коли погоджені всі кадри дня; позначка design записується в кожен кадр.
 // Натискання одразу надсилає запит Claude коментарем біля поля (comments.sendToClaude): design = "надіслано".
 // Якщо надіслати не можна (немає сесії Claude, немає дозволу) — запасний шлях: design = "чекає" і повідомлення для чату.
@@ -312,14 +313,15 @@ function fieldHTML(s){
 const DESIGN_SUBS={stories:"Сторіз",post:"Пост"};
 const canDesign=m=>m&&m.platform==="instagram"&&DESIGN_SUBS[m.sub];
 const safeUrl=u=>/^https:\/\/claude\.ai\//.test(u||"")?u:"";
+// Рядок кнопок макета: лише «МАКЕТ» і, коли макет готовий, «ГОТОВИЙ МАКЕТ · час» (посилання на полотно).
+function makHTML(attr,{enabled,v,at,url,hint}){
+  const sent=v==="надіслано",u=v==="готово"?safeUrl(url||""):"";
+  return `<div class="mk"><button class="btn" type="button" data-${attr}="design"${!enabled||sent?" disabled":""}${!enabled?` title="${esc(hint)}"`:""}>${sent?"МАКЕТ…":"МАКЕТ"}</button>${v==="готово"?(u?`<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">ГОТОВИЙ МАКЕТ${at?" · "+esc(fmtDate(at)):""}</a>`:`<span class="mkdone">ГОТОВИЙ МАКЕТ${at?" · "+esc(fmtDate(at)):""}</span>`):""}<span class="mkmsg" role="status"></span></div>`;
+}
+function flashMk(root,t){const el=root?.querySelector(".mkmsg");if(!el)return;el.textContent=t;clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent=""},3000)}
 function designHTML(s,st){
-  if(!canDesign(s)||s.sub==="stories"||st.status!=="погоджено")return "";   // сторіз — одна кнопка на весь сторілет дня
-  if(st.design==="надіслано")return `<div class="design"><p class="lead">Claude робить макет…</p><p>Запит надіслано${st.designAt?" "+fmtDate(st.designAt):""}. Коли макет буде готовий, тут з'явиться посилання на полотно, а відповідь Claude — у коментарі біля цього тексту.</p></div>`;
-  if(st.design==="чекає")return `<div class="design"><p class="lead">Чекає на макет у Design</p><p>Скопіюйте повідомлення і вставте в чат із Claude. Макети для всіх позначених текстів буде зроблено разом.</p>
-    <div class="actions"><button class="btn" type="button" data-act="design-copy">Скопіювати повідомлення для чату</button><button class="btn ghost" type="button" data-act="design-cancel">Скасувати</button></div></div>`;
-  if(st.design==="готово"){const u=safeUrl(st.designUrl);return `<div class="design"><p class="lead">✓ Макет готовий${st.designAt?" · "+fmtDate(st.designAt):""}</p>${u?`<p><a href="${esc(u)}" target="_blank" rel="noopener">Відкрити полотно Design</a></p>`:"<p>Посилання на полотно — у чаті з Claude.</p>"}
-    <div class="actions"><button class="btn ghost" type="button" data-act="design">Новий макет</button></div></div>`}
-  return `<div class="actions"><button class="btn" type="button" data-act="design">Макет</button></div>`;
+  if(!canDesign(s)||s.sub==="stories")return "";   // сторіз — одна кнопка на весь сторілет дня
+  return makHTML("act",{enabled:st.status==="погоджено",v:st.design,at:st.designAt,url:st.designUrl,hint:"Спершу погодьте текст"});
 }
 function designWaiting(){const out=[];for(const d of PLAN.days)for(const s of allSlots(d))if(canDesign(s)&&state[s.id].design==="чекає"&&state[s.id].status==="погоджено"&&(s.sub!=="stories"||storyletState(d).all))out.push({d,s});return out}
 function designPrompt(){
@@ -334,7 +336,7 @@ function designPrompt(){
 }
 function designOne(id){
   const m=slotMeta(id),d=dayOf(m.day);
-  return `Зроби макет у Design за контент-планом «${PLAN.title||"Контент-план"}»: ${d.wd}, ${d.num} «${d.title}», ${DESIGN_SUBS[m.sub]}, ${m.label}${m.fmt?` (${m.fmt})`:""} [${id}]. Текст погоджений, бери його з бази сторінки (drafts/${id}). Натискання «Макет» — дозвіл одразу почати.`;
+  return `Зроби макет у Design за контент-планом «${PLAN.title||"Контент-план"}»: ${d.wd}, ${d.num} «${d.title}», ${DESIGN_SUBS[m.sub]}, ${m.label}${m.fmt?` (${m.fmt})`:""} [${id}]. Текст погоджений, бери його з бази сторінки (drafts/${id}). Натискання «МАКЕТ» — дозвіл одразу почати.`;
 }
 // ---- Сторілет: усі кадри сторіз одного дня — один макет ----
 const framesOf=d=>slotsOf(d,"instagram","stories");
@@ -349,67 +351,42 @@ function storyletState(d){
 }
 function storyletHTML(d){
   const t=storyletState(d);if(!t.fr.length||!canDesign({platform:"instagram",sub:"stories"}))return "";
-  const head=`<h3>Сторілет дня</h3><p>Усі кадри цього дня (${kadriv(t.fr.length)}) — одним макетом на одному полотні Design, у порядку показу.</p>`;
-  let body;
-  if(t.v==="надіслано")body=`<p class="lead">Claude робить макет сторілету…</p><p>Запит надіслано${t.at?" "+fmtDate(t.at):""}. Коли макет буде готовий, тут з'явиться посилання на полотно, а відповідь Claude — у коментарі біля цього блоку.</p>`;
-  else if(t.v==="чекає")body=`<p class="lead">Сторілет чекає на макет у Design</p><p>Скопіюйте повідомлення і вставте в чат із Claude.</p>
-    <div class="actions"><button class="btn" type="button" data-sact="design-copy">Скопіювати повідомлення для чату</button><button class="btn ghost" type="button" data-sact="design-cancel">Скасувати</button></div>`;
-  else if(t.v==="готово")body=`<p class="lead">✓ Макет сторілету готовий${t.at?" · "+fmtDate(t.at):""}</p>${t.url?`<p><a href="${esc(t.url)}" target="_blank" rel="noopener">Відкрити полотно Design</a></p>`:"<p>Посилання на полотно — у чаті з Claude.</p>"}
-    ${t.all?`<div class="actions"><button class="btn ghost" type="button" data-sact="design">Новий макет</button></div>`:`<p>Щоб зробити новий макет, погодьте всі кадри: погоджено ${t.ok} з ${t.fr.length}.</p>`}`;
-  else body=t.all?`<div class="actions"><button class="btn" type="button" data-sact="design">${t.had?"Новий макет":"Макет"}</button></div>`
-    :`<p>Кнопка з'явиться, коли всі кадри погоджені: погоджено ${t.ok} з ${t.fr.length}.</p>`;
-  return `<section class="design storylet" data-storylet="${d.id}" aria-label="Макет сторілету дня">${head}${body}<span class="saved" role="status"></span></section>`;
+  return `<section class="storylet" data-storylet="${d.id}" aria-label="Макет сторілету дня">${makHTML("sact",{enabled:t.all,v:t.v,at:t.at,url:t.url,hint:`Спершу погодьте всі кадри: ${t.ok} з ${t.fr.length}`})}</section>`;
 }
 const storyletBox=dayId=>document.querySelector(`[data-storylet="${dayId}"]`);
 function refreshStorylet(dayId){const bx=storyletBox(dayId),d=dayOf(dayId);if(bx&&d)bx.outerHTML=storyletHTML(d)}
-function storyletMsg(dayId,t,ok=false){const el=storyletBox(dayId)?.querySelector(".saved");if(el){el.textContent=t;el.classList.toggle("ok",ok)}}
+function storyletMsg(dayId,t){flashMk(storyletBox(dayId),t)}
 function designStorylet(d){
   const fr=framesOf(d);
-  return `Зроби макет сторілету в Design за контент-планом «${PLAN.title||"Контент-план"}»: ${d.wd}, ${d.num} «${d.title}», Сторіз — увесь сторілет, ${kadriv(fr.length)} на одному полотні, у порядку показу: ${fr.map(s=>`${s.label}${s.fmt&&s.fmt!==s.label?` (${s.fmt})`:""} [${s.id}]`).join("; ")}. Тексти погоджені, бери їх з бази сторінки (drafts/<id>). Натискання «Макет» — дозвіл одразу почати.`;
+  return `Зроби макет сторілету в Design за контент-планом «${PLAN.title||"Контент-план"}»: ${d.wd}, ${d.num} «${d.title}», Сторіз — увесь сторілет, ${kadriv(fr.length)} на одному полотні, у порядку показу: ${fr.map(s=>`${s.label}${s.fmt&&s.fmt!==s.label?` (${s.fmt})`:""} [${s.id}]`).join("; ")}. Тексти погоджені, бери їх з бази сторінки (drafts/<id>). Натискання «МАКЕТ» — дозвіл одразу почати.`;
 }
 async function setStoryletDesign(dayId,val){
   const d=dayOf(dayId),ids=framesOf(d).map(s=>s.id).filter(id=>val===""||state[id].status==="погоджено");
   const now=new Date().toISOString();
   for(const id of ids){const st=state[id];st.design=val;st.designAt=val?now:"";if(val!=="готово")st.designUrl="";st.dirty=true}
-  touched=true;refreshStorylet(dayId);renderDesignBar();storyletMsg(dayId,"Зберігаю…");
+  touched=true;refreshStorylet(dayId);renderDesignBar();
   const rs=[];for(const id of ids)rs.push(await persist(id));
   const r=rs.includes("fail")?"fail":rs.includes("local")?"local":"ok";refreshStorylet(dayId);
-  if(val==="надіслано")storyletMsg(dayId,r==="ok"?"✓ Надіслано Claude":"Надіслано Claude, але позначку на сторінці не збережено",r==="ok");
-  else if(val==="чекає"){await copyDesign();storyletMsg(dayId,r==="ok"?"Повідомлення скопійоване, вставте його в чат":"Позначку не збережено. Повідомлення скопійоване, вставте його в чат",r==="ok")}
-  else storyletMsg(dayId,...resultMsg(r,"✓ Позначку прибрано"));
+  if(val==="чекає"){await copyDesign();storyletMsg(dayId,"Скопійовано, встав у чат")}
+  else if(r!=="ok")storyletMsg(dayId,resultMsg(r,"")[0]);
 }
 async function requestStorylet(dayId){
   const d=dayOf(dayId),key="storylet:"+dayId;if(!d||busy.has(key)||!storyletState(d).all)return;
-  let sent=false,why="";
-  if(comments&&typeof comments.sendToClaude==="function"){
-    busy.add(key);const bx=storyletBox(dayId);bx?.querySelectorAll("button").forEach(x=>x.disabled=true);storyletMsg(dayId,"Надсилаю Claude…");
-    try{
-      const can=await comments.canSendToClaude();
-      if(can==="available"){const anchor=await comments.anchorFor(storyletBox(dayId));await comments.sendToClaude({anchor,text:designStorylet(d)});sent=true}
-      else why=can==="no_session"?"Claude зараз не на зв'язку":"надіслати Claude звідси не можна";
-    }catch(e){why=e&&e.code==="consent_required"?"сторінка не отримала дозволу писати коментарі":e&&e.code==="rate_limited"?"забагато запитів":"не вдалося надіслати"}
-    finally{busy.delete(key)}
-  }
-  if(sent){await setStoryletDesign(dayId,"надіслано");return}
-  await setStoryletDesign(dayId,"чекає");
-  if(why)storyletMsg(dayId,`Автоматично не вийшло (${why}). Повідомлення скопійоване, вставте його в чат`);
+  busy.add(key);storyletBox(dayId)?.querySelectorAll("button").forEach(x=>{x.disabled=true;x.textContent="МАКЕТ…"});
+  let sent=false;try{sent=await sendDesign(storyletBox(dayId),designStorylet(d))}finally{busy.delete(key)}
+  await setStoryletDesign(dayId,sent?"надіслано":"чекає");
 }
-// Спершу — автоматично: коментар біля поля, надісланий Claude. Викликається лише з натискання кнопки.
+// Одразу пробуємо надіслати запит Claude (не чекаючи «на зв'язку?»); не вийшло — запасний шлях із копіюванням.
+async function sendDesign(el,text){
+  if(!comments||typeof comments.sendToClaude!=="function"||!el)return false;
+  try{const anchor=await comments.anchorFor(el);await comments.sendToClaude({anchor,text});return true}catch(e){return false}
+}
+// Натискання «МАКЕТ» під постом. Викликається лише з натискання кнопки.
 async function requestDesign(id){
-  if(busy.has(id))return;
-  let sent=false,why="";
-  if(comments&&typeof comments.sendToClaude==="function"){
-    busy.add(id);lock(id,true);setMsg(id,"Надсилаю Claude…");
-    try{
-      const can=await comments.canSendToClaude();
-      if(can==="available"){const anchor=await comments.anchorFor(boxOf(id));await comments.sendToClaude({anchor,text:designOne(id)});sent=true}
-      else why=can==="no_session"?"Claude зараз не на зв'язку":"надіслати Claude звідси не можна";
-    }catch(e){why=e&&e.code==="consent_required"?"сторінка не отримала дозволу писати коментарі":e&&e.code==="rate_limited"?"забагато запитів":"не вдалося надіслати"}
-    finally{busy.delete(id);lock(id,false)}
-  }
-  if(sent){await setDesign(id,"надіслано");return}
-  await setDesign(id,"чекає");
-  if(why)setMsg(id,`Автоматично не вийшло (${why}). Повідомлення скопійоване, вставте його в чат`);
+  if(busy.has(id)||state[id].status!=="погоджено")return;
+  busy.add(id);const b=boxOf(id)?.querySelector('[data-act="design"]');if(b){b.disabled=true;b.textContent="МАКЕТ…"}
+  let sent=false;try{sent=await sendDesign(boxOf(id),designOne(id))}finally{busy.delete(id)}
+  await setDesign(id,sent?"надіслано":"чекає");
 }
 function renderDesignBar(){const w=designWaiting(),n=w.filter(x=>x.s.sub!=="stories").length+new Set(w.filter(x=>x.s.sub==="stories").map(x=>x.d.id)).size;$("#designbar").hidden=!n;if(n)$("#designcount").textContent=`На макет у Design чекає: ${n}`}
 async function copyDesign(id){
@@ -419,10 +396,9 @@ async function copyDesign(id){
 }
 async function setDesign(id,val){
   const st=state[id];st.design=val;st.designAt=val?new Date().toISOString():"";if(val!=="готово")st.designUrl="";st.dirty=true;touched=true;
-  refreshBox(id);renderDesignBar();setMsg(id,"Зберігаю…");const r=await persist(id);
-  if(val==="надіслано")setMsg(id,r==="ok"?"✓ Надіслано Claude":"Надіслано Claude, але позначку на сторінці не збережено",r==="ok");
-  else if(val==="чекає"){await copyDesign(id);if(r!=="ok")setMsg(id,"Позначку не збережено. Повідомлення скопійоване, вставте його в чат")}
-  else setMsg(id,...resultMsg(r,"✓ Позначку прибрано"));
+  refreshBox(id);renderDesignBar();const r=await persist(id);
+  if(val==="чекає"){await copyDesign();flashMk(boxOf(id),"Скопійовано, встав у чат")}
+  else if(r!=="ok")setMsg(id,...resultMsg(r,""));
 }
 function savedText(st){return st.dirty?"Є незбережені зміни":(st.updated?"Збережено "+fmtDate(st.updated):"")}
 function countLabel(d,p,sub){return slotsOf(d,p,sub).length}
