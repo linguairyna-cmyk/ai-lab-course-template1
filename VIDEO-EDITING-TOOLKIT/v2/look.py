@@ -14,6 +14,8 @@ from typing import Any, Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fonts"))
 import font_library  # noqa: E402  (AI LAB font library: VIDEO-EDITING-TOOLKIT/fonts/)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import library_styles  # noqa: E402  (the four styles of 08-VIDEO-STUDIO/SUBTITLE-STYLE-LIBRARY_UA.md)
 
 W, H = 1080, 1920
 GOLD = "&H005CC9FF"      # #FFC95C (ASS is BGR)
@@ -25,7 +27,9 @@ PRESETS = {
     "karaoke": "Слово за словом: поточне слово підсвічене кольором наголосу",
     "label": "Заголовок на плашці: наголос великим, решта на кольоровій смузі",
     "custom": "Свій вигляд: шрифт, колір, обведення, плашка й позиція з конструктора на сторінці",
+    **library_styles.STYLES,
 }
+LIBRARY = set(library_styles.STYLES)
 DEFAULT_PRESET = "editorial"
 
 # Named accent colours; any "#RRGGBB" is accepted too. "bar_text" is the text colour on the colour bar.
@@ -362,6 +366,9 @@ def subtitle_preset_ass(preset: str, subtitles: dict[str, Any], transcript: dict
         raise ValueError(f"unknown subtitle style: {preset}")
     colours = accent_colors(accent)
     words = words or {}
+    if preset in LIBRARY:   # sizes and positions already include `scale`: do not run scale_ass on this
+        blocks = library_styles.layout(preset, word_timings(subtitles, transcript), to_out, scale, auto_caps)
+        return library_styles.to_ass(preset, blocks, ass_time, esc, ass_color(colours["hex"]), ass_color(colours["bar_text"]))
     if preset == "custom":
         return _custom_ass(subtitles, transcript, config, to_out, ass_time, esc, colours, custom_style(custom), words)
     if preset in DESIGNER:
@@ -571,9 +578,13 @@ def required_fonts(preset: str, custom: dict[str, Any] | None = None,
                 need.add("PT Serif")
         if preset in DESIGNER:
             need |= {FONT_LIGHT, FONT_SEMI, FONT_HEAVY, FONT_SERIF}
+        if preset in LIBRARY:
+            need |= set(library_styles.required_fonts())
         return sorted(need)
     if preset in DESIGNER:
         return [FONT_LIGHT, FONT_SEMI, FONT_HEAVY, FONT_SERIF]
+    if preset in LIBRARY:
+        return library_styles.required_fonts()
     return []
 
 
@@ -635,6 +646,9 @@ def subtitle_area(preset: str, config: dict[str, Any], scale: float = 1.0,
         h = 0.12 * scale
         top = {"low": (H - margin) / H - h, "middle": 0.5 - h / 2, "high": 300 / H}[pos]
         return (side, top, width, h)
+    if preset in LIBRARY:   # block of up to 4 lines above library_styles.BOTTOM
+        h = 0.2 * scale
+        return (side, library_styles.BOTTOM / H - h, width, h)
     if preset in {"editorial", "label"}:
         bottom = (H - margin) / H
         return (side, bottom - 0.19 * scale, width, 0.19 * scale)

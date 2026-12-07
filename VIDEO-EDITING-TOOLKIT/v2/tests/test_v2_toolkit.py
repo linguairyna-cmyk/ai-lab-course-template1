@@ -114,8 +114,9 @@ class LookTests(unittest.TestCase):
 
     def test_every_preset_builds_ass(self):
         subs = {"segments": [{"start": 0.5, "end": 1.5, "parts": [{"text": "Один два три чотири", "style": "normal"}]}]}
-        self.assertEqual(set(look.PRESETS), {"editorial", "karaoke", "label", "custom"})
-        for preset in look.PRESETS:
+        self.assertEqual(set(look.PRESETS), {"editorial", "karaoke", "label", "custom", *look.LIBRARY})
+        self.assertEqual(look.LIBRARY, {"case", "type_script", "stack", "label_explain"})
+        for preset in set(look.PRESETS) - look.LIBRARY:   # library styles place every line with \\pos (LibraryStyleTests)
             ass = look.subtitle_preset_ass(preset, subs, None, {}, lambda t: t, v2.vt.ass_time, v2.vt.ass_escape)
             self.assertIn("Dialogue:", ass, preset)
             for style in [l for l in ass.splitlines() if l.startswith("Style:")]:
@@ -212,7 +213,7 @@ class LookTests(unittest.TestCase):
                              {"start": 0.5, "end": 2.0, "parts": [{"text": "раз два три", "style": "normal"}]}]}
         words = look.word_styles({"1:1": {"color": "#00FF00", "size": 1.6, "upper": True, "font": "script"}})
         self.assertEqual(list(words), [(1, 1)])           # key = index in the approved file (empty segment skipped)
-        for preset in look.PRESETS:
+        for preset in set(look.PRESETS) - look.LIBRARY:   # library styles do not draw word styles (the render warns)
             ass = look.subtitle_preset_ass(preset, subs, None, {}, lambda t: t, v2.vt.ass_time, v2.vt.ass_escape,
                                            words=words)
             self.assertIn("ДВА", ass, preset)
@@ -288,6 +289,139 @@ class LookTests(unittest.TestCase):
         self.assertEqual(got["word_styles"], {(0, 2): {"color": "accent"}})
         with self.assertRaises(v2.ToolkitError):
             v2.read_look({"look": {"word_styles": {"0:2": {"size": 5}}}})
+
+
+LIB_SUBS = {"version": 1, "language": "uk", "segments": [
+    {"start": 0.2, "end": 2.8, "parts": [{"text": "коли ти", "style": "normal"}, {"text": "вчиш роками", "style": "gold"},
+                                         {"text": "а говорити страшно", "style": "normal"},
+                                         {"text": "без результату", "style": "script"}]},
+    {"start": 3.0, "end": 5.8, "parts": [{"text": "ти просто", "style": "normal"}, {"text": "втомилася", "style": "gold"},
+                                         {"text": "і це нормально", "style": "normal"}]}]}
+
+
+class LibraryStyleTests(unittest.TestCase):
+    lib = look.library_styles
+
+    def blocks(self, style, subs=LIB_SUBS, to_out=lambda t: t):
+        return self.lib.layout(style, look.word_timings(subs, None), to_out)
+
+    def ass(self, style, accent="gold"):
+        return look.subtitle_preset_ass(style, LIB_SUBS, None, {}, lambda t: t, v2.vt.ass_time, v2.vt.ass_escape,
+                                        accent=accent)
+
+    def test_roles_follow_approved_marks(self):
+        [b1, b2] = self.blocks("case")
+        self.assertEqual([(l["role"], l["text"], l["colour"]) for l in b1["lines"]],
+                         [("thin", "коли ти", "text"), ("bold", "ВЧИШ РОКАМИ", "accent"),
+                          ("thin", "а говорити страшно", "text"), ("plate", "без результату", "bar_text")])
+        self.assertEqual((b1["start"], b1["end"]), (0.2, 2.8))
+        self.assertEqual(b1["lines"][0]["t"], 0.2)
+        times = [l["t"] for l in b1["lines"]]
+        self.assertEqual(times, sorted(times))           # each line appears on its first word and stays
+        stack = self.blocks("stack")[0]["lines"]
+        self.assertEqual({l["colour"] for l in stack}, {"text"})   # «Стос» has no accent colour
+        self.assertEqual(self.blocks("type_script")[0]["lines"][-1]["role"], "script")
+
+    def test_block_is_left_aligned_above_the_caption_zone(self):
+        for style in self.lib.STYLES:
+            for b in self.blocks(style):
+                self.assertLessEqual(len(b["lines"]), self.lib.MAX_LINES)
+                self.assertEqual({l["x"] for l in b["lines"]}, {self.lib.SIDE}, style)
+                last = b["lines"][-1]
+                self.assertAlmostEqual(last["y"] + last["h"], self.lib.BOTTOM, delta=0.5)
+                for l in b["lines"]:
+                    self.assertLessEqual(l["w"], self.lib.USABLE)
+
+    def test_long_subtitle_starts_a_new_block(self):
+        words = " ".join(f"слово{i}" for i in range(30))
+        subs = {"segments": [{"start": 0.0, "end": 6.0, "parts": [{"text": words, "style": "normal"}]}]}
+        blocks = self.blocks("case", subs)
+        self.assertGreater(len(blocks), 1)
+        for a, b in zip(blocks, blocks[1:]):
+            self.assertEqual(a["end"], b["start"])        # the old block disappears when the new one starts
+        self.assertEqual(blocks[-1]["end"], 6.0)
+
+    def test_cut_time_is_applied(self):
+        [b1, _] = self.blocks("case", to_out=lambda t: t - 0.1)
+        self.assertEqual(b1["start"], 0.1)
+
+    def test_motions_named_in_the_library(self):
+        anim = lambda style: [l["anim"]["type"] for l in self.blocks(style)[0]["lines"]]
+        self.assertEqual(anim("case"), ["none", "none", "none", "slide_left"])
+        self.assertEqual(set(anim("type_script")), {"type", "wipe"})
+        self.assertEqual(anim("stack")[0], "slide_fade")
+        self.assertEqual(anim("label_explain"), ["shift_up", "rise", "shift_up", "unfold_rtl"])
+
+    def test_ass_holds_the_timed_motions(self):
+        case = self.ass("case", accent="red")
+        self.assertIn("\\move(", case)
+        self.assertIn("ВЧИШ РОКАМИ", case)
+        self.assertIn("Style: P,Inter SemiBold", case)            # the plate is an opaque box
+        self.assertIn(",3,16,0,7,", case)
+        self.assertIn(look.ass_color(look.ACCENTS["red"]["hex"]), case)
+        typed = self.ass("type_script")
+        self.assertIn("\\alpha&HFF&\\t(0,1,\\alpha&H00&)", typed)   # letters typed one by one
+        self.assertIn("\\t(0,380,\\clip(", typed)                       # the handwritten word is wiped in
+        self.assertIn("\\fnGreat Vibes", typed)
+        label = self.ass("label_explain")
+        self.assertIn("\\fad(185,0)", label)
+        self.assertIn("\\t(0,367,\\clip(", label)
+        self.assertEqual(case.count("Dialogue:"), sum(len(b["lines"]) for b in self.blocks("case")))
+
+    def test_preview_matches_layout(self):
+        blocks = self.blocks("stack")
+        prev = self.lib.preview(blocks)
+        self.assertEqual(len(prev), len(blocks))
+        self.assertEqual(set(prev[0]["lines"][0]), {"t", "role", "colour", "text", "x", "y", "size", "w", "h", "anim"})
+        self.assertEqual([l["text"] for l in prev[0]["lines"]], [l["text"] for l in blocks[0]["lines"]])
+
+    def test_read_look_accepts_library_styles(self):
+        for style in self.lib.STYLES:
+            self.assertEqual(v2.read_look({"look": {"subtitle_preset": style}})["subtitle_preset"], style)
+        self.assertEqual(set(self.lib.required_fonts()) - set(look.required_fonts("case", LIB_SUBS)), set())
+
+    def test_style_preview_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            (t / "subs.json").write_text(json.dumps(LIB_SUBS, ensure_ascii=False), encoding="utf-8")
+            (t / "plan.json").write_text(json.dumps({"version": 1, "fps": 30, "cuts": [{"start": 0.0, "end": 0.1}],
+                                                     "zoom_events": [], "titles": []}), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "style-preview", "--subtitles", str(t / "subs.json"),
+                                "--plan", str(t / "plan.json"), "--output", str(t / "styles.json")],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            data = json.loads((t / "styles.json").read_text(encoding="utf-8"))
+            self.assertEqual(set(data["styles"]), set(self.lib.STYLES))
+            self.assertAlmostEqual(data["styles"]["case"][0]["start"], 0.1, places=3)   # on the output timeline
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg not installed")
+    def test_render_every_library_style(self):
+        if look.missing_fonts(look.library_styles.required_fonts()):
+            self.skipTest("library fonts not installed (v2/setup_fonts.sh)")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            "color=c=0x303030:s=720x1280:r=30:d=6", "-f", "lavfi", "-i", "sine=duration=6", "-shortest",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "source.mp4")], check=True)
+            (t / "subs.json").write_text(json.dumps(LIB_SUBS, ensure_ascii=False), encoding="utf-8")
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "source.mp4"),
+                            "--subtitles", str(t / "subs.json"), "--approval", str(t / "approval.json"),
+                            "--confirm-user-approval"], check=True, capture_output=True)
+            luma = lambda f, at: float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", str(at), "-i", str(f), "-frames:v", "1", "-vf",
+                 "crop=760:420:140:1000,signalstats,metadata=print:key=lavfi.signalstats.YMAX", "-f", "null", "-"],
+                capture_output=True, text=True).stderr.split("YMAX=")[1].split()[0])
+            for style in self.lib.STYLES:
+                plan = {"version": 1, "fps": 30, "cuts": [], "zoom_events": [], "titles": [],
+                        "look": {"subtitle_preset": style}}
+                (t / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+                out = t / f"{style}.mp4"
+                r = subprocess.run([sys.executable, str(SCRIPT), "render", "--input", str(t / "source.mp4"),
+                                    "--plan", str(t / "plan.json"), "--approval", str(t / "approval.json"),
+                                    "--subtitles", str(t / "subs.json"), "--output", str(out)],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, (style, r.stderr[-2000:]))
+                self.assertGreater(luma(out, 2.5), luma(out, 2.9) + 60, style)   # text in the block, gone after it
 
 
 class CoverPageTests(unittest.TestCase):

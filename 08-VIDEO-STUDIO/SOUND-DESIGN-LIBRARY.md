@@ -23,6 +23,10 @@ The AI LAB sound library (the course owner's own recordings, 19 groups) is used 
 approved rules «коли який звук»: `python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py list`; rules and workflow:
 «Sound library and rules» in `.claude/skills/video-studio-v2/SKILL.md`. The hierarchy above still applies.
 
+A sound the library has no group for comes from the `extra-sfx` Skill: Openverse (CC0 / Public Domain; CC BY only
+with the author credited), earshot (a new sound rendered from words) or uisfx (CC0 interface sounds), each recorded
+with its source and licence in the job (`.claude/skills/extra-sfx/SKILL.md`).
+
 ## 2. Proposed SFX categories
 
 ### Whoosh / Swish

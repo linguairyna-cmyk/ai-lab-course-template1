@@ -21,6 +21,11 @@ the voice emphasised, one bass-drop per video, glitch + glass at most two, never
 same file twice in a row. `"rule_ok": true` on an event records that the person
 explicitly approved breaking a rule for that one sound.
 
+Extra sounds (names starting with «x-») live per job in job/sfx-extra/: each one is a prepared WAV plus
+an entry in job/sfx-extra/catalog.json with its source, author and licence (made by the Skill
+«extra-sfx»: Openverse, earshot, uisfx). They follow the same rules; a sound
+whose licence asks for credit is printed as a «Credit:» line by the render. No catalog — no extras.
+
 Commands:
   setup    download, verify and prepare the library (cloud session only)
   list     the groups, when to use them, how many sounds are installed
@@ -46,6 +51,10 @@ HERE = Path(__file__).resolve().parent
 CATALOG = HERE / "sfx-catalog.json"
 # REEL_SFX_LIBRARY only points tests at a folder of synthetic stand-ins
 LIBRARY_DIR = Path(os.environ.get("REEL_SFX_LIBRARY") or HERE.parent / "assets" / "sound-effects" / "library")
+# per-job extra sounds (Openverse, earshot, uisfx) with their licences; REEL_SFX_EXTRA points tests elsewhere
+EXTRA_DIR = Path(os.environ.get("REEL_SFX_EXTRA") or HERE.parent / "job" / "sfx-extra")
+EXTRA_PREFIX = "x-"
+EXTRA_MAX_SECONDS = 4.0
 CACHE_DIR = Path.home() / ".cache" / "ai-lab-video" / "sfx"
 DB_RANGE = (-40.0, -6.0)
 PEAK_DB = -1.0
@@ -78,13 +87,36 @@ def sound_path(sound_id: str, library: Path = LIBRARY_DIR) -> Path:
     return library / f"{sound_id}.wav"
 
 
+def load_extra(extra: Path | None = None) -> dict[str, dict[str, Any]]:
+    """{id: entry} of the job's extra sounds (job/sfx-extra/catalog.json); {} when there is none."""
+    folder = EXTRA_DIR if extra is None else extra
+    path = folder / "catalog.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SfxError(f"{path}: cannot read the extra sounds catalog ({exc})") from None
+    out = {}
+    for entry in data.get("sounds", []):
+        sid = str(entry.get("id", ""))
+        if not re.fullmatch(r"x-[a-z0-9][a-z0-9-]{0,40}", sid):
+            raise SfxError(f"{path}: bad extra sound id '{sid}' (x-, then a-z, 0-9, -)")
+        if not entry.get("license") or not entry.get("source"):
+            raise SfxError(f"{path}: extra sound '{sid}' has no source or licence recorded")
+        out[sid] = entry
+    return out
+
+
 # ---------------------------------------------------------------- plan -> events
 
-def resolve_events(raw: list[Any], output_duration: float, library: Path = LIBRARY_DIR) -> list[dict[str, Any]]:
+def resolve_events(raw: list[Any], output_duration: float, library: Path = LIBRARY_DIR,
+                   extra: Path | None = None) -> list[dict[str, Any]]:
     """Validate plan.sfx and return [{sound, group, path, at, db, volume, length, rule_ok}] sorted by time.
 
     A group name picks its variants in turn (deterministic), so the same file never plays twice in a row
-    when the group has more than one. Only catalog names are accepted: V2 mixes no other sound files."""
+    when the group has more than one. Only names are accepted (the catalog, or «x-» extras recorded with their
+    licence in job/sfx-extra/catalog.json): V2 mixes no other sound files."""
     if not isinstance(raw, list):
         raise SfxError("plan.sfx must be a list")
     if len(raw) > MAX_EVENTS:
@@ -93,17 +125,23 @@ def resolve_events(raw: list[Any], output_duration: float, library: Path = LIBRA
     groups, by_group = groups_by_id(catalog), variants(catalog)
     by_id = {s["id"]: s for s in catalog["sounds"]}
     levels = catalog["levels"]
+    extra_dir = EXTRA_DIR if extra is None else extra
+    extras = load_extra(extra_dir) if any(isinstance(i, dict) and str(i.get("sound", "")).startswith(EXTRA_PREFIX)
+                                          for i in raw) else {}
     items = []
     for index, item in enumerate(raw, start=1):
         if not isinstance(item, dict):
             raise SfxError(f"Sound {index}: must be an object")
         if "path" in item:
             raise SfxError(f"Sound {index}: V2 takes only library sounds by name ('sound'), not file paths")
-        extra = set(item) - {"sound", "at", "level", "db", "length", "rule_ok", "note"}
-        if extra:
-            raise SfxError(f"Sound {index}: unknown field(s) {', '.join(sorted(extra))}")
+        unknown = set(item) - {"sound", "at", "level", "db", "length", "rule_ok", "note"}
+        if unknown:
+            raise SfxError(f"Sound {index}: unknown field(s) {', '.join(sorted(unknown))}")
         name = str(item.get("sound", ""))
-        if name not in groups and name not in by_id:
+        if name.startswith(EXTRA_PREFIX):
+            if name not in extras:
+                raise SfxError(f"Sound {index}: extra sound '{name}' is not in {extra_dir / 'catalog.json'}")
+        elif name not in groups and name not in by_id:
             raise SfxError(f"Sound {index}: unknown sound '{name}'. "
                            "Run: python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py list")
         try:
@@ -117,13 +155,22 @@ def resolve_events(raw: list[Any], output_duration: float, library: Path = LIBRA
     turn: dict[str, int] = {}
     events = []
     for at, index, name, item in items:
-        if name in groups:
+        credit = None
+        if name in extras:  # one file, its own group; level and length limits from its entry
+            entry = extras[name]
+            sound = {"id": name, "group": name}
+            group = {"id": name, "level": str(entry.get("level", "normal")),
+                     "max_seconds": float(entry.get("max_seconds", EXTRA_MAX_SECONDS))}
+            if entry.get("attribution_required"):
+                credit = str(entry.get("attribution") or f"{entry.get('title')} — {entry.get('creator')} ({entry['license']})")
+        elif name in groups:
             pool = by_group[name]
             sound = pool[turn.get(name, 0) % len(pool)]
             turn[name] = turn.get(name, 0) + 1
         else:
             sound = by_id[name]
-        group = groups[sound["group"]]
+        if name not in extras:
+            group = groups[sound["group"]]
         if "db" in item:
             try:
                 db = float(item["db"])
@@ -144,9 +191,13 @@ def resolve_events(raw: list[Any], output_duration: float, library: Path = LIBRA
                 raise SfxError(f"Sound {index} ({name}): length must be a number of seconds") from exc
             if not 0.1 <= length <= float(group["max_seconds"]):
                 raise SfxError(f"Sound {index} ({name}): length must be 0.1–{group['max_seconds']} s")
-        events.append({"sound": sound["id"], "group": group["id"], "path": sound_path(sound["id"], library),
+        path = sound_path(sound["id"], extra_dir if name in extras else library)
+        events.append({"sound": sound["id"], "group": group["id"], "path": path,
                        "at": at, "db": db, "volume": round(10 ** (db / 20), 4), "length": length,
-                       "rule_ok": bool(item.get("rule_ok", False))})
+                       "rule_ok": bool(item.get("rule_ok", False)), "credit": credit})
+    missing_extra = sorted({e["sound"] for e in events if e["sound"] in extras and not e["path"].is_file()})
+    if missing_extra:
+        raise SfxError("Extra sound file(s) missing in " + str(extra_dir) + ": " + ", ".join(missing_extra))
     missing = sorted({e["sound"] for e in events if not e["path"].is_file()})
     if missing:
         raise SfxError("Sound library is not installed (" + ", ".join(missing[:5]) + ("…" if len(missing) > 5 else "")
@@ -352,6 +403,13 @@ def command_list(args: argparse.Namespace) -> None:
     for g in catalog["groups"]:
         ready = sum(sound_path(s["id"], library).is_file() for s in pools[g["id"]])
         print(f"{g['id']:<14} {ready:>2}/{len(pools[g['id']]):<2} {g['level']:<10} {g['name']} — {g['when']}")
+    extras = load_extra(Path(args.extra))
+    if extras:
+        print(f"\nExtra sounds of this job ({args.extra}):")
+        for sid, e in extras.items():
+            ok = "ok" if sound_path(sid, Path(args.extra)).is_file() else "MISSING"
+            credit = " · потрібне зазначення автора" if e.get("attribution_required") else ""
+            print(f"{sid:<22} {ok:<7} {e['source']}: {e.get('title', '')} — {e['license']}{credit}")
     print(f"\nLevels (dB): {catalog['levels']}. Rules: {json.dumps(catalog['rules'], ensure_ascii=False)}")
 
 
@@ -381,6 +439,7 @@ def main() -> None:
     p = sub.add_parser("list", help="groups, rules and what is installed")
     p.add_argument("--library", default=str(LIBRARY_DIR))
     p.add_argument("--json", action="store_true")
+    p.add_argument("--extra", default=str(EXTRA_DIR), help="folder of this job's extra sounds")
     p.set_defaults(func=command_list)
     p = sub.add_parser("suggest", help="draft sounds for inserts, titles and the hook")
     p.add_argument("--plan", required=True)

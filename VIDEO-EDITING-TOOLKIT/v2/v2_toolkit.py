@@ -592,7 +592,7 @@ def command_render(args: argparse.Namespace) -> None:
                                                 accent=style["accent"], scale=style["subtitle_scale"],
                                                 auto_caps=style["text_case"] != "lower",
                                                 custom=style["custom"], words=style["word_styles"])
-            ass_path.write_text(look.scale_ass(ass_text, style["subtitle_scale"]), encoding="utf-8")
+            ass_path.write_text(ass_text if style["subtitle_preset"] in look.LIBRARY else look.scale_ass(ass_text, style["subtitle_scale"]), encoding="utf-8")
             parts.append(f"[{video}]ass='{vt.ffmpeg_escape_path(ass_path)}'[vsub]")
             video = "vsub"
 
@@ -650,13 +650,17 @@ def command_render(args: argparse.Namespace) -> None:
         Path(args.safe_zone_report).expanduser().write_text(
             json.dumps({"ok": not safe_issues, "issues": safe_issues}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Rendered: {output}")
-    if style["word_styles"]:
+    if style["word_styles"] and style["subtitle_preset"] in look.LIBRARY:
+        print(f"WARNING: word styles ({len(style['word_styles'])}) are not drawn in library style {style['subtitle_preset']}; tell the person")
+    elif style["word_styles"]:
         print(f"Word styles: {len(style['word_styles'])} word(s) restyled (display only)")
     print(f"Look: subtitles={style['subtitle_preset']}/{style['accent']}@{style['subtitle_scale']:.2f}/{style['text_case']} shade={style['shade']}:{style['shade_strength']} brightness={style['brightness']} contrast={style['contrast']} "
           f"voice_clean={style['voice_clean']} sfx={len(sfx)} sounds={len(library_sfx)} smooth_zoom={style['smooth_zoom']}")
     for event in library_sfx:
         extra = f" {event['length']:.2f}s" if event["length"] else ""
         print(f"Sound: {event['at']:.2f}s {event['sound']} {event['db']:+.0f} dB{extra}")
+        if event.get("credit"):
+            print(f"Credit: {event['sound']}: {event['credit']}")
     for scene, note in zip(scenes, face_notes):
         what = f"{len(scene['params']['items'])} items" if "items" in scene["params"] else scene["params"].get("text", scene["params"].get("color", ""))
         print(f"Effect: {scene['effect']} {scene['start']:.2f}-{scene['end']:.2f}s ({what}). {note}")
@@ -698,6 +702,27 @@ def command_preview_data(args: argparse.Namespace) -> None:
     out = Path(args.output).expanduser().resolve()
     out.write_text(json.dumps({"segments": segments}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"Preview data: {out} ({len(segments)} segments)")
+
+
+def command_style_preview(args: argparse.Namespace) -> None:
+    """The four library styles laid out on the approved subtitles, for the style picker page (state/styles).
+
+    Same layout as the render (look.library_styles), so what the person picks is what the reel shows."""
+    subtitles = vt.load_json(Path(args.subtitles).expanduser().resolve())
+    plan = vt.load_json(Path(args.plan).expanduser().resolve()) if args.plan else {}
+    cuts = plan.get("cuts", [])
+    vt.map_subtitles(subtitles, cuts)
+    transcript = vt.load_json(Path(args.transcript).expanduser().resolve()) if args.transcript else None
+    to_out = lambda t: vt.map_time_to_output(t, cuts)
+    shown = look.apply_case(subtitles, args.text_case)
+    styles = {}
+    for name in look.library_styles.STYLES:
+        blocks = look.library_styles.layout(name, look.word_timings(shown, transcript), to_out, args.scale,
+                                            auto_caps=args.text_case != "lower")
+        styles[name] = look.library_styles.preview(blocks)
+    out = Path(args.output).expanduser().resolve()
+    out.write_text(json.dumps({"version": 1, "styles": styles}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"Style preview: {out} ({', '.join(f'{k}: {len(v)} blocks' for k, v in styles.items())})")
 
 
 def command_cut_points(args: argparse.Namespace) -> None:
@@ -835,6 +860,14 @@ def build_parser() -> argparse.ArgumentParser:
     cs.add_argument("--photo", help="the downloaded page asset when the background is the person's photo")
     cs.add_argument("--out", default="VIDEO-EDITING-TOOLKIT/job/cover.json")
     cs.set_defaults(func=command_cover_spec)
+    sp = sub.add_parser("style-preview", help="The four library subtitle styles on the approved subtitles, for the style picker page")
+    sp.add_argument("--subtitles", required=True, help="approved subtitles (the lock is checked at render time)")
+    sp.add_argument("--transcript", help="transcript with word times")
+    sp.add_argument("--plan", help="edit plan when cuts already exist (times then follow the final timeline)")
+    sp.add_argument("--text-case", default="as_approved", choices=sorted(look.TEXT_CASES))
+    sp.add_argument("--scale", type=float, default=1.0)
+    sp.add_argument("--output", required=True)
+    sp.set_defaults(func=command_style_preview)
     pv = sub.add_parser("preview-data", help="Subtitle data for the review page's live preview")
     pv.add_argument("--subtitles", required=True)
     pv.add_argument("--plan")

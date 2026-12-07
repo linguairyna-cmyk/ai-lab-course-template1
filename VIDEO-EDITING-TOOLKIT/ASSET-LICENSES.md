@@ -50,3 +50,16 @@ sounds stay in a person's private library. Add them to the archive, then to `v2/
 | `pencil` | олівець | 2 | текст пишеться від руки (1–2 с) |
 | `marker` | маркер | 1 | текст пишеться від руки (1–2 с) |
 | `click` | клік звичайний | 5 | клік по кнопці, вибір |
+
+## Extra sounds per job — Skill `extra-sfx` (Video Studio)
+
+| Source | What is taken | Licence / permission | Attribution required | Date checked |
+|---|---|---|---|---|
+| Openverse (openverse.org, API `api.openverse.org/v1`, no key) | CC0 and Public Domain Mark sounds; CC BY only with `--allow-by` | Each sound's own licence, re-checked before download; NC, ND and SA are never taken | Only CC BY: the render prints `Credit:`, `extra_sfx.py credits` gives the caption text | 2026-12-07 |
+| earshot (github.com/Leonxlnx/earshot, MIT) | sounds rendered by code from words in the session | Renders belong to whoever made them: any use, commercial too | No | 2026-12-07 |
+| uisfx (npm, via the real-sfx Skill) | interface sounds | CC0 1.0 | No | 2026-12-07 |
+
+Nothing is committed: the prepared WAVs and `catalog.json` (source, author, licence of each sound) live in
+`VIDEO-EDITING-TOOLKIT/job/sfx-extra/` and go away with the job. Each participant who publishes a video is responsible
+for the licence of the sounds in it. Notices: `THIRD-PARTY-NOTICES/earshot-NOTICE.md`,
+`THIRD-PARTY-NOTICES/real-sfx-NOTICE.md`.

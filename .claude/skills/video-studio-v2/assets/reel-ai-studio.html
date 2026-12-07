@@ -227,6 +227,16 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
 .styles small{font-size:11.5px;color:var(--muted);line-height:1.25}
 .styles input:checked~small{color:var(--fg);font-weight:600}
 .sty .g{color:var(--acc,#ffc95c)}
+.libTiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.libTiles .sty{place-items:end start;text-align:left;padding:8px 9px;font-family:Inter,sans-serif;align-content:end;gap:1px;justify-items:start}
+.libTiles .sty>span{display:block;white-space:nowrap}
+.lt-thin{font-weight:300;font-size:10px}.lt-bold{font-weight:900;font-size:14px;line-height:1}.lt-semi{font-weight:600;font-size:12px}
+.lt-plate{background:var(--acc,#ffc95c);color:var(--acc-bar,#141414);font-weight:600;font-size:10px;padding:1px 4px}
+.lt-script{font-family:"Great Vibes",cursive;font-size:18px;line-height:1;color:var(--acc,#ffc95c)}
+.libLayer{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0}
+.libLayer .ll{position:absolute;white-space:pre;line-height:1.21;color:#fff}
+.libLayer .ll.sh{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.6)}
+.libLayer .ll.plate{padding:16px}
 .s-karaoke{font-size:12.5px;font-weight:700;text-shadow:0 0 3px #000}.s-karaoke .g{font-size:14.5px}
 .card.look{padding:0}
 .card.fold{padding:0;display:block}
@@ -332,7 +342,7 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
         <video id="vid" controls playsinline preload="metadata" hidden></video>
         <div id="novideo" class="novideo">Відео ще не підключене до сторінки.</div>
         <div class="shadeOv" id="shadeOv" aria-hidden="true"></div>
-        <div class="pvLayer" id="pvLayer" hidden aria-hidden="true"><div class="pvt" id="pvt"></div><span class="pvTag">прев'ю нового вигляду</span></div>
+        <div class="pvLayer" id="pvLayer" hidden aria-hidden="true"><div class="pvt" id="pvt"></div><div class="libLayer" id="libLayer"></div><span class="pvTag">прев'ю нового вигляду</span></div>
         <div class="zones" id="zones" hidden aria-hidden="true">
           <div class="zone top">верхня панель</div>
           <div class="zone right">кнопки</div>
@@ -477,17 +487,20 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
             </div>
             <div class="slider"><label for="subSize">Розмір</label><input type="range" id="subSize" min="70" max="140" step="5" value="100"><output id="subSizeV" for="subSize">100%</output></div>
             <label class="chk"><input type="checkbox" id="lowerOn"> Усі слова малими літерами, крім наголошених (їх лишаю як ви написали)</label>
-            <h3>Стиль</h3>
-            <div class="styles" role="radiogroup" aria-label="Стиль субтитрів">
-              <label><input type="radio" name="subStyle" value="karaoke"><span class="sty s-karaoke">Як <span class="g">сказати</span> англійською?</span><small>Слово за словом</small></label>
-              <label><input type="radio" name="subStyle" value="editorial"><span class="sty s-editorial">як<b class="g">СКАЗАТИ</b></span><small>Журнал</small></label>
-              <label><input type="radio" name="subStyle" value="label"><span class="sty s-label"><span><b>СКАЗАТИ</b><span class="bar">англійською просто</span></span></span><small>Заголовок на плашці</small></label>
-              <label><input type="radio" name="subStyle" value="custom"><span class="sty s-custom" id="customTile">як <span class="g">сказати</span></span><small>Свій вигляд</small></label>
+            <h3>Стиль субтитрів</h3>
+            <div class="styles libTiles" role="radiogroup" aria-label="Стиль субтитрів">
+              <label><input type="radio" name="subStyle" value="case"><span class="sty"><span class="lt-thin">коли ти</span><span class="lt-bold g">ВЧИШ</span><span class="lt-plate">без результату</span></span><small>Кейс</small></label>
+              <label><input type="radio" name="subStyle" value="type_script"><span class="sty"><span class="lt-thin">коли ти вчиш</span><span class="lt-script">роками</span></span><small>Друк і рукопис</small></label>
+              <label><input type="radio" name="subStyle" value="stack"><span class="sty"><span class="lt-semi">коли ти</span><span class="lt-bold">ВЧИШ</span><span class="lt-thin">роками</span></span><small>Стос</small></label>
+              <label><input type="radio" name="subStyle" value="label_explain"><span class="sty"><span class="lt-bold">ВЧИШ</span><span class="lt-thin">а говорити страшно</span><span class="lt-plate">чому?</span></span><small>Мітка й пояснення</small></label>
+              <label><input type="radio" name="subStyle" value="custom" checked><span class="sty s-custom"><span id="customTile">як <span class="g">сказати</span></span></span><small>Свій вигляд</small></label>
             </div>
-            <details class="subBox inner" id="ctorBox">
-              <summary>Конструктор «Свій вигляд» <span class="cur" id="ctorCur"></span></summary>
+            <p class="hint" id="libHint">Готові стилі рухаються, як у ролику: рядки з'являються на першому слові, плашка виїжджає, літери друкуються. Програйте відео вгорі.</p>
+            <details class="subBox inner" id="ctorBox" open>
+              <summary>Вигляд субтитрів <span class="cur" id="ctorCur"></span></summary>
               <div class="subBody">
-                <p class="hint">Змініть будь-що тут, і субтитри перейдуть на «Свій вигляд». Прев'ю вгорі показує результат одразу.</p>
+                <p class="hint" id="libNote" hidden></p>
+                <p class="hint">Шрифт, колір, плашка, місце в кадрі. Прев'ю на відео вгорі показує результат одразу.</p>
                 <div class="crow"><label for="ctFont">Шрифт</label><div class="inl"><select id="ctFont" class="fontSel"><optgroup label="Базові"><option value="sans">Без засічок (Inter)</option><option value="serif">З засічками (PT Serif)</option><option value="script">Рукописний (Great Vibes)</option></optgroup><optgroup label="Сучасні без засічок"><option value="montserrat">Montserrat</option><option value="manrope">Manrope</option><option value="onest">Onest</option></optgroup><optgroup label="Елегантні із засічками"><option value="playfair">Playfair Display</option><option value="lora">Lora</option><option value="cormorant">Cormorant Garamond</option></optgroup><optgroup label="Акцентні"><option value="unbounded">Unbounded</option><option value="oswald">Oswald</option><option value="fira">Fira Sans Extra Condensed</option></optgroup><optgroup label="Рукописні"><option value="caveat">Caveat</option><option value="marck">Marck Script</option><option value="pacifico">Pacifico</option></optgroup></select></div></div>
                 <div class="crow" id="ctWeightRow"><span>Товщина</span><div class="seg" role="radiogroup" aria-label="Товщина">
                   <label><input type="radio" name="ctWeight" value="300"><span>Тонкий</span></label>
@@ -549,7 +562,7 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
             <h3 id="myHead" hidden>Мої стилі</h3>
             <div class="styles" id="myStyles"></div>
             <div class="mine"><input type="text" id="myName" maxlength="30" placeholder="Назва, наприклад «Мій журнал»" aria-label="Назва свого стилю"><button class="btn" id="mySave" type="button">Зберегти як мій стиль</button></div>
-            <p class="hint" id="myMsg">Збереже поточне поєднання: стиль (разом із налаштуваннями «Свого вигляду»), колір, розмір і літери. Вигляд окремих слів стосується лише цього відео й у стиль не входить.</p>
+            <p class="hint" id="myMsg">Збереже поточне поєднання: вигляд субтитрів, колір наголосу, розмір і літери. Вигляд окремих слів стосується лише цього відео й у стиль не входить.</p>
           </div>
         </details>
         <details class="subBox" id="picBox">
@@ -593,6 +606,7 @@ const ZONES = { "верхня панель": [0, 0, 1, .11], "підпис і к
 const SUB_BOTTOM = (1920 - 500) / 1920;
 function subArea(lk){   // same as look.subtitle_area in the renderer
   const l = lk || (typeof look !== "undefined" ? look : null), k = (l && +l.subtitle_scale) || 1;
+  if (l && LIB_STYLES[l.subtitle_preset]) { const h = .2 * k; return [140 / 1080, 1420 / 1920 - h, 760 / 1080, h]; }   // library_styles.BOTTOM
   if (l && l.subtitle_preset === "custom") { const c = cleanCustom(l.custom), h = .12 * k; return [.13, c.position === "middle" ? .5 - h / 2 : c.position === "high" ? 300 / 1920 : SUB_BOTTOM - h, .74, h]; }
   const h = (l && l.subtitle_preset === "karaoke" ? .085 : .19) * k;
   return [.13, SUB_BOTTOM - h, .74, h];
@@ -828,8 +842,9 @@ let stamp = null, db = null, me = null, items = [], comments = null, assets = nu
 const ST = {new:"нова", sent:"передано Claude", done:"виправлено", blocked:"потрібне ваше рішення"};
 // same defaults and limits as look.CUSTOM_DEFAULT / look.custom_style in the renderer
 const CUSTOM_DEFAULT = { font: "sans", weight: 600, color: "#ffffff", accent_mode: "color", outline: 1, shadow: true, plate: "none", plate_color: "#000000", plate_opacity: 0.6, position: "low", align: "center", highlight: false };
-const LOOK_DEFAULT = { subtitle_preset: "editorial", text_case: "as_approved", subtitle_scale: 1, accent: "gold", shade: "none", shade_strength: 0.5, brightness: 1, contrast: 1, voice_clean: false, sfx: false, custom: { ...CUSTOM_DEFAULT }, word_styles: {} };
-const STYLE_NAMES = { editorial: "Журнал", karaoke: "Слово за словом", label: "Заголовок на плашці", custom: "Свій вигляд" };
+const LOOK_DEFAULT = { subtitle_preset: "custom", text_case: "as_approved", subtitle_scale: 1, accent: "gold", shade: "none", shade_strength: 0.5, brightness: 1, contrast: 1, voice_clean: false, sfx: false, custom: { ...CUSTOM_DEFAULT }, word_styles: {} };
+const LIB_STYLES = { case: "Кейс", type_script: "Друк і рукопис", stack: "Стос", label_explain: "Мітка й пояснення" };  // chosen on the «Стиль субтитрів» page; kept until the person edits the look here
+const STYLE_NAMES = { editorial: "Журнал", karaoke: "Слово за словом", label: "Заголовок на плашці", custom: "Свій вигляд", ...LIB_STYLES };  // the old preset names stay for old saved looks
 const FONT_CSS = { sans: "Inter,sans-serif", serif: "'PT Serif',serif", script: "'Great Vibes',cursive" };
 // AI LAB font library: same keys, weights and size_scale as VIDEO-EDITING-TOOLKIT/fonts/font-library.json (a test keeps them equal)
 const FONT_LIB = {"montserrat":{"family":"Montserrat","group":"sans","weights":[100,200,300,400,500,600,700,800,900],"scale":1},"manrope":{"family":"Manrope","group":"sans","weights":[200,300,400,500,600,700,800],"scale":1},"onest":{"family":"Onest","group":"sans","weights":[100,200,300,400,500,600,700,800,900],"scale":1},"playfair":{"family":"Playfair Display","group":"serif","weights":[400,500,600,700,800,900],"scale":1},"lora":{"family":"Lora","group":"serif","weights":[400,500,600,700],"scale":1},"cormorant":{"family":"Cormorant Garamond","group":"serif","weights":[300,400,500,600,700],"scale":1.2},"unbounded":{"family":"Unbounded","group":"accent","weights":[200,300,400,500,600,700,800,900],"scale":1},"oswald":{"family":"Oswald","group":"accent","weights":[200,300,400,500,600,700],"scale":1.15},"fira":{"family":"Fira Sans Extra Condensed","group":"accent","weights":[700],"scale":1.05},"caveat":{"family":"Caveat","group":"script","weights":[400,700],"scale":1.25},"marck":{"family":"Marck Script","group":"script","weights":[400],"scale":1.1},"pacifico":{"family":"Pacifico","group":"script","weights":[400],"scale":1.2}};
@@ -875,7 +890,7 @@ function accentInfo(acc){
 }
 let myStyles = [];
 var look = { ...LOOK_DEFAULT }, lookDoc = null, lookTimer = null;
-const lookVals = l => ({ custom: cleanCustom(l.custom), word_styles: cleanWords(l.word_styles), subtitle_preset: STYLE_NAMES[l.subtitle_preset] ? l.subtitle_preset : "editorial", text_case: l.text_case === "lower" ? "lower" : "as_approved", subtitle_scale: Math.min(1.4, Math.max(.7, +(+l.subtitle_scale || 1).toFixed(2))), accent: (ACCENTS[l.accent] || isHex(l.accent)) ? l.accent : "gold", shade: ["none","bottom","both"].includes(l.shade) ? l.shade : "none", shade_strength: +(+l.shade_strength).toFixed(2), brightness: +(+l.brightness).toFixed(2), contrast: +(+l.contrast).toFixed(2), voice_clean: !!l.voice_clean, sfx: !!l.sfx });
+const lookVals = l => ({ custom: cleanCustom(l.custom), word_styles: cleanWords(l.word_styles), subtitle_preset: LIB_STYLES[l.subtitle_preset] ? l.subtitle_preset : "custom", text_case: l.text_case === "lower" ? "lower" : "as_approved", subtitle_scale: Math.min(1.4, Math.max(.7, +(+l.subtitle_scale || 1).toFixed(2))), accent: (ACCENTS[l.accent] || isHex(l.accent)) ? l.accent : "gold", shade: ["none","bottom","both"].includes(l.shade) ? l.shade : "none", shade_strength: +(+l.shade_strength).toFixed(2), brightness: +(+l.brightness).toFixed(2), contrast: +(+l.contrast).toFixed(2), voice_clean: !!l.voice_clean, sfx: !!l.sfx });
 const sameLook = (a, b) => JSON.stringify(lookVals({ ...LOOK_DEFAULT, ...a })) === JSON.stringify(lookVals({ ...LOOK_DEFAULT, ...b }));
 function lookPending(){ return !!lookDoc && (lookDoc.status === "new"); }
 function lookSummary(l){
@@ -910,8 +925,8 @@ function sumLine(){
 }
 function tintTiles(){
   sumLine();
-  const A = accentInfo(look.accent), el = document.querySelector(".styles");
-  el.style.setProperty("--acc", A.hex); el.style.setProperty("--acc-bar", A.bar);
+  const A = accentInfo(look.accent);
+  document.querySelectorAll(".styles").forEach(el => { el.style.setProperty("--acc", A.hex); el.style.setProperty("--acc-bar", A.bar); });
   renderMine();
 }
 function shadeCSS(kind, k){
@@ -935,7 +950,7 @@ function showLook(){
   const ra = document.querySelector('input[name="accent"][value="' + (isHex(look.accent) ? "custom" : look.accent) + '"]'); if (ra) ra.checked = true;
   if (isHex(look.accent)) { $("customColor").value = look.accent.toLowerCase(); $("customDot").style.background = look.accent; }
   $("subSize").value = Math.round(look.subtitle_scale * 100); $("subSizeV").textContent = $("subSize").value + "%"; $("lowerOn").checked = look.text_case === "lower";
-  showCtor(); renderWords();
+  showCtor(); renderWords(); libNote();
   $("subCur").textContent = "· " + (STYLE_NAMES[look.subtitle_preset] || "") + " · " + accentInfo(look.accent).name;
   $("bri").value = Math.round(look.brightness * 100); $("briV").textContent = $("bri").value + "%";
   $("con").value = Math.round(look.contrast * 100); $("conV").textContent = $("con").value + "%";
@@ -944,17 +959,68 @@ function showLook(){
   $("shadeK").value = Math.round(look.shade_strength * 100); $("shadeV").textContent = $("shadeK").value + "%"; $("shadeRow").hidden = look.shade === "none";
   previewLook(); placeSubzone(); placeRect();
 }
+let libData = null;   // state/styles from v2_toolkit.py style-preview: the same layout the render uses
+const LIB_FONT = { bold: "900 {s}px Inter", semi: "600 {s}px Inter", thin: "300 {s}px Inter", script: "400 {s}px 'Great Vibes'", plate: "600 {s}px Inter" };
+function libFit(){ const st = document.querySelector(".stage"); if (st) $("libLayer").style.transform = "scale(" + (st.clientWidth / 1080) + ")"; }
+new ResizeObserver(libFit).observe(document.querySelector(".stage"));
+let libKey = "";
+function libTime(st, now){   // playing or on a subtitle: the video time; paused between subtitles: the nearest block, looped
+  const t = vid.currentTime, blocks = libData[st] || [];
+  if (!vid.paused || !blocks.length || blocks.some(b => t >= b.start && t < b.end)) return t;
+  const b = blocks.find(x => x.start >= t) || blocks[blocks.length - 1], span = b.end - b.start + 0.8;
+  return Math.min(b.end - 0.001, b.start + (now / 1000) % span);
+}
+function libDraw(t, st){   // mirrors library_styles._anim / to_ass
+  const box = $("libLayer"), blocks = st && libData && libData[st];
+  if (!blocks) { if (libKey) { box.textContent = ""; libKey = ""; } return; }
+  const A = accentInfo(look.accent);
+  const parts = [];
+  for (const b of blocks) {
+    if (t < b.start || t >= b.end) continue;
+    for (const ln of b.lines) {
+      if (t < ln.t) continue;
+      const e = (t - ln.t) * 1000, a = ln.anim || { type: "none" };
+      const k = a.ms ? Math.min(1, e / a.ms) : 1, ease = 1 - Math.pow(1 - k, 3);
+      let x = ln.x, y = ln.y, op = 1, clip = "", text = ln.text;
+      if (a.type === "slide_left") { x = ln.x - 160 * (1 - ease); clip = "inset(-20px -20px -20px " + Math.max(0, ln.x - 18 - x) + "px)"; }
+      else if (a.type === "slide_fade") { x = ln.x - 90 * (1 - ease); op = Math.min(1, e / a.fade); }
+      else if (a.type === "rise") { y = ln.y + ln.h * (1 - ease); clip = "inset(" + (-4 - (y - ln.y)) + "px -20px " + (y - ln.y - 6) + "px -20px)"; }
+      else if (a.type === "shift_up") { y = ln.y + a.px * (1 - ease); op = k; }
+      else if (a.type === "wipe") clip = "inset(-30px " + (100 - 100 * k) + "% -30px -10px)";
+      else if (a.type === "unfold_rtl") clip = "inset(0 0 0 " + (100 - 100 * k) + "%)";
+      else if (a.type === "type") { let n = 0, out = ""; for (const ch of text) { if (ch.trim() && n * a.ms_per_char > e) break; out += ch; if (ch.trim()) n++; } text = out; }
+      parts.push({ cls: "ll" + (ln.role === "plate" ? " plate" : ln.role === "script" ? "" : " sh"), font: LIB_FONT[ln.role].replace("{s}", ln.size),
+        color: ln.colour === "accent" ? A.hex : ln.colour === "bar_text" ? A.bar : "#fff", bg: ln.role === "plate" ? A.hex : "", x, y, op, clip, text });
+    }
+  }
+  const key = JSON.stringify(parts);
+  if (key === libKey) return;
+  libKey = key; box.textContent = "";
+  for (const p of parts) {
+    const d = document.createElement("div"); d.className = p.cls; d.textContent = p.text;
+    d.style.font = p.font; d.style.color = p.color; if (p.bg) d.style.background = p.bg;
+    d.style.left = p.x + "px"; d.style.top = p.y + "px"; d.style.opacity = p.op; if (p.clip) d.style.clipPath = p.clip;
+    box.appendChild(d);
+  }
+}
+function libNote(){   // the constructor below edits only the own look
+  const n = LIB_STYLES[look.subtitle_preset];
+  $("libNote").hidden = !n;
+  if (n) $("libNote").textContent = "Зараз обрано готовий стиль «" + n + "». Якщо зміните щось нижче, субтитри перейдуть на свій вигляд.";
+  $("libHint").textContent = n && !libData ? "Прев'ю стилю «" + n + "» з'явиться, щойно Claude додасть ваші субтитри для готових стилів." : "Готові стилі рухаються, як у ролику: рядки з'являються на першому слові, плашка виїжджає, літери друкуються. Програйте відео вгорі. Розмір і малі літери в готових стилях поки не змінюються.";
+}
 function readLookControls(){
   const accSel = (document.querySelector('input[name="accent"]:checked') || {}).value || "gold";
   $("customDot").style.background = $("customColor").value;
-  look = { custom: readCtor(), word_styles: look.word_styles || {}, subtitle_preset: (document.querySelector('input[name="subStyle"]:checked') || {}).value || "editorial",
+  const stSel = (document.querySelector('input[name="subStyle"]:checked') || {}).value;
+  look = { custom: readCtor(), word_styles: look.word_styles || {}, subtitle_preset: LIB_STYLES[stSel] ? stSel : "custom",
            accent: accSel === "custom" ? $("customColor").value : accSel,
            subtitle_scale: $("subSize").value / 100, text_case: $("lowerOn").checked ? "lower" : "as_approved",
            shade: (document.querySelector('input[name="shade"]:checked') || {}).value || "none", shade_strength: $("shadeK").value / 100,
            brightness: $("bri").value / 100, contrast: $("con").value / 100, voice_clean: $("voiceOn").checked, sfx: $("sfxOn").checked };
   $("briV").textContent = $("bri").value + "%"; $("conV").textContent = $("con").value + "%";
   $("shadeV").textContent = $("shadeK").value + "%"; $("shadeRow").hidden = look.shade === "none";
-  $("subSizeV").textContent = $("subSize").value + "%"; pvKey = "";
+  $("subSizeV").textContent = $("subSize").value + "%"; pvKey = ""; libNote();
   $("subCur").textContent = "· " + (STYLE_NAMES[look.subtitle_preset] || "") + " · " + accentInfo(look.accent).name;
   previewLook(); placeSubzone(); placeRect();
   clearTimeout(lookTimer); lookTimer = setTimeout(saveLook, 450);
@@ -1027,7 +1093,7 @@ function ctorUI(c){
   $("ctPlateOpV").textContent = $("ctPlateOp").value + "%"; $("ctPlateColor").hidden = c.plate !== "line";
   document.querySelectorAll('input[name="ctOutline"], #ctShadow').forEach(el => { el.disabled = c.plate === "line"; });
   $("customTile").setAttribute("style", customTileCSS(c));
-  $("ctorCur").textContent = look.subtitle_preset === "custom" ? "· увімкнено" : "· не вибрано";
+  $("ctorCur").textContent = "";
 }
 function onCtor(){ setRadio("subStyle", "custom"); readLookControls(); ctorUI(cleanCustom(look.custom)); }
 document.querySelectorAll('#ctorBox input[type=radio], #ctFont, #ctShadow, #ctHl').forEach(el => el.addEventListener("change", onCtor));
@@ -1093,13 +1159,10 @@ $("wClear").onclick = () => { const W = { ...(look.word_styles || {}) }; for (co
 $("wClearAll").onclick = () => { look.word_styles = {}; wSel = null; saveWordsSoon(); };
 // ---- own saved styles (collection my_styles)
 const STYLE_KEYS = ["subtitle_preset", "accent", "subtitle_scale", "text_case", "custom"];
-const sameStyle = (m, l) => m.subtitle_preset === l.subtitle_preset && String(m.accent).toLowerCase() === String(l.accent).toLowerCase() && Math.abs((+m.subtitle_scale || 1) - (+l.subtitle_scale || 1)) < .001 && (m.text_case || "as_approved") === (l.text_case || "as_approved")
-  && (m.subtitle_preset !== "custom" || JSON.stringify(cleanCustom(m.custom)) === JSON.stringify(cleanCustom(l.custom)));
-function tileHTML(preset, m){
-  if (preset === "custom") return '<span class="sty s-custom"><span style="' + escH(customTileCSS(m && m.custom)) + '">як <span class="g">сказати</span></span></span>';
-  return preset === "karaoke" ? '<span class="sty s-karaoke">Як <span class="g">сказати</span> англійською?</span>'
-    : preset === "label" ? '<span class="sty s-label"><span><b>СКАЗАТИ</b><span class="bar">англійською просто</span></span></span>'
-    : '<span class="sty s-editorial">як<b class="g">СКАЗАТИ</b></span>';
+const sameStyle = (m, l) => !LIB_STYLES[l.subtitle_preset] && String(m.accent).toLowerCase() === String(l.accent).toLowerCase() && Math.abs((+m.subtitle_scale || 1) - (+l.subtitle_scale || 1)) < .001 && (m.text_case || "as_approved") === (l.text_case || "as_approved")
+  && JSON.stringify(cleanCustom(m.custom)) === JSON.stringify(cleanCustom(l.custom));
+function tileHTML(preset, m){   // every saved style opens as the own look (the old preset tiles were removed)
+  return '<span class="sty s-custom"><span style="' + escH(customTileCSS(m && m.custom)) + '">як <span class="g">сказати</span></span></span>';
 }
 function renderMine(){
   const box = $("myStyles"); box.textContent = ""; $("myHead").hidden = !myStyles.length;
@@ -1220,7 +1283,8 @@ function pvFrame(now){
     const t = usingVideo ? vid.currentTime : (now / 1000) % 8;
     const si = segs.findIndex(sg => t >= sg.start && t < sg.end), seg = si >= 0 ? segs[si] : null;
     const st = look.subtitle_preset, acc = look.accent;
-    const out = seg ? pvHTML(seg, t, st, acc, usingVideo ? (seg.n != null ? seg.n : si) : -1) : { cls: "", css: "", html: "" };
+    libDraw(LIB_STYLES[st] && libData ? libTime(st, now) : -1, LIB_STYLES[st] ? st : null);   // its own data: works before the first version
+    const out = seg && !LIB_STYLES[st] ? pvHTML(seg, t, st, acc, usingVideo ? (seg.n != null ? seg.n : si) : -1) : { cls: "", css: "", html: "" };
     const key = out.html + "|" + out.css + "|" + out.cls;
     if (key !== pvKey) {
       const el = $("pvt"); el.className = "pvt " + out.cls; el.style.cssText = out.css; el.innerHTML = out.html; pvKey = key; }
@@ -1515,6 +1579,15 @@ $("finalBtn").addEventListener("click", async () => {
     if (v && typeof v.url === "string" && v.url.startsWith("/_blob/")) { curVersion = v.version || null; setVideo(v.url, "Версія " + (v.version || "?") + (v.note ? " · " + v.note : ""), typeof v.clean === "string" && v.clean.startsWith("/_blob/") ? v.clean : ""); setPvNote(); }
     updateFinal();
   }, () => {});
+  db.doc("state/source").onSnapshot(s => {   // the cut without subtitles, before the first version: lets the person pick a style first
+    const v = s.exists ? s.data() : null;
+    if (v && typeof v.url === "string" && v.url.startsWith("/_blob/") && !curVersion) {
+      setVideo(v.url, "", v.url); setPvNote();
+      $("lookBox").open = true; $("subBox").open = true;   // the style choice is the only task before the first version
+      const side = document.querySelector(".side"); if (side.firstElementChild !== $("lookCard")) side.prepend($("lookCard"));
+    }
+  }, () => {});
+  db.doc("state/styles").onSnapshot(s => { const v = s.exists ? s.data() : null; libData = v && v.styles && typeof v.styles === "object" ? v.styles : null; libKey = ""; libNote(); }, () => {});
   db.doc("state/final").onSnapshot(s => { finalState = s.exists ? s.data() : null; updateFinal(); }, () => {});
   db.doc("state/subtitles").onSnapshot(s => { const d = s.exists ? s.data() : null; subData = d && Array.isArray(d.segments) ? d.segments : null; pvKey = ""; setPvNote(); renderWords(); }, () => {});
   db.collection("my_styles").onSnapshot(snap => { myStyles = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => m && typeof m.name === "string").sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))); renderMine(); sumLine(); }, () => {});

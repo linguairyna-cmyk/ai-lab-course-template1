@@ -62,6 +62,12 @@ python3 "$TOOLKIT_DIR/fonts/font_library.py" install --all \
 # AI LAB sound library for V2: the owner's archive by its Drive link, every file pinned by SHA-256.
 "$TOOLKIT_DIR/.venv/bin/python" "$TOOLKIT_DIR/v2/sfx_library.py" setup \
   || echo "WARNING: the sound library is not (fully) installed; videos can be edited without sounds. Retry: python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py setup" >&2
+# Extra sounds (extra-sfx): earshot (pinned, MIT, no models) and the CC0 uisfx interface sounds; Openverse needs nothing.
+EXTRA_SFX="$TOOLKIT_DIR/../.claude/skills/extra-sfx/extra_sfx.py"
+if [ -f "$EXTRA_SFX" ]; then
+  "$TOOLKIT_DIR/.venv/bin/python" "$EXTRA_SFX" install >/dev/null \
+    || echo "WARNING: earshot/uisfx not installed; the AI LAB library and Openverse still work. Retry: python3 .claude/skills/extra-sfx/extra_sfx.py install" >&2
+fi
 
 # Speech model for transcription (large-v3-turbo, ~1.6 GB, MIT): fetched once into the Hugging Face cache.
 # A failure only warns: `transcribe` then falls back to the smaller model.

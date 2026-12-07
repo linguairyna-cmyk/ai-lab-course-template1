@@ -1,0 +1,5 @@
+# Machine-made state of real-sfx in this repo (not committed)
+vendor/
+config.local.json
+library_index.json
+ambience_steady.json
