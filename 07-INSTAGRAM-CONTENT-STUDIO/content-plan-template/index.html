@@ -160,8 +160,8 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
       "title": "[Тема дня 2]", "goal": "[...]",
       "instagram": {
         "stories": [
-          {"fmt": "Кадр 1", "text": "[...]"},
-          {"fmt": "Кадр 2", "text": "[...]"}
+          {"text": "[...]"},
+          {"text": "[...]"}
         ],
         "reels": [],
         "post": [{"fmt": "Карусель, 7 слайдів", "text": "СЛАЙД 1:\n[...]\n\nПІДПИС:\n[...]"}]
@@ -232,7 +232,7 @@ const fmtDate=iso=>new Date(iso).toLocaleString("uk-UA",{day:"numeric",month:"lo
 
 // Кожен текст = окреме поле з власним id.
 function slotsOf(day,platform,sub){
-  if(platform==="instagram")return (day.instagram?.[sub]||[]).map((x,k)=>({...x,platform,sub,id:`${day.id}-ig-${sub}-${k+1}`,label:sub==="stories"?`Кадр ${k+1}`:sub==="reels"?`Рілс ${k+1}`:`Пост ${k+1}`}));
+  if(platform==="instagram")return (day.instagram?.[sub]||[]).map((x,k)=>({...x,platform,sub,id:`${day.id}-ig-${sub}-${k+1}`,label:sub==="stories"?`С${k+1}`:sub==="reels"?`Рілс ${k+1}`:`Пост ${k+1}`}));
   if(platform==="telegram")return (day.telegram||[]).map((x,k)=>({...x,platform,id:`${day.id}-tg-${k+1}`,label:`Пост ${k+1}`}));
   if(platform==="threads")return (day.threads||[]).map((x,k)=>({...x,platform,id:`${day.id}-th-${k+1}`,label:`Тред ${k+1}`}));
   return [];
