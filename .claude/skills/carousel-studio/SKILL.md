@@ -253,7 +253,8 @@ Before every new carousel, follow 03-CAROUSEL-STUDIO/DESIGN-SYSTEM-INTEGRATION.m
 Дотримуйся `07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md`:
 - перед новою каруселлю відкрий 2–3 погоджені й 1–2 відхилені приклади з `.user-profile/approved-examples/carousels/` і `rejected/carousels/`, якщо вони є, та правки з `.user-profile/corrections-log.md`;
 - кожен коментар людини до макета записуй у журнал правок; коли схожий коментар з'являється вдруге — запропонуй правило з конкретною зміною в `design-system.md` / `design-tokens.json` і внеси його лише після погодження;
-- після `DESIGN APPROVED` один раз запитай, чи зберегти карусель у банк прикладів.
+- після `DESIGN APPROVED` один раз запитай, чи зберегти карусель у банк прикладів;
+- **паспорт каруселі** `.user-profile/carousel-passport.md` (розділ 5 того самого файлу): відкрий перед дизайн-планом, `APPROVED_PREF` — вибір за замовчуванням з позначкою «з паспорта», «Відхилене» не пропонуй; після `TEST PAIR APPROVED` і `DESIGN APPROVED` допиши факти, повтор у двох каруселях — `PROPOSED_PREF` і одне запитання людині. Кольори й шрифти — не в паспорт, а в дизайн-систему.
 
 # Canva — лише за окремим дозволом
 

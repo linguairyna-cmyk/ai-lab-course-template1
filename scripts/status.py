@@ -169,6 +169,11 @@ def collect(root: Path, today: date | None = None) -> dict:
         n = len(re.findall(r"\|\s*PROPOSED_RULE\s*\|", corrections.read_text(encoding="utf-8")))
         if n:
             suggest(P_RULES, "Правила", f"{plural(n, 'запропоноване правило', 'запропоновані правила', 'запропонованих правил')} із твоїх правок — потрібне твоє рішення", ".user-profile/corrections-log.md")
+    passport = profile_dir / "carousel-passport.md"
+    if passport.is_file():
+        n = len(re.findall(r"\|\s*PROPOSED_PREF\s*\|", passport.read_text(encoding="utf-8")))
+        if n:
+            suggest(P_RULES, "Каруселі", f"{plural(n, 'нове вподобання', 'нові вподобання', 'нових вподобань')} у паспорті каруселі — потрібне твоє рішення", ".user-profile/carousel-passport.md")
     evidence = profile_dir / "voice-evidence.md"
     if evidence.is_file():
         n = len(re.findall(r"\|\s*PROPOSED_PATTERN\s*\|", evidence.read_text(encoding="utf-8")))

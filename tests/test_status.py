@@ -86,6 +86,7 @@ class StatusTest(unittest.TestCase):
         report.parent.mkdir(parents=True)
         report.write_text(json.dumps({"title": "Демо", "status": "FAIL", "counts": {"FAIL": 2, "WARN": 0}}), encoding="utf-8")
         (self.profile / "corrections-log.md").write_text("| 2026-11-01 | carousel | a | шрифт | шрифт | 2 | PROPOSED_RULE | |\n", encoding="utf-8")
+        (self.profile / "carousel-passport.md").write_text("| Обкладинка | L03 | a, b | 2 | PROPOSED_PREF |\n| Нумерація | є | a | 1 | NOTED |\n", encoding="utf-8")
         results = self.profile / "content-results"
         results.mkdir()
         (results / "2026-10-01-audit.md").write_text("#", encoding="utf-8")
@@ -96,6 +97,7 @@ class StatusTest(unittest.TestCase):
         self.assertIn("«my-school (застосунок)»: 1 рішення чекає", texts)
         self.assertIn("«Демо»: перевірка знайшла 2 помилки", texts)
         self.assertIn("1 запропоноване правило", texts)
+        self.assertIn("1 нове вподобання у паспорті каруселі", texts)
         self.assertIn("2026-10-01", texts)
 
     def test_recent_audit_is_not_suggested(self):
