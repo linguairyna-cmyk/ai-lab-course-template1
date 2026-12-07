@@ -112,6 +112,11 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
 @media(max-width:860px){.week{grid-template-columns:repeat(var(--days,7),minmax(100px,1fr));overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.day{scroll-snap-align:start}}
 .copyall{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
 .copyall a.btn{text-decoration:none}.camsg{color:var(--soft);font-size:15px}
+.mock{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:12px}
+.mock .btn[aria-pressed=true]{background:var(--ok);color:#fff;border-color:var(--ok)}
+.mock a.btn{text-decoration:none}.mkat,.mkmsg{color:var(--soft);font-size:14px;align-self:center}
+.mklink{flex:1 1 220px;min-width:0;margin:0}.mklink input{width:100%;box-sizing:border-box}
+.day .mk{font-size:12px;font-weight:700}
 .fixall{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.fixall .btn{min-height:44px}#fixmsg{color:var(--soft);font-size:15px}
 </style>
 </head>
@@ -202,6 +207,7 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
       <li>Коли натискаєте «погоджено», текст зберігається як нова версія. Версії видно під полем, будь-яку можна повернути.</li>
       <li>Під текстом — лічильник знаків і ліміт платформи. Жовтий — майже ліміт, червоний — задовго.</li>
       <li>Під кадрами сторіз дня і під постами — кнопка «СКОПІЮВАТИ ВСЕ». Вона копіює готове завдання для дизайн-системи й тексти всіх кадрів чи слайдів дня (С1, С2…), а «СКОПІЮВАТИ ТИЖДЕНЬ» — усі дні тижня одразу. Вставте скопійоване в потрібний чат і створіть там сторіз чи пост.</li>
+      <li>Коли макет зроблено, натисніть «МАКЕТ ГОТОВИЙ» під кнопками копіювання й за бажанням вставте посилання на макет. На картці дня з'явиться «макет ✓», а кнопка «ВІДКРИТИ МАКЕТ» відкриє посилання.</li>
       <li>«Повернути початковий» поверне перший варіант, але спершу запитає підтвердження. Поточний текст збережеться як версія.</li>
     </ul>
   </details>
@@ -270,7 +276,7 @@ function renderWeek(){
   $("#week").innerHTML=PLAN.days.map(d=>{const sl=allSlots(d),ok=sl.filter(s=>state[s.id].status==="погоджено").length;
     return `<button class="day" role="tab" id="tab-${d.id}" aria-selected="${d.id===cur}" aria-controls="panel" data-day="${d.id}">
       <span class="wd">${esc(d.wd)}</span><span class="num">${esc(d.num)}</span><span class="st">${esc(d.stage)}</span>
-      <span class="cnt">погоджено ${ok} з ${sl.length}</span></button>`}).join("");
+      <span class="cnt">погоджено ${ok} з ${sl.length}</span>${mockDays(d)}</button>`}).join("");
 }
 function versionsHTML(st){
   if(!st.versions.length)return "";
@@ -323,7 +329,39 @@ function copyBtn(attr,sub,label,ghost){
 function copyAllHTML(d,sub){
   if(!COPY_SUBS[sub]||!slotsOf(d,"instagram",sub).length)return "";
   const week=daysWith(sub).length>1?copyBtn("copyweek",sub,"СКОПІЮВАТИ ТИЖДЕНЬ",true):"";
-  return `<section class="copyall" aria-label="Скопіювати всі тексти">${copyBtn("copyall",sub,"СКОПІЮВАТИ ВСЕ")}${week}<span class="camsg" role="status"></span></section>`;
+  return `<section class="copyall" aria-label="Скопіювати всі тексти">${copyBtn("copyall",sub,"СКОПІЮВАТИ ВСЕ")}${week}<span class="camsg" role="status"></span></section>${mockHTML(d,sub)}`;
+}
+// Позначка «МАКЕТ ГОТОВИЙ» для сторіз і постів дня (колекція mockups, документ <день>-<формат>):
+// людина сама натискає її, коли макет зроблено, і за бажанням вставляє посилання на макет.
+const mock={};
+const mockKey=(d,sub)=>`${d.id}-${sub}`;
+const mockOf=k=>mock[k]||(mock[k]={ready:false,at:"",url:""});
+const httpsUrl=u=>/^https:\/\/\S+$/.test((u||"").trim())?(u||"").trim():"";
+function mockDays(d){const done=Object.keys(COPY_SUBS).filter(s=>slotsOf(d,"instagram",s).length&&mockOf(mockKey(d,s)).ready).map(s=>COPY_SUBS[s].toLowerCase());
+  return done.length?`<span class="mk">макет ✓ ${esc(done.join(", "))}</span>`:""}
+function mockHTML(d,sub){
+  const k=mockKey(d,sub),m=mockOf(k),u=httpsUrl(m.url);
+  return `<div class="mock" data-mock="${k}" role="group" aria-label="Макет">
+    <button class="btn ghost" type="button" data-mk="toggle" aria-pressed="${m.ready}">${m.ready?"✓ МАКЕТ ГОТОВИЙ":"МАКЕТ ГОТОВИЙ"}</button>
+    ${m.ready&&m.at?`<span class="mkat">${esc(fmtDate(m.at))}</span>`:""}
+    ${m.ready?`<label class="mklink">Посилання на макет<input type="url" inputmode="url" data-mk="url" value="${esc(m.url)}" placeholder="https://…"></label>${u?`<a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener">ВІДКРИТИ МАКЕТ</a>`:""}`:""}
+    <span class="mkmsg" role="status"></span></div>`;
+}
+function refreshMock(k){const el=document.querySelector(`[data-mock="${k}"]`),[dayId,sub]=[k.slice(0,k.lastIndexOf("-")),k.slice(k.lastIndexOf("-")+1)],d=dayOf(dayId);if(el&&d)el.outerHTML=mockHTML(d,sub)}
+function mockMsg(k,t){const m=document.querySelector(`[data-mock="${k}"] .mkmsg`);if(!m)return;m.textContent=t;clearTimeout(m._t);m._t=setTimeout(()=>{m.textContent=""},4000)}
+async function saveMock(k){
+  const m=mockOf(k),i=k.lastIndexOf("-");renderWeek();
+  if(!db){touched=true;return "local"}
+  try{await db.collection("mockups").doc(k).set({card:k.slice(0,i),format:k.slice(i+1),ready:m.ready,at:m.at,url:m.url});return "ok"}catch(e){return "fail"}
+}
+async function toggleMock(k){
+  const m=mockOf(k);m.ready=!m.ready;m.at=m.ready?new Date().toISOString():"";refreshMock(k);
+  const r=await saveMock(k);if(r!=="ok")mockMsg(k,resultMsg(r,"")[0]);
+}
+async function setMockUrl(k,v){
+  const m=mockOf(k),u=v.trim();if(u===m.url)return;
+  if(u&&!httpsUrl(u)){mockMsg(k,"Потрібне посилання, що починається з https://");return}
+  m.url=u;refreshMock(k);const r=await saveMock(k);mockMsg(k,r==="ok"?"✓ Збережено":resultMsg(r,"")[0]);
 }
 // Копіюємо одразу, синхронно (до відкриття нової вкладки), запасний шлях — Clipboard API.
 function copyNow(t){
@@ -465,6 +503,8 @@ document.addEventListener("click",async e=>{
   if(e.target.closest("#fixall")){fixAll();return}
   const ca=e.target.closest("[data-copyall]");if(ca){copyAll(ca,ca.dataset.copyall);return}
   const cw=e.target.closest("[data-copyweek]");if(cw){copyAll(cw,cw.dataset.copyweek,true);return}
+  const mk=e.target.closest("[data-mk=\"toggle\"]");if(mk){toggleMock(mk.closest("[data-mock]").dataset.mock);return}
+  if(e.target.closest("[data-mock]"))return;
   const day=e.target.closest("[data-day]");if(day){cur=day.dataset.day;renderWeek();renderPanel();return}
   const p=e.target.closest("[data-p]");if(p){curP=p.dataset.p;renderPanel();return}
   const sb=e.target.closest("[data-sub]");if(sb){curSub=sb.dataset.sub;renderPanel();return}
@@ -485,6 +525,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("keydown",e=>{const t=e.target.closest(".day");if(!t||!["ArrowLeft","ArrowRight"].includes(e.key))return;
   const i=PLAN.days.findIndex(d=>d.id===cur),n=PLAN.days[(i+(e.key==="ArrowRight"?1:PLAN.days.length-1))%PLAN.days.length];cur=n.id;renderWeek();renderPanel();document.getElementById("tab-"+n.id)?.focus()});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.mk==="url")setMockUrl(t.closest("[data-mock]").dataset.mock,t.value)});
 window.addEventListener("resize",growAll);
 const showFix=()=>{document.querySelectorAll('[data-act="fix"]').forEach(b=>b.hidden=!sample);$("#fixbar").hidden=!sample};
 renderHead();renderWeek();renderPanel();renderSum();
@@ -501,6 +542,12 @@ renderHead();renderWeek();renderPanel();renderSum();
       if(Array.isArray(v.versions))s.versions=v.versions.filter(x=>x&&typeof x.text==="string"&&Number.isFinite(x.n))}
     renderWeek();renderSum();const a=document.activeElement;if(!a||!a.closest("[data-slot]"))renderPanel();
   },()=>{$("#dbwarn").hidden=false});
+  db.collection("mockups").onSnapshot(snap=>{
+    for(const doc of (snap.docs||[])){const v=doc.data?doc.data():doc,m=mockOf(doc.id);
+      m.ready=v.ready===true;m.at=typeof v.at==="string"?v.at:"";m.url=typeof v.url==="string"?v.url:"";
+      const a=document.activeElement;if(!(a&&a.closest(`[data-mock="${doc.id}"]`)))refreshMock(doc.id)}
+    renderWeek();
+  },()=>{});
 })();
 }
 </script>
