@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Перевірка каруселі, створеної на полотні Design, тим самим Carousel Kit.
 //
-//   node 03-CAROUSEL-STUDIO/carousel-kit/from_design.mjs <папка-з-canvas.json> --tokens <design-tokens.json> [--out <папка>]
+//   node 03-CAROUSEL-STUDIO/carousel-kit/from_design.mjs <папка-з-canvas.json> --tokens <design-tokens.json> [--out <папка>] [--format carousel|post|story]
+//
+// --format story — макети сторіз 1080×1920: перевірка бере розмір сторіз і безпечні поля 250 px зверху й знизу.
 //
 // <папка-з-canvas.json> — локальна копія файлів полотна (project/canvas.json і project/*.dc.html).
 // Скрипт бере макети в порядку canvas.json (`order`), перетворює кожен на звичайний HTML-слайд
@@ -15,14 +17,16 @@ import { pathToFileURL } from "node:url";
 function die(msg) { console.error(`ПОМИЛКА: ${msg}`); process.exit(2); }
 
 const argv = process.argv.slice(2);
-let src = null, tokensPath = null, out = null;
+let src = null, tokensPath = null, out = null, format = null;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === "--tokens") tokensPath = argv[++i];
   else if (argv[i] === "--out") out = argv[++i];
+  else if (argv[i] === "--format") format = argv[++i];
   else if (!src) src = argv[i];
   else die(`зайвий аргумент: ${argv[i]}`);
 }
 if (!src || !tokensPath) die("вкажи папку полотна й --tokens <design-tokens.json>");
+if (format && !["carousel", "post", "story"].includes(format)) die("--format: carousel, post або story");
 src = path.resolve(src);
 const canvasFile = fs.existsSync(path.join(src, "canvas.json")) ? path.join(src, "canvas.json") : path.join(src, "project", "canvas.json");
 if (!fs.existsSync(canvasFile)) die(`не знайдено canvas.json у ${src}`);
@@ -68,7 +72,7 @@ const slides = order.map((name, i) => {
   return { type: "custom", html: `slides/${outName}` };
 });
 
-const spec = { title: canvas.title || "Карусель з Design", tokens: path.relative(out, tokensPath), slides };
+const spec = { title: canvas.title || "Карусель з Design", tokens: path.relative(out, tokensPath), ...(format ? { format } : {}), slides };
 fs.writeFileSync(path.join(out, "carousel.json"), JSON.stringify(spec, null, 2));
 for (const w of warnings) console.log(`[WARN] ${w}`);
 console.log(`Готово: ${slides.length} слайдів → ${path.join(out, "carousel.json")}`);

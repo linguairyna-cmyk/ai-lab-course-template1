@@ -5,7 +5,7 @@
 //
 // Результат у <out> (за замовчуванням ./carousel-output поруч із carousel.json):
 //   html/slide-NN.html   — редаговані HTML-слайди
-//   png/slide-NN.png     — PNG у точному розмірі (1080×1350 або 1080×1440)
+//   png/slide-NN.png     — PNG у точному розмірі (1080×1350 або 1080×1440; сторіз — 1080×1920)
 //   contact-sheet.png    — уся карусель в одному зображенні
 //   grid-preview.png     — обкладинка в сітці профілю (обрізання 3:4)
 //   report.md / report.json — результат перевірок (PASS / WARN / FAIL)
@@ -31,6 +31,10 @@ const DEFAULT_BODY_MIN = 40;     // мінімум основного текст
 const BODY_SELECTOR = "p, li, [data-role='body']";
 const NOT_BODY_SELECTOR = "h1, h2, h3, blockquote, .label, .footer, .author, [data-counter], [data-role='title'], [data-role='label'], [data-role='caption'], [data-role='meta']";
 
+// Сторіз Instagram: 1080×1920. Верх і низ закривають ім'я профілю й поле відповіді,
+// тому текст має бути щонайменше на 250 px від верхнього й нижнього краю (≈ 14% висоти).
+export const STORY = { width: 1080, height: 1920, safe_top: 250, safe_bottom: 250 };
+
 export function bodyMin(tokens) {
   const v = Number(tokens.type_scale?.body_min);
   return v > 0 ? v : DEFAULT_BODY_MIN;
@@ -39,11 +43,12 @@ export function bodyMin(tokens) {
 // ---------- вхідні дані ----------
 
 export function parseArgs(argv) {
-  const args = { spec: null, tokens: null, out: null };
+  const args = { spec: null, tokens: null, out: null, format: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--tokens") args.tokens = argv[++i];
     else if (a === "--out") args.out = argv[++i];
+    else if (a === "--format") args.format = argv[++i];
     else if (a === "-h" || a === "--help") args.help = true;
     else if (!args.spec) args.spec = a;
   }
@@ -515,7 +520,7 @@ p{font-size:14px;color:#666;margin:12px 0 0}
 function reportMarkdown(r) {
   const icon = { PASS: "✅", WARN: "⚠️", FAIL: "❌" };
   const lines = [
-    `# Звіт перевірки каруселі`, ``,
+    r.format === "story" ? `# Звіт перевірки сторіз` : `# Звіт перевірки каруселі`, ``,
     `- Карусель: ${r.title || r.spec}`,
     `- Формат: ${r.preset} (${r.canvas.width}×${r.canvas.height})`,
     `- Слайдів: ${r.slides.length}`,
@@ -548,7 +553,7 @@ function reportMarkdown(r) {
 
 // ---------- головний процес ----------
 
-export async function run({ spec: specPath, tokens: tokensOverride, out }) {
+export async function run({ spec: specPath, tokens: tokensOverride, out, format }) {
   const specFile = path.resolve(specPath);
   const spec = readJson(specFile);
   const specDir = path.dirname(specFile);
@@ -568,8 +573,12 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
   fs.mkdirSync(htmlDir, { recursive: true });
   fs.mkdirSync(pngDir, { recursive: true });
 
-  const preset = PRESETS[tokens.canvas?.preset || "4:5"];
-  const presetName = tokens.canvas?.preset || "4:5";
+  const fmt = format || spec.format || "carousel";
+  if (!["carousel", "post", "story"].includes(fmt)) throw new InputError(`format має бути carousel, post або story, а не «${fmt}»`);
+  const isStory = fmt === "story";
+  if (isStory && spec.slides.some((s) => s.type !== "custom")) throw new InputError("Для сторіз підтримуються лише макети з Design (type \"custom\"). Зроби макет на полотні й запусти from_design.mjs --format story.");
+  const preset = isStory ? { width: STORY.width, height: STORY.height } : PRESETS[tokens.canvas?.preset || "4:5"];
+  const presetName = isStory ? "9:16 (сторіз)" : tokens.canvas?.preset || "4:5";
   const baseCss = fs.readFileSync(path.join(HERE, "templates", "base.css"), "utf8");
   const limitIssues = checkTextLimits(spec.slides, tokens.limits);
 
@@ -613,6 +622,7 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
   }
   const browser = await chromium.launch();
   const safe = { left: tokens.spacing.safe_left, right: tokens.spacing.safe_right, top: tokens.spacing.safe_top, bottom: tokens.spacing.safe_bottom };
+  if (isStory) { safe.top = Math.max(safe.top, STORY.safe_top); safe.bottom = Math.max(safe.bottom, STORY.safe_bottom); }
   const slidesReport = [];
   const pngs = [];
   const flowData = [];
@@ -626,7 +636,7 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
       await page.evaluate(() => document.fonts.ready);
       // Обкладинка 4:5 у сітці профілю показується з обрізанням до 3:4 по центру.
       let cropRect = null;
-      if (i === 0 && preset.height / preset.width < 4 / 3 - 0.001) {
+      if (i === 0 && !isStory && preset.height / preset.width < 4 / 3 - 0.001) {
         const visibleW = preset.height * 3 / 4;
         const cut = (preset.width - visibleW) / 2;
         cropRect = { left: cut, right: preset.width - cut, top: 0, bottom: preset.height };
@@ -669,7 +679,8 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
     flowIssues = checkFlow(flowData, { width: preset.width, tokens });
     // Службові сторінки відкриваються як файли, щоб браузер міг завантажити локальні PNG.
     const sheet = await browser.newPage({ viewport: { width: 400, height: 300 }, deviceScaleFactor: 1 });
-    const pages = [["contact-sheet", contactSheetHtml(pngs, preset)], ["grid-preview", gridPreviewHtml(pngs[0])]];
+    const pages = [["contact-sheet", contactSheetHtml(pngs, preset)]];
+    if (!isStory) pages.push(["grid-preview", gridPreviewHtml(pngs[0])]);
     if (hasBridges) pages.push(["panorama", panoramaHtml(pngs, preset)]);
     for (const [name, html] of pages) {
       const file = path.join(htmlDir, `_${name}.html`);
@@ -688,9 +699,9 @@ export async function run({ spec: specPath, tokens: tokensOverride, out }) {
   const counts = { FAIL: all.filter((x) => x.level === "FAIL").length, WARN: all.filter((x) => x.level === "WARN").length };
   const report = {
     spec: path.relative(process.cwd(), specFile), title: spec.title || "", tokens: path.relative(process.cwd(), tokensPath),
-    tokensStatus: tokens.status || "", preset: presetName, canvas: preset,
+    tokensStatus: tokens.status || "", format: fmt, preset: presetName, canvas: preset,
     status: counts.FAIL ? "FAIL" : counts.WARN ? "WARN" : "PASS", counts, general, flow: flowIssues, slides: slidesReport,
-    outputs: { html: "html/", png: "png/", contact_sheet: "contact-sheet.png", grid_preview: "grid-preview.png", ...(hasBridges ? { panorama: "panorama.png" } : {}) },
+    outputs: { html: "html/", png: "png/", contact_sheet: "contact-sheet.png", ...(isStory ? {} : { grid_preview: "grid-preview.png" }), ...(hasBridges ? { panorama: "panorama.png" } : {}) },
   };
   fs.writeFileSync(path.join(outDir, "report.json"), JSON.stringify(report, null, 2) + "\n");
   fs.writeFileSync(path.join(outDir, "report.md"), reportMarkdown(report));
@@ -701,7 +712,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args.spec) {
-    console.log("Використання: node carousel_kit.mjs <carousel.json> [--tokens <tokens.json>] [--out <dir>]");
+    console.log("Використання: node carousel_kit.mjs <carousel.json> [--tokens <tokens.json>] [--out <dir>] [--format carousel|post|story]");
     process.exit(args.help ? 0 : 2);
   }
   run(args).then(({ report, outDir }) => {
