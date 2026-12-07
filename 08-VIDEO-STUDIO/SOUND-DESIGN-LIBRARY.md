@@ -19,7 +19,7 @@ Define a restrained, reusable sound vocabulary for visual events in Reels. The s
 
 ## Installed library (REEL AI STUDIO V2)
 
-The AI LAB sound library (the course owner's own recordings, 19 groups) is used by the V2 render by group name, with the
+The AI LAB sound library (the course owner's own recordings, 21 groups) is used by the V2 render by group name, with the
 approved rules «коли який звук»: `python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py list`; rules and workflow:
 «Sound library and rules» in `.claude/skills/video-studio-v2/SKILL.md`. The hierarchy above still applies.
 

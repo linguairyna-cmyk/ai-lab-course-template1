@@ -28,7 +28,7 @@ def stand_in_library(folder: Path, data: bytes = b"x") -> None:
 class CatalogTests(unittest.TestCase):
     def test_groups_and_sounds_are_consistent(self):
         groups = {g["id"]: g for g in CAT["groups"]}
-        self.assertEqual(len(groups), 19)
+        self.assertEqual(len(groups), 21)
         ids = [s["id"] for s in CAT["sounds"]]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(len({s["sha256"] for s in CAT["sounds"]}), len(ids))  # no duplicate files
@@ -97,6 +97,8 @@ class ResolveAndRulesTests(unittest.TestCase):
         self.assertTrue(any("bass-drop" in p for p in two_drops))
         three = sfx.check_rules(self.resolve([{"sound": "glitch", "at": 1}, {"sound": "glass", "at": 5}, {"sound": "glitch", "at": 9}]))
         self.assertTrue(any("glass + glitch" in p for p in three))
+        with_fail = sfx.check_rules(self.resolve([{"sound": "glitch", "at": 1}, {"sound": "fail", "at": 5}, {"sound": "glass", "at": 9}]))
+        self.assertTrue(any("fail + glass + glitch" in p for p in with_fail))
         same = sfx.check_rules(self.resolve([{"sound": "chime-01", "at": 1}, {"sound": "chime-01", "at": 5}]))
         self.assertTrue(any("двічі підряд" in p for p in same))
         self.assertEqual(sfx.check_rules(self.resolve([{"sound": "clock", "at": 1}, {"sound": "clock", "at": 5}])), [])  # one file
