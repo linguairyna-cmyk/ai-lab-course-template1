@@ -202,7 +202,7 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
       <li>Усе зберігається само: через 2 секунди після того, як ви перестали друкувати, і додатково кожні 5 хвилин.</li>
       <li>Коли натискаєте «погоджено», текст зберігається як нова версія. Версії видно під полем, будь-яку можна повернути.</li>
       <li>Під текстом — лічильник знаків і ліміт платформи. Жовтий — майже ліміт, червоний — задовго.</li>
-      <li>Під кадрами сторіз дня і під постами — кнопка «СКОПІЮВАТИ ВСЕ». Вона копіює тексти всіх кадрів чи слайдів одним блоком (С1, С2…) і відкриває вашу дизайн-систему в новій вкладці: вставте туди скопійоване й створіть сторіз чи пост.</li>
+      <li>Під кадрами сторіз дня і під постами — кнопка «СКОПІЮВАТИ ВСЕ». Вона копіює готове завдання для дизайн-системи й тексти всіх кадрів чи слайдів дня (С1, С2…), а «СКОПІЮВАТИ ТИЖДЕНЬ» — усі дні тижня одразу, і відкриває вашу дизайн-систему в новій вкладці: вставте туди скопійоване й створіть сторіз чи пост.</li>
       <li>«Повернути початковий» поверне перший варіант, але спершу запитає підтвердження. Поточний текст збережеться як версія.</li>
     </ul>
   </details>
@@ -302,16 +302,31 @@ function fieldHTML(s){
 // і відкриває дизайн-систему людини (PLAN.designSystemUrl) у новій вкладці — там людина сама робить макет.
 const COPY_SUBS={stories:"Сторіз",post:"Пост"};
 const dsUrl=/^https:\/\/claude\.ai\//.test(PLAN.designSystemUrl||"")?PLAN.designSystemUrl:"";
-function copyAllText(d,sub){
+// Готове завдання для дизайн-системи: спершу що зробити, далі тексти С1, С2… з типом кадру з плану.
+const STICKER=/опитуван|питанн|квіз|тест|слайдер|наліпк|реакці|відлік/i;
+const TASK={
+  stories:{day:"Зроби сторілет у моїй дизайн-системі: кожен кадр — окремий макет 1080×1920, у порядку показу, усі на одному полотні. Де вказано наліпку, лиши для неї вільне місце.",
+    week:"Зроби сторіз тижня у моїй дизайн-системі: кожен кадр — окремий макет 1080×1920. Усе на одному полотні: кожен день — окремий ряд із заголовком дня, кадри в ряду в порядку показу. Де вказано наліпку, лиши для неї вільне місце."},
+  post:{day:"Зроби пост у моїй дизайн-системі: кожен слайд (С1, С2…) — окремий макет 1080×1350, у порядку показу. ПІДПИС не малюй: це текст під постом.",
+    week:"Зроби пости тижня у моїй дизайн-системі: кожен слайд (С1, С2…) — окремий макет 1080×1350. Усе на одному полотні: кожен день — окремий ряд із заголовком дня. ПІДПИС не малюй: це текст під постом."}
+};
+function dayBlock(d,sub){
   const sl=slotsOf(d,"instagram",sub),head=`${COPY_SUBS[sub]} · ${d.wd}, ${d.num} — ${d.title}\n`;
-  if(sub==="stories")return head+sl.map((s,k)=>`С${k+1}: ${state[s.id].text.trim()}`).join("\n");
+  if(sub==="stories")return head+sl.map((s,k)=>{const f=/^кадр\s*\d+$/i.test((s.fmt||"").trim())?"":(s.fmt||"").trim();const note=f?` (${f}${STICKER.test(f)?", тут буде наліпка":""})`:"";return `С${k+1}${note}: ${state[s.id].text.trim()}`}).join("\n");
   // Пост: слайди всередині тексту («СЛАЙД 1:») — це С1, С2…
-  return head+sl.map((s,k)=>(sl.length>1?`Пост ${k+1}\n`:"")+state[s.id].text.trim().replace(/^\s*слайд\s*(\d+)\s*[:.\-—]\s*/gimu,"С$1: ")).join("\n\n");
+  return head+sl.map((s,k)=>(sl.length>1?`Пост ${k+1}${s.fmt?` (${s.fmt})`:""}\n`:"")+state[s.id].text.trim().replace(/^\s*слайд\s*(\d+)\s*[:.\-—]\s*/gimu,"С$1: ")).join("\n\n");
+}
+const daysWith=sub=>PLAN.days.filter(d=>slotsOf(d,"instagram",sub).length);
+function copyAllText(d,sub){return `${TASK[sub].day}\n\n${dayBlock(d,sub)}`}
+function copyWeekText(sub){return `${TASK[sub].week}${PLAN.title?`\nПлан: ${PLAN.title}`:""}\n\n${daysWith(sub).map(d=>dayBlock(d,sub)).join("\n\n")}`}
+function copyBtn(attr,sub,label,ghost){
+  const c=`btn${ghost?" ghost":""}`;
+  return dsUrl?`<a class="${c}" href="${esc(dsUrl)}" target="_blank" rel="noopener" data-${attr}="${sub}">${label}</a>`:`<button class="${c}" type="button" data-${attr}="${sub}">${label}</button>`;
 }
 function copyAllHTML(d,sub){
   if(!COPY_SUBS[sub]||!slotsOf(d,"instagram",sub).length)return "";
-  const b=dsUrl?`<a class="btn" href="${esc(dsUrl)}" target="_blank" rel="noopener" data-copyall="${sub}">СКОПІЮВАТИ ВСЕ</a>`:`<button class="btn" type="button" data-copyall="${sub}">СКОПІЮВАТИ ВСЕ</button>`;
-  return `<section class="copyall" aria-label="Скопіювати всі тексти">${b}<span class="camsg" role="status"></span></section>`;
+  const week=daysWith(sub).length>1?copyBtn("copyweek",sub,"СКОПІЮВАТИ ТИЖДЕНЬ",true):"";
+  return `<section class="copyall" aria-label="Скопіювати всі тексти">${copyBtn("copyall",sub,"СКОПІЮВАТИ ВСЕ")}${week}<span class="camsg" role="status"></span></section>`;
 }
 // Копіюємо одразу, синхронно (до відкриття нової вкладки), запасний шлях — Clipboard API.
 function copyNow(t){
@@ -319,10 +334,11 @@ function copyNow(t){
   document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();
   return ok?Promise.resolve(true):(navigator.clipboard?navigator.clipboard.writeText(t).then(()=>true,()=>false):Promise.resolve(false));
 }
-async function copyAll(el,sub){
-  const d=dayOf(cur);if(!d)return;
-  const ok=await copyNow(copyAllText(d,sub));
-  const no=slotsOf(d,"instagram",sub).map((s,k)=>state[s.id].status==="погоджено"?"":`С${k+1}`).filter(Boolean);
+function notApproved(d,sub,withDay){return slotsOf(d,"instagram",sub).map((s,k)=>state[s.id].status==="погоджено"?"":`${withDay?d.wd+" ":""}С${k+1}`).filter(Boolean)}
+async function copyAll(el,sub,week){
+  const d=dayOf(cur);if(!d&&!week)return;
+  const ok=await copyNow(week?copyWeekText(sub):copyAllText(d,sub));
+  const no=week?daysWith(sub).flatMap(x=>notApproved(x,sub,true)):notApproved(d,sub,false);
   const t=!ok?"Не вдалося скопіювати: виділіть тексти вручну":no.length?`Скопійовано, але не погоджено: ${no.join(", ")}`:"Скопійовано — встав у дизайн-системі";
   const m=el.closest(".copyall")?.querySelector(".camsg");if(!m)return;m.textContent=t;clearTimeout(m._t);m._t=setTimeout(()=>{m.textContent=""},ok&&!no.length?3000:6000);
 }
@@ -451,6 +467,7 @@ async function fixAll(){
 document.addEventListener("click",async e=>{
   if(e.target.closest("#fixall")){fixAll();return}
   const ca=e.target.closest("[data-copyall]");if(ca){copyAll(ca,ca.dataset.copyall);return}
+  const cw=e.target.closest("[data-copyweek]");if(cw){copyAll(cw,cw.dataset.copyweek,true);return}
   const day=e.target.closest("[data-day]");if(day){cur=day.dataset.day;renderWeek();renderPanel();return}
   const p=e.target.closest("[data-p]");if(p){curP=p.dataset.p;renderPanel();return}
   const sb=e.target.closest("[data-sub]");if(sb){curSub=sb.dataset.sub;renderPanel();return}
