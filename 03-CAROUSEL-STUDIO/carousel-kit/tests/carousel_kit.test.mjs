@@ -49,7 +49,7 @@ test("checkTextLimits catches long fields and too many items", () => {
 });
 
 test("parseArgs", () => {
-  assert.deepEqual(parseArgs(["a.json", "--out", "o", "--tokens", "t.json"]), { spec: "a.json", tokens: "t.json", out: "o" });
+  assert.deepEqual(parseArgs(["a.json", "--out", "o", "--tokens", "t.json"]), { spec: "a.json", tokens: "t.json", out: "o", format: null });
 });
 
 test("demo carousel renders and passes all checks", async () => {
@@ -267,4 +267,29 @@ test("validateTokens warns when approved body size is below body_min", () => {
   assert.ok(!validateTokens(tokens).warnings.some((w) => w.includes("body_min")));
   const noMin = { ...tokens, type_scale: { ...tokens.type_scale, body_min: undefined, body: 38 } };
   assert.ok(validateTokens(noMin).warnings.some((w) => w.includes("40px")), "default minimum 40px");
+});
+
+// ---------- сторіз ----------
+
+test("story format: 1080×1920, text under the profile name fails, no grid preview", async () => {
+  const dir = tmp();
+  const story = (top) => `<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><style>html,body{margin:0}
+.slide{position:relative;width:1080px;height:1920px;background:${tokens.colors.background};color:${tokens.colors.text};font-family:"${tokens.fonts.body.family}"}
+h1{position:absolute;left:120px;top:${top}px;margin:0;font-size:72px;font-family:"${tokens.fonts.heading.family}"}</style></head>
+<body><div class="slide"><h1>Сторіз і ї є ґ</h1></div></body></html>`;
+  fs.writeFileSync(path.join(dir, "ok.html"), story(800));
+  fs.writeFileSync(path.join(dir, "top.html"), story(150));
+  fs.writeFileSync(path.join(dir, "c.json"), JSON.stringify({ format: "story", tokens: path.join(KIT, "tokens.example.json"), slides: [{ type: "custom", html: "ok.html" }, { type: "custom", html: "top.html" }] }));
+  const { report, outDir } = await run({ spec: path.join(dir, "c.json"), out: path.join(dir, "out") });
+  assert.equal(report.canvas.height, 1920);
+  assert.equal(report.slides[0].status === "FAIL", false, JSON.stringify(report.slides[0].issues));
+  assert.ok(report.slides[1].issues.some((i) => i.code === "safe_zone"));
+  assert.ok(!fs.existsSync(path.join(outDir, "grid-preview.png")));
+  assert.match(fs.readFileSync(path.join(outDir, "report.md"), "utf8"), /Звіт перевірки сторіз/);
+});
+
+test("story format accepts only Design layouts", async () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, "c.json"), JSON.stringify({ format: "story", tokens: path.join(KIT, "tokens.example.json"), slides: [{ type: "cover", title: "Т" }] }));
+  await assert.rejects(run({ spec: path.join(dir, "c.json"), out: path.join(dir, "out") }), /лише макети з Design/);
 });

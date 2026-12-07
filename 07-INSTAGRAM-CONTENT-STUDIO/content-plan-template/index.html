@@ -29,6 +29,7 @@
   --danger-bg:#fff6f5;   /* фон підтвердження */
 }
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);overflow-x:clip}
 .band{padding:clamp(20px,4vw,48px) max(5vw,16px)}
 .wrap{max-width:1180px;margin:0 auto}
@@ -107,6 +108,12 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
 .warn{background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:14px}
 .sum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin-top:12px}
 @media(max-width:860px){.week{grid-template-columns:repeat(var(--days,7),minmax(100px,1fr));overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}.day{scroll-snap-align:start}}
+.design{margin-top:10px;border:2px dashed var(--line);border-radius:14px;padding:10px 14px}
+.design p{margin:0 0 4px;font-size:14px}
+.design .lead{font-weight:700;font-size:15px}
+.design a{color:var(--ink);font-weight:700}
+.designbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;background:var(--card);border:2px solid var(--brand);border-radius:14px;padding:10px 14px}
+.designbar p{margin:0;font-size:15px}
 .fixall{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}.fixall .btn{min-height:44px}#fixmsg{color:var(--soft);font-size:15px}
 </style>
 </head>
@@ -196,6 +203,7 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
       <li>Усе зберігається само: через 2 секунди після того, як ви перестали друкувати, і додатково кожні 5 хвилин.</li>
       <li>Коли натискаєте «погоджено», текст зберігається як нова версія. Версії видно під полем, будь-яку можна повернути.</li>
       <li>Під текстом — лічильник знаків і ліміт платформи. Жовтий — майже ліміт, червоний — задовго.</li>
+      <li>Сторіз і пост зі статусом «погоджено» можна передати на макет кнопкою «Макет»: запит одразу йде Claude коментарем біля тексту, і Claude робить макет на полотні Design у вашій дизайн-системі. Коли макет готовий, тут з'явиться посилання. Якщо Claude зараз не на зв'язку, кнопка скопіює повідомлення — вставте його в чат.</li>
       <li>«Повернути початковий» поверне перший варіант, але спершу запитає підтвердження. Поточний текст збережеться як версія.</li>
     </ul>
   </details>
@@ -204,6 +212,7 @@ textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px soli
 <main class="band" style="padding-top:0"><div class="wrap">
   <p class="warn" id="dbwarn" hidden>Збереження зараз недоступне в цьому перегляді. Правки залишаться лише на екрані, доки сторінку не перезавантажено.</p>
   <p class="autosave" id="autosave" role="status" hidden><span class="dot" aria-hidden="true"></span><span><b>Усе зберігається само:</b> через 2 секунди після того, як ви перестали друкувати, і додатково кожні 5 хв.<span id="lastsave"></span></span></p>
+  <div class="designbar" id="designbar" hidden><p id="designcount"></p><button class="btn" type="button" id="designcopy">Скопіювати повідомлення для чату</button><span id="designmsg" role="status"></span></div>
   <div class="fixall" id="fixbar" hidden><button class="btn" type="button" id="fixall">Виправити все</button><span id="fixmsg" role="status"></span></div>
   <section class="panel" id="panel" aria-live="polite"></section>
   <div class="sum" id="sum"></div>
@@ -233,8 +242,8 @@ function slotsOf(day,platform,sub){
 function allSlots(day){const out=[];for(const p of platforms){if(p==="instagram")for(const [s] of IG_SUBS)out.push(...slotsOf(day,p,s));else out.push(...slotsOf(day,p))}return out}
 
 const state={};
-for(const d of PLAN.days)for(const s of allSlots(d))state[s.id]={initial:s.text||"",text:s.text||"",status:"чернетка",comment:"",updated:"",dirty:false,versions:[],msg:"",ok:false,confirm:false};
-let cur=PLAN.days[0]?.id,curP=platforms[0],curSub="stories",db=null,sample=null,lastSave="",touched=false;const busy=new Set(),timers={};
+for(const d of PLAN.days)for(const s of allSlots(d))state[s.id]={initial:s.text||"",text:s.text||"",status:"чернетка",comment:"",updated:"",dirty:false,versions:[],msg:"",ok:false,confirm:false,design:"",designAt:"",designUrl:""};
+let cur=PLAN.days[0]?.id,curP=platforms[0],curSub="stories",db=null,sample=null,comments=null,lastSave="",touched=false;const busy=new Set(),timers={};
 const dayOf=id=>PLAN.days.find(d=>d.id===id);
 function slotMeta(id){for(const d of PLAN.days)for(const s of allSlots(d))if(s.id===id)return {day:d.id,...s};return null}
 
@@ -288,8 +297,65 @@ function fieldHTML(s){
       <button class="btn ghost" type="button" data-act="reset">Повернути початковий</button>
       <span class="saved${st.ok?" ok":""}" role="status">${esc(st.msg||savedText(st))}</span>
     </div>
+    ${designHTML(s,st)}
     ${st.confirm?`<div class="confirm" role="group" aria-label="Підтвердження"><p>Повернути перший варіант тексту?</p><span>Поточний текст не зникне: він збережеться як версія, і його можна буде повернути.</span><div class="actions"><button class="btn danger" type="button" data-act="reset-yes">Так, повернути</button><button class="btn ghost" type="button" data-act="reset-no">Скасувати</button></div></div>`:""}
     ${versionsHTML(st)}</article>`;
+}
+// Кнопка «Макет» (макет у Design): лише для сторіз і поста Instagram і лише для погодженого тексту.
+// Натискання одразу надсилає запит Claude коментарем біля поля (comments.sendToClaude): design = "надіслано".
+// Якщо надіслати не можна (немає сесії Claude, немає дозволу) — запасний шлях: design = "чекає" і повідомлення для чату.
+// "готово" (з посиланням designUrl) записує Claude, коли полотно зроблено.
+const DESIGN_SUBS={stories:"Сторіз",post:"Пост"};
+const canDesign=m=>m&&m.platform==="instagram"&&DESIGN_SUBS[m.sub];
+const safeUrl=u=>/^https:\/\/claude\.ai\//.test(u||"")?u:"";
+function designHTML(s,st){
+  if(!canDesign(s)||st.status!=="погоджено")return "";
+  if(st.design==="надіслано")return `<div class="design"><p class="lead">Claude робить макет…</p><p>Запит надіслано${st.designAt?" "+fmtDate(st.designAt):""}. Коли макет буде готовий, тут з'явиться посилання на полотно, а відповідь Claude — у коментарі біля цього тексту.</p></div>`;
+  if(st.design==="чекає")return `<div class="design"><p class="lead">Чекає на макет у Design</p><p>Скопіюйте повідомлення і вставте в чат із Claude. Макети для всіх позначених текстів буде зроблено разом.</p>
+    <div class="actions"><button class="btn" type="button" data-act="design-copy">Скопіювати повідомлення для чату</button><button class="btn ghost" type="button" data-act="design-cancel">Скасувати</button></div></div>`;
+  if(st.design==="готово"){const u=safeUrl(st.designUrl);return `<div class="design"><p class="lead">✓ Макет готовий${st.designAt?" · "+fmtDate(st.designAt):""}</p>${u?`<p><a href="${esc(u)}" target="_blank" rel="noopener">Відкрити полотно Design</a></p>`:"<p>Посилання на полотно — у чаті з Claude.</p>"}
+    <div class="actions"><button class="btn ghost" type="button" data-act="design">Новий макет</button></div></div>`}
+  return `<div class="actions"><button class="btn" type="button" data-act="design">Макет</button></div>`;
+}
+function designWaiting(){const out=[];for(const d of PLAN.days)for(const s of allSlots(d))if(canDesign(s)&&state[s.id].design==="чекає"&&state[s.id].status==="погоджено")out.push({d,s});return out}
+function designPrompt(){
+  const list=designWaiting();if(!list.length)return "";
+  const lines=list.map(({d,s})=>`- ${d.wd}, ${d.num} «${d.title}»: ${DESIGN_SUBS[s.sub]}, ${s.label}${s.fmt?` (${s.fmt})`:""} [${s.id}]`);
+  return `Зроби макети в Design за контент-планом «${PLAN.title||"Контент-план"}». Тексти погоджені, беремо їх зі сторінки:\n${lines.join("\n")}`;
+}
+function designOne(id){
+  const m=slotMeta(id),d=dayOf(m.day);
+  return `Зроби макет у Design за контент-планом «${PLAN.title||"Контент-план"}»: ${d.wd}, ${d.num} «${d.title}», ${DESIGN_SUBS[m.sub]}, ${m.label}${m.fmt?` (${m.fmt})`:""} [${id}]. Текст погоджений, бери його з бази сторінки (drafts/${id}). Натискання «Макет» — дозвіл одразу почати.`;
+}
+// Спершу — автоматично: коментар біля поля, надісланий Claude. Викликається лише з натискання кнопки.
+async function requestDesign(id){
+  if(busy.has(id))return;
+  let sent=false,why="";
+  if(comments&&typeof comments.sendToClaude==="function"){
+    busy.add(id);lock(id,true);setMsg(id,"Надсилаю Claude…");
+    try{
+      const can=await comments.canSendToClaude();
+      if(can==="available"){const anchor=await comments.anchorFor(boxOf(id));await comments.sendToClaude({anchor,text:designOne(id)});sent=true}
+      else why=can==="no_session"?"Claude зараз не на зв'язку":"надіслати Claude звідси не можна";
+    }catch(e){why=e&&e.code==="consent_required"?"сторінка не отримала дозволу писати коментарі":e&&e.code==="rate_limited"?"забагато запитів":"не вдалося надіслати"}
+    finally{busy.delete(id);lock(id,false)}
+  }
+  if(sent){await setDesign(id,"надіслано");return}
+  await setDesign(id,"чекає");
+  if(why)setMsg(id,`Автоматично не вийшло (${why}). Повідомлення скопійоване, вставте його в чат`);
+}
+function renderDesignBar(){const n=designWaiting().length;$("#designbar").hidden=!n;if(n)$("#designcount").textContent=`На макет у Design чекає: ${n}`}
+async function copyDesign(id){
+  const t=designPrompt();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(_){}
+  const msg=ok?"Скопійовано. Вставте в чат із Claude":"Не вдалося скопіювати. Напишіть у чат: «Зроби макети в Design за контент-планом»";
+  if(id)setMsg(id,msg,ok);else $("#designmsg").textContent=msg;
+}
+async function setDesign(id,val){
+  const st=state[id];st.design=val;st.designAt=val?new Date().toISOString():"";if(val!=="готово")st.designUrl="";st.dirty=true;touched=true;
+  refreshBox(id);renderDesignBar();setMsg(id,"Зберігаю…");const r=await persist(id);
+  if(val==="надіслано")setMsg(id,r==="ok"?"✓ Надіслано Claude":"Надіслано Claude, але позначку на сторінці не збережено",r==="ok");
+  else if(val==="чекає"){await copyDesign(id);if(r!=="ok")setMsg(id,"Позначку не збережено. Повідомлення скопійоване, вставте його в чат")}
+  else setMsg(id,...resultMsg(r,"✓ Позначку прибрано"));
 }
 function savedText(st){return st.dirty?"Є незбережені зміни":(st.updated?"Збережено "+fmtDate(st.updated):"")}
 function countLabel(d,p,sub){return slotsOf(d,p,sub).length}
@@ -336,10 +402,10 @@ function markSaved(iso){lastSave=iso;const el=$("#lastsave");if(el)el.textConten
 async function persist(id){
   clearTimeout(timers[id]);delete timers[id];
   const st=state[id],m=slotMeta(id);st.updated=new Date().toISOString();
-  if(!db){st.dirty=false;renderWeek();renderSum();return "local"}
-  try{await db.collection("drafts").doc(id).set({card:m.day,platform:m.platform,format:m.sub||"",slot:m.label,type:m.type||"",initial:st.initial,text:st.text,status:st.status,comment:st.comment,updated:st.updated,versions:st.versions});st.dirty=false;markSaved(st.updated);return "ok"}
+  if(!db){st.dirty=false;renderWeek();renderSum();renderDesignBar();return "local"}
+  try{await db.collection("drafts").doc(id).set({card:m.day,platform:m.platform,format:m.sub||"",slot:m.label,type:m.type||"",initial:st.initial,text:st.text,status:st.status,comment:st.comment,updated:st.updated,versions:st.versions,design:st.design,designAt:st.designAt,designUrl:st.designUrl});st.dirty=false;markSaved(st.updated);return "ok"}
   catch(e){st.dirty=true;return "fail"}
-  finally{renderWeek();renderSum()}
+  finally{renderWeek();renderSum();renderDesignBar()}
 }
 const resultMsg=(r,okText)=>r==="local"?["Збережено лише на екрані",false]:r==="fail"?["Не вдалося зберегти, спробую ще раз за 5 хв",false]:[okText,true];
 async function autoSave(id){
@@ -359,6 +425,7 @@ window.addEventListener("beforeunload",e=>{
 async function setStatus(id,status){
   const st=state[id];if(st.status===status||busy.has(id))return;
   st.status=status;st.dirty=true;touched=true;
+  if(status!=="погоджено"&&(st.design==="чекає"||st.design==="надіслано")){st.design="";st.designAt=""}   // текст знову в роботі — макет не робимо
   const v=status==="погоджено"?addVersion(id):null;
   refreshBox(id,`[data-st="${status}"]`);setMsg(id,"Зберігаю…");
   const r=await persist(id);
@@ -368,7 +435,7 @@ async function setStatus(id,status){
 async function restoreText(id,text,note,doneMsg){
   const st=state[id];
   if(st.text!==text)addVersion(id,note);
-  st.text=text;if(st.status==="погоджено")st.status="на правках";
+  st.text=text;if(st.status==="погоджено")st.status="на правках";if(st.design==="чекає"||st.design==="надіслано"){st.design="";st.designAt=""}
   st.confirm=false;st.dirty=true;touched=true;refreshBox(id);setMsg(id,"Зберігаю…");
   const r=await persist(id);setMsg(id,...resultMsg(r,doneMsg));
 }
@@ -394,7 +461,7 @@ async function fixSlot(id){
     const r=await sample(prompt,{modelTier:"default",cache:false,onText:({text})=>{if(text&&text!=="Thinking...")setText(id,text)}});
     const out=(r.text||"").trim();if(!out)throw {message:"порожня відповідь"};
     addVersion(id,"до виправлення");
-    st.text=out;setText(id,out);st.fixedFor=st.comment;if(st.status==="погоджено")st.status="на правках";st.dirty=true;touched=true;ok=true;
+    st.text=out;setText(id,out);st.fixedFor=st.comment;if(st.status==="погоджено")st.status="на правках";if(st.design==="чекає"||st.design==="надіслано"){st.design="";st.designAt=""}st.dirty=true;touched=true;ok=true;
   }catch(e){st.text=before;setText(id,before);
     setMsg(id,e&&e.code==="rate_limited"?"Забагато запитів, спробуйте за хвилину":e&&e.code==="not_granted"?"Виправлення не дозволене в цьому перегляді":"Не вдалося виправити, спробуйте ще раз")}
   finally{busy.delete(id);lock(id,false)}
@@ -414,12 +481,16 @@ async function fixAll(){
 }
 document.addEventListener("click",async e=>{
   if(e.target.closest("#fixall")){fixAll();return}
+  if(e.target.closest("#designcopy")){copyDesign();return}
   const day=e.target.closest("[data-day]");if(day){cur=day.dataset.day;renderWeek();renderPanel();return}
   const p=e.target.closest("[data-p]");if(p){curP=p.dataset.p;renderPanel();return}
   const sb=e.target.closest("[data-sub]");if(sb){curSub=sb.dataset.sub;renderPanel();return}
   const stb=e.target.closest("[data-st]");if(stb){setStatus(stb.closest("[data-slot]").dataset.slot,stb.dataset.st);return}
   const a=e.target.closest("[data-act]");if(!a)return;const box=a.closest("[data-slot]"),id=box.dataset.slot,st=state[id];
   if(a.dataset.act==="fix")fixSlot(id);
+  if(a.dataset.act==="design")requestDesign(id);
+  if(a.dataset.act==="design-cancel")setDesign(id,"");
+  if(a.dataset.act==="design-copy")copyDesign(id);
   if(a.dataset.act==="copy"){try{await navigator.clipboard.writeText(st.text);setMsg(id,"Скопійовано")}catch(_){setMsg(id,"Не вдалося скопіювати: виділіть текст вручну")}}
   if(a.dataset.act==="reset"){if(st.text===st.initial){setMsg(id,"Це вже перший варіант");return}st.confirm=true;refreshBox(id,'[data-act="reset-yes"]')}
   if(a.dataset.act==="reset-no"){st.confirm=false;refreshBox(id,'[data-act="reset"]')}
@@ -438,6 +509,7 @@ window.addEventListener("resize",growAll);
 const showFix=()=>{document.querySelectorAll('[data-act="fix"]').forEach(b=>b.hidden=!sample);$("#fixbar").hidden=!sample};
 renderHead();renderWeek();renderPanel();renderSum();
 (async()=>{try{sample=window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(e){sample=null}showFix()})();
+(async()=>{try{comments=window.claude&&window.claude.use?await window.claude.use("comments"):null}catch(e){comments=null}})();
 (async()=>{
   const timer=setTimeout(()=>{if(!db)$("#dbwarn").hidden=false},10000);
   try{db=window.claude&&window.claude.use?await window.claude.use("db"):null}catch(e){db=null}
@@ -447,8 +519,9 @@ renderHead();renderWeek();renderPanel();renderSum();
     for(const doc of (snap.docs||[])){const v=doc.data?doc.data():doc,s=state[doc.id];if(!s||s.dirty||timers[doc.id]||busy.has(doc.id))continue;
       if(typeof v.text==="string")s.text=v.text;if(STATUSES.includes(v.status))s.status=v.status;if(typeof v.comment==="string")s.comment=v.comment;
       if(typeof v.updated==="string"){s.updated=v.updated;if(!lastSave||v.updated>lastSave)markSaved(v.updated)}
+      if(["","чекає","надіслано","готово"].includes(v.design??""))s.design=v.design||"";if(typeof v.designAt==="string")s.designAt=v.designAt;if(typeof v.designUrl==="string")s.designUrl=v.designUrl;
       if(Array.isArray(v.versions))s.versions=v.versions.filter(x=>x&&typeof x.text==="string"&&Number.isFinite(x.n))}
-    renderWeek();renderSum();const a=document.activeElement;if(!a||!a.closest("[data-slot]"))renderPanel();
+    renderWeek();renderSum();renderDesignBar();const a=document.activeElement;if(!a||!a.closest("[data-slot]"))renderPanel();
   },()=>{$("#dbwarn").hidden=false});
 })();
 }
