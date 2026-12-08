@@ -1,4 +1,5 @@
 """Tests for REEL AI STUDIO V2 inserts. Synthetic media only; no private footage."""
+import argparse
 import importlib.util
 import json
 import re
@@ -673,6 +674,100 @@ class TransitionTests(unittest.TestCase):
         v2.transitions.validate(plan["transitions"], tl, 20.0, 3.0, v2.ToolkitError)
 
 
+fit = v2.subfit
+ZONES_PX = fit.zone_boxes(look.SAFE_ZONES)
+FIT_HEAD = ("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 0\n\n[V4+ Styles]\n"
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, "
+            "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            "Style: S,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00151515,&H64000000,1,0,1,4,1,2,140,140,500,1\n\n"
+            "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
+
+
+class SubtitleFitTests(unittest.TestCase):
+    def test_shift_takes_the_shorter_way_off_the_face(self):
+        face = [{"x": 300, "y": 900, "w": 480, "h": 400}]
+        below = {"x": 140, "y": 1250, "w": 700, "h": 60}      # overlaps the chin: just below is shorter
+        dy = fit.choose_shift(below, face, ZONES_PX)
+        self.assertEqual(dy, 900 + 400 + fit.FACE_GAP - 1250)
+        above = {"x": 140, "y": 880, "w": 700, "h": 60}       # overlaps the forehead: just above is shorter
+        self.assertLess(fit.choose_shift(above, face, ZONES_PX), 0)
+        clear = {"x": 140, "y": 1400, "w": 700, "h": 60}
+        self.assertEqual(fit.choose_shift(clear, face, ZONES_PX), 0.0)
+
+    def test_shift_never_goes_into_the_interface_zones(self):
+        face = [{"x": 200, "y": 260, "w": 680, "h": 1200}]     # face fills the frame: no free place at this size
+        self.assertIsNone(fit.choose_shift({"x": 140, "y": 1300, "w": 700, "h": 200}, face, ZONES_PX))
+        tall_face = [{"x": 300, "y": 900, "w": 480, "h": 540}]  # just below would enter the caption zone: go above
+        dy = fit.choose_shift({"x": 140, "y": 1350, "w": 700, "h": 68}, tall_face, ZONES_PX)
+        self.assertLess(dy, 0)
+
+    def test_band_and_frame_problems(self):
+        self.assertEqual(fit.bring_into_band({"x": 140, "y": 1480, "w": 600, "h": 80}, ZONES_PX),
+                         fit.band(ZONES_PX)[1] - 1560)
+        self.assertIsNone(fit.bring_into_band({"x": 140, "y": 100, "w": 600, "h": 1500}, ZONES_PX))
+        probs = fit.frame_problems({"x": 10, "y": 1500, "w": 1060, "h": 100}, ZONES_PX, look.ZONE_NAMES)
+        self.assertIn("виходить за край кадру", probs)
+        self.assertTrue(any("підпис і кнопки внизу" in p for p in probs))
+        self.assertEqual(fit.frame_problems({"x": 140, "y": 1300, "w": 700, "h": 100}, ZONES_PX, look.ZONE_NAMES), [])
+
+    def test_alpha_bbox(self):
+        frame = bytearray(fit.W * fit.H)
+        for y in range(1300, 1350):
+            frame[y * fit.W + 200:y * fit.W + 600] = b"\xff" * 400
+        frame[10 * fit.W + 5] = 10   # a faint shadow pixel does not count
+        self.assertEqual(fit.alpha_bbox(bytes(frame)), {"x": 200.0, "y": 1300.0, "w": 400.0, "h": 50.0})
+        self.assertIsNone(fit.alpha_bbox(bytes(fit.W * fit.H)))
+
+    def test_adjust_keeps_words_and_timing(self):
+        _, styles, events = fit.parse(FIT_HEAD + "Dialogue: 0,0:00:01.00,0:00:02.00,S,,0,0,0,,{\\fs80}Слово{\\r} друге\n"
+                                      "Dialogue: 0,0:00:01.00,0:00:02.00,S,,0,0,0,,{\\pos(140,1250)\\clip(0,1240,1080,1320)}Мітка\n")
+        self.assertEqual(styles["S"], {"size": 62.0, "align": 2, "margin_v": 500})
+        line = fit.adjust_event(events[0], styles["S"], 0.8, -100, None)
+        self.assertTrue(line.startswith("Dialogue: 0,0:00:01.00,0:00:02.00,S,,0,0,600,"))   # bottom-aligned: margin grows
+        self.assertIn("\\fs64", line)
+        self.assertIn("\\r\\fs49.6", line)
+        self.assertEqual(re.sub(r"\{[^}]*\}", "", line.split(",", 9)[9]), "Слово друге")
+        moved = fit.adjust_event(events[1], styles["S"], 1.0, 50, None)
+        self.assertIn("\\pos(140,1300)", moved)
+        self.assertIn("\\clip(0,1290,1080,1370)", moved)   # frame edges stay, the mask moves with the text
+
+    def test_groups_and_samples(self):
+        _, _, events = fit.parse(FIT_HEAD + "Dialogue: 0,0:00:00.20,0:00:01.00,S,,0,0,0,,а\n"
+                                 "Dialogue: 0,0:00:01.00,0:00:02.00,S,,0,0,0,,а б\nDialogue: 0,0:00:02.20,0:00:03.00,S,,0,0,0,,в\n")
+        groups = fit.group_events(events, [{"start": 0.2, "end": 2.0}, {"start": 2.2, "end": 3.0}])
+        self.assertEqual(groups, [[0, 1], [2]])
+        frames = fit.sample_frames(events, groups[0])
+        self.assertTrue(all(0.2 <= n / fit.FPS < 2.0 for n in frames))
+        self.assertEqual(len(frames), 2)
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg is not installed")
+    def test_measured_fit_moves_and_shrinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ass = FIT_HEAD + ("Dialogue: 0,0:00:00.20,0:00:01.50,S,,0,0,0,,Короткий рядок\n"
+                              "Dialogue: 0,0:00:01.60,0:00:03.00,S,,0,0,0,,{\\fs96}НАЙНЕЙМОВІРНІШИЙ\n")
+            segs = [{"start": 0.2, "end": 1.5, "text": "Короткий рядок"}, {"start": 1.6, "end": 3.0, "text": "НАЙНЕЙМОВІРНІШИЙ"}]
+            face = lambda seg: {"status": "ok", "faces": [{"x": 300, "y": 1000, "w": 480, "h": 390}]} if seg["start"] < 1 \
+                else {"status": "skipped", "reason": "повноекранна вставка", "faces": []}
+            res = fit.fit(ass, segs, Path(tmp), look.SAFE_ZONES, look.ZONE_NAMES, face)
+            first, second = res["subtitles"]
+            self.assertNotEqual(first["shift_px"], 0)                     # moved off the face
+            self.assertFalse(first["problems"])
+            self.assertLess(second["scale"], 1.0)                        # the giant word was drawn smaller
+            self.assertLessEqual(second["box"]["x"] + second["box"]["w"], fit.W - fit.FRAME_PAD)
+            self.assertEqual(res["issues"], [])
+            self.assertTrue(any("не перевірено" in n for n in res["notes"]))
+            again = re.findall(r"^Dialogue:.*$", res["ass"], re.M)
+            self.assertEqual([re.sub(r"\{[^}]*\}", "", l.split(",", 9)[9]) for l in again], ["Короткий рядок", "НАЙНЕЙМОВІРНІШИЙ"])
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg is not installed")
+    def test_what_cannot_fit_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ass = FIT_HEAD + "Dialogue: 0,0:00:00.20,0:00:01.50,S,,0,0,0,,{\\fs200}НАЙНЕЙМОВІРНІШИЙНАЙНЕЙМОВІРНІШИЙ\n"
+            res = fit.fit(ass, [{"start": 0.2, "end": 1.5, "text": "x"}], Path(tmp), look.SAFE_ZONES, look.ZONE_NAMES, None)
+            self.assertEqual(res["subtitles"][0]["scale"], min(fit.SHRINK_STEPS))
+            self.assertTrue(any("0.20–1.50 с" in i and "край кадру" in i for i in res["issues"]))
+
+
 @unittest.skipUnless(HAS_FFMPEG, "ffmpeg is required")
 class RenderTests(unittest.TestCase):
     def test_render_with_checklist_after_cuts(self):
@@ -961,6 +1056,47 @@ class RenderTests(unittest.TestCase):
                                      "--output", str(t / "o3.mp4")], capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
             self.assertIn("not approved", result.stderr)
+
+    def test_render_keeps_subtitles_off_the_face(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=720x1280:r=30:d=3",
+                            "-f", "lavfi", "-i", "sine=duration=3", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                            "-c:a", "aac", str(t / "s.mp4")], check=True)
+            subs = {"version": 1, "language": "uk", "segments": [
+                {"start": 0.3, "end": 2.6, "parts": [{"text": "Субтитр під обличчям", "style": "normal"}]}]}
+            (t / "subs.json").write_text(json.dumps(subs, ensure_ascii=False), encoding="utf-8")
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "s.mp4"), "--subtitles", str(t / "subs.json"),
+                            "--approval", str(t / "approval.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            (t / "plan.json").write_text(json.dumps({"version": 1, "fps": 30, "cuts": [], "zoom_events": [], "titles": [],
+                                                     "look": {"subtitle_preset": "karaoke"}}))
+            face = {"x": 300, "y": 1000, "w": 480, "h": 390}
+            ns = lambda out, faces, allow=False: argparse.Namespace(
+                input=str(t / "s.mp4"), plan=str(t / "plan.json"), approval=str(t / "approval.json"), subtitles=str(t / "subs.json"),
+                config=None, output=str(t / out), transcript=None, loudnorm=False, safe_zone_report=None, cover_approval=None,
+                clean_preview=False, workspace=None, subtitle_fit_report=str(t / "fit.json"), allow_subtitle_issues=allow,
+                face_sampler=lambda src, a, b, n=4: {"status": "ok", "samples": n, "faces": faces})
+            v2.command_render(ns("o.mp4", [face]))
+            v2.command_render(argparse.Namespace(**{**vars(ns("o-sheet.mp4", [face])), "subtitle_sheet": str(t / "sheet.png")}))
+            self.assertTrue((t / "sheet.png").is_file())
+            dims = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0",
+                                   str(t / "sheet.png")], capture_output=True, text=True).stdout.strip()
+            self.assertEqual(dims, f"{fit.SHEET_COLS * fit.SHEET_TILE[0] + (fit.SHEET_COLS - 1) * 8},{fit.SHEET_TILE[1]}")
+            report = json.loads((t / "fit.json").read_text(encoding="utf-8"))
+            sub = report["subtitles"][0]
+            self.assertEqual(report["issues"], [])
+            self.assertNotEqual(sub["shift_px"], 0)
+            box = sub["box"]
+            self.assertFalse(box["y"] < face["y"] + face["h"] and face["y"] < box["y"] + box["h"])
+            self.assertTrue((t / "o.mp4").exists())
+            # a face over the whole free band: nothing rendered, the time code is named; renders only when accepted
+            big = {"x": 100, "y": 220, "w": 880, "h": 1300}
+            with self.assertRaises(v2.ToolkitError) as err:
+                v2.command_render(ns("o2.mp4", [big]))
+            self.assertIn("0.30–2.60 с", str(err.exception))
+            self.assertFalse((t / "o2.mp4").exists())
+            v2.command_render(ns("o3.mp4", [big], allow=True))
+            self.assertTrue((t / "o3.mp4").exists())
 
     def test_render_refuses_without_approval(self):
         with tempfile.TemporaryDirectory() as tmp:

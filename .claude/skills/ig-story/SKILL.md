@@ -98,6 +98,10 @@ accounts, through Instagram's own tools and approved partners. Bulk DMing
 people who did not interact is not, and it is what gets accounts restricted.
 The rule is simple: **they act first, then you reply.**
 
+## AI LAB: перевірка тексту кадрів до погодження
+
+Перед тим як показати сторілет людині, перевір текст кадрів за `03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md`, розділ 8: 2–3 ознаки готового результату на брифі, `copy_fit.mjs` з `"format": "story"` (`"sticker": true` на кадрі з наліпкою) — чи вміститься текст і чи не звучить як шаблон. Виправ FAIL і шаблонні місця до показу; у повідомленні — один рядок про результат.
+
 ## Output
 
 The frames in order, each with what is on screen, what is said, and which
