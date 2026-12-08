@@ -1,11 +1,11 @@
 {
- "version": "2026-12-08-3df34bc",
+ "version": "2026-12-08-eefa66d",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "aa85bb7cdeae3ae6a725874eac9c1c6a3d17bbf7d5619a3ba415a4025b308ad8",
   ".claude/settings.json": "3717e4eb9f30edd523ec0c5c09aafa815eeeb361ddf45b07f83906ea86fe3fab",
   ".claude/skills/ai-lab-update/SKILL.md": "256161c30c4ee7e23a64fd5fd5e08a1aecb64b80e70a1cbaef824ce912710f79",
-  ".claude/skills/app-builder/SKILL.md": "6518edd61c2d375edc3d7e84ce1c903286d540ab1f24f99f2c47e40c2ee194e9",
-  ".claude/skills/carousel-studio/SKILL.md": "2d580ab6fd76d2597657c368a32b25414972f612a77e66c5c31170d5da8b102d",
+  ".claude/skills/app-builder/SKILL.md": "e71640a3bb1ac86f022eefe608c707a8b1dd0db463489c5448d93eb50b214f9d",
+  ".claude/skills/carousel-studio/SKILL.md": "59a292eb326dd81ede46649c91b2e68f927301dbb666c7016daae57f7b4074ad",
   ".claude/skills/carousel-studio/references/brain-dump-to-slides.md": "61d7943d236959a40c7f681e2aa1a096ebc49eb74ab16fb1e89d492c3a38ac9e",
   ".claude/skills/carousel-studio/references/carousel-kit.md": "7b3df101e0baf6d940a7ea4c5f1602c13dd5fa730561d2ba3d0955ff2701e1cb",
   ".claude/skills/carousel-studio/references/craft-and-polish.md": "7291004a7962b17197d5f7fd31ff8ddf9aa03ead534decd291b1b3fd5b8497ac",
@@ -14,7 +14,7 @@
   ".claude/skills/carousel-studio/references/export-and-results.md": "a91e4aef12c4632bd5db9aa79e78eeb3c5b46748791a0d1228188e40a2bc8577",
   ".claude/skills/carousel-studio/references/modes-and-concepts.md": "5d74b0833dd0b99c31b4bc27da2fde7b6cd9443557a7180361476a7600875753",
   ".claude/skills/carousel-studio/references/strategy-and-copy.md": "37bda36d226c2d1ea94363b68b88b32270d8b4ec8fcdccf9bcd07a01ff8814bb",
-  ".claude/skills/carousel-studio/references/visual-intake-and-photos.md": "eb093147fc40213047499b1288370249dfbf630f7317a39702e2e630b7b455a9",
+  ".claude/skills/carousel-studio/references/visual-intake-and-photos.md": "da82fdbc549ef92ca64022ecde1c89fb18bb1990fcfda57441a3ee84c2fa7be5",
   ".claude/skills/competitor-profiling/SKILL.md": "e87f232eba6b6ed83363bedda12c47410b110d682a2cd64223e6847175f60902",
   ".claude/skills/competitor-profiling/references/templates.md": "710d78cb519012eb7e39f63643e22d7b9026c91c569262b44c45535c10717a91",
   ".claude/skills/competitor-profiling/references/tool-reference.md": "fda64910bc1b3a2bc7df21c15701220849b4b79a58a51f9d3ccae1b7311dbd79",
@@ -44,7 +44,7 @@
   ".claude/skills/ig-carousel/SKILL.md": "9d8b29c0b6026e590bdfd0d9642eb25b95d5d3701e95e38235e1754a84f2017a",
   ".claude/skills/ig-comment/SKILL.md": "3f6faf0c0c33cacb5169907cc5d3f0e6e425ffcb0ecf7a7b9eee39095d121e50",
   ".claude/skills/ig-dm/SKILL.md": "c8c68eec94ddabc10d0778e91c130675f1b023f4a4bd84248f054b1857b627af",
-  ".claude/skills/ig-grid-planner/SKILL.md": "2b81ea9afae0d359ae8c025ede58aed13a733e8ed452f343fc2bd5eb178f3b59",
+  ".claude/skills/ig-grid-planner/SKILL.md": "296764ee8c501b3fca6d81a6900df5e57bd9857cddd1c6213c959405026207bc",
   ".claude/skills/ig-human/SKILL.md": "af5a7d17ec3251f811f92d7e89405c093acc9e78545ba1ca685825d4fcb06cac",
   ".claude/skills/ig-human/detect.py": "d8cf740741968f25ce49ec6cc65538f53e97f28f6f2ce21b7f21864475fe2075",
   ".claude/skills/ig-human/humanize.py": "d1c579613d9201f0f77e09978d870e3454092b94b4cfecfbb4465c4f0f198283",
@@ -61,7 +61,7 @@
   ".claude/skills/ig-story/SKILL.md": "5618ad27781dfdde24eb327d3a2b78ad7a852b7f3ec4352a8c3eb6e1923bdf49",
   ".claude/skills/ig-viral/SKILL.md": "0b9b50a8bffa149b8c4941d1da8a88509d8f66f86bf6eb9505bc4fda340e0f90",
   ".claude/skills/ig-viral/swipe.py": "ad8537fc13f8fb7c49bd8f6a43260710e798f8f022cc7e5e35a1c21649347f37",
-  ".claude/skills/instagram-content/SKILL.md": "68d5a6348a5b012c5381a75a8308eefb37e3941e6eeac2975475f5fcd1a95def",
+  ".claude/skills/instagram-content/SKILL.md": "c7ec53ea6d016eb959d8a61867fe56868afb79b2d7f21359e40deadb194aafbd",
   ".claude/skills/launch/SKILL.md": "4b0254fc884632c67a4f4f4e27013f63843da1beb67a2d78b1e6c6f52b51df94",
   ".claude/skills/launch/references/shipped-changes.md": "873c79d17d3f428147348a9cc2a5e3d6bb8282cf13fc8a143d539840e8abaa96",
   ".claude/skills/launch/references/site-launch-qa.md": "aac0447d0d518468e86e971f4e781b61ee05e81dada402e2edcef709cc6418ab",
@@ -198,18 +198,18 @@
   ".claude/skills/social/references/short-form-video.md": "04b567900eaac90833f3abf370a3e1c4d650f83a0672108e07a7f01bde3a64ad",
   ".claude/skills/social/references/x-algorithm.md": "943b2c5a819aad53ebf62a1652adc47956d6fdf738e18cd98eeb609819a66180",
   ".claude/skills/status/SKILL.md": "1f86eb3295b28c9906701cd96db79631974427a84fef7db40d04c27580d00368",
-  ".claude/skills/telegram-studio/SKILL.md": "3fc6e8ad2d5823308ea0b6c926beb85530e277d390d748fb19c8b8e0acf9ebe1",
+  ".claude/skills/telegram-studio/SKILL.md": "a12fbcb5b5d33f1bfcf9ec4a048cf2b38c485ad3bb399fa7f0adbc27d904ceb7",
   ".claude/skills/telegram-studio/references/SOURCE.md": "be3cafa31a72d22f3e7bf4066faf59dfc84d9d9e4d80f63bc723ab223de28511",
   ".claude/skills/telegram-studio/references/formats.md": "ff17e2415c6569993c419566032fec22f55a395f15c011a8636b6b53d3c25c53",
   ".claude/skills/telegram-studio/references/launch-series.md": "87d46ad3603d53b92e44cf94aec9b0a34da782d3e59b8c754ec3c897b7906f94",
   ".claude/skills/telegram-studio/scripts/telegram_check.py": "8214fd38eb951716d27ae20e79037c7e7e9c1c75f7c93a19250f18816d076eaf",
-  ".claude/skills/threads-studio/SKILL.md": "a438158d10730f82f32222c4a80f724e7ea85fa91301ad9b003f557916acf234",
+  ".claude/skills/threads-studio/SKILL.md": "99e6565be7e4ed6db8092dc8583c5671a717c0eeeef824bd10f9d5b09010d897",
   ".claude/skills/threads-studio/references/SOURCE.md": "4d5d799532aeee7fde7a328524eb82f82a0501b33a13d1760845e071e5b52aac",
   ".claude/skills/threads-studio/references/hook-triggers.md": "1bc1d424532ad06c13410df9ad0e70587f0f24cb58930cdbbd9f689637bbeb55",
   ".claude/skills/threads-studio/references/post-formats.md": "a790960380516f88b834fe2edfb51559506c936d2db65302a15891e16ad64731",
   ".claude/skills/threads-studio/references/strategy.md": "4a12fc23142da4dca5030ccc1b31e5d5b45419319313c108b3f6efc5044308f5",
   ".claude/skills/video-studio-v2/EFFECTS-GUIDE_UA.md": "fa9a58e77f839dd33473f4a051c07b42d4d3d735ba235e42f80fca6495b92dc6",
-  ".claude/skills/video-studio-v2/SKILL.md": "b39f18b2742f4f6e6bf9fdf08f7354943324d01872880d7e291c7a80e173816d",
+  ".claude/skills/video-studio-v2/SKILL.md": "285a4f20691a0ec7faf2651ebf68fb356882c35bc3f3c105d56faac9a64f17d0",
   ".claude/skills/video-studio-v2/assets/reel-ai-studio.html": "6ed7190b98f6fef50d06587b0af6cbeaf13c7c9be681130c36fda068d3f8041e",
   ".claude/skills/video-studio/SKILL.md": "5d782b3b8835372bea656523518d23dfeee3f33dd0f62d5ce7e0c53515679f3f",
   ".claude/skills/video-studio/references/backend-notes.md": "92b9b4e0046e393e36ff18a2d19a41987b591a78616c21e9097cde7f8b0ed223",
@@ -221,7 +221,7 @@
   ".claude/skills/video-studio/references/style-from-references.md": "47105b77fc49d1ced0a5d1665586b7b297b1fc183ef6cc43e2f082405959ba34",
   ".claude/skills/video-studio/references/toolkit-v1.md": "dca9a01e02b1efb44331cde2131def04f10950a2799872b86bc827e1f6e39503",
   ".claude/skills/video-studio/references/voiceover-and-hook.md": "fbbb63fbe715bee3a516248b9752f394700cdf950253e7abb5ebed7166e9649b",
-  ".claude/skills/website-builder/SKILL.md": "9ca856ef05fa2699e62aa07b63d201bd3612798ed8a6ee430cfd9574817a467a",
+  ".claude/skills/website-builder/SKILL.md": "5a9108578b8ebf1f7e8c4eee5a094d9b91d120b4660a193c5e57ade72bde299a",
   ".env.example": "53c23ebc3562e738a15f2f1212eb9347048c9d6f134c07184b24ce3a6cb1b7f2",
   ".gitattributes": "607964054167e2c433796bf128dc5724c35bec7a7bb4579a94333372381aabe6",
   ".github/workflows/app-production-starter-tests.yml": "2df90976949b6fff18b02898e7fa8fefaf6cd7c5b1b3a8e71939e54f525ad966",
@@ -261,7 +261,7 @@
   "03-CAROUSEL-STUDIO/CAROUSEL_STUDIO_MASTER_PROMPT_UA_v2.md": "60f9fd152b782979ee679269fce84b9a862720b36635de6eed63b61977dd3143",
   "03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md": "f231a9f20c1eab54b453b9aa8f796dd0bf65df5ea9cba6e2c8b16f5d80c7abda",
   "03-CAROUSEL-STUDIO/DESIGN-SYSTEM-INTEGRATION.md": "bb6311b852bb548af6d827ba5e45534a8a835995eb70310bbdaae19e7450266f",
-  "03-CAROUSEL-STUDIO/FIRST-SESSION-AND-REPEAT-WORKFLOW_UA.md": "c07bc9692588a449a5b5c9fcf2b16999481ae1a5b18a5a644e6a706567e96625",
+  "03-CAROUSEL-STUDIO/FIRST-SESSION-AND-REPEAT-WORKFLOW_UA.md": "05a69a658c6c697b28681a60c84373f1f6247e41276b9c2543f5699315d2c7aa",
   "03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md": "c591d095c599849b9a7f458449b9a0260fb7c6e1cfcc017c2dd40fd15115d84e",
   "03-CAROUSEL-STUDIO/README.md": "8192d8c709e9575dd7cb3060c4d45d0a0bc4100f2cc3bb5e9a0f1039f683bcfe",
   "03-CAROUSEL-STUDIO/VISUAL-CAROUSEL-CONCEPTS.md": "23a87047a8e59776c267b61afa8605356fdfbdd77aea470c8a75869668230c6d",
@@ -369,8 +369,8 @@
   "06-WEBSITE-BUILDER/templates/WEBSITE_BRIEF_TEMPLATE.md": "c086b7525f2efea70afc0868231cb0ea8d99c0e454c989300fc8d30532ef5ee8",
   "07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md": "d37aa2e4a0a9e781b7dcf15b7a25319487335797081b41ffb82fd12699854e2f",
   "07-INSTAGRAM-CONTENT-STUDIO/INSTAGRAM-VISUAL-GRID-PLANNER.md": "8637ad330ce662cc06b1cf0881314fb2dfd7df2e965df2abaab2999d5324d52d",
-  "07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md": "ee129bc734f7c71682148bca2d8b8b60ccc3bbc0bfecaf1e22817fba470b0fa0",
-  "07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md": "1709a2febf0d848e76f5b179bec1cd6534f2ca20573e96216cb7d900af3266c9",
+  "07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md": "ef55a8e5530fd6be5ae752f2f28decf9241bd1d76e54beda78b2f74ad906adcf",
+  "07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md": "14f075e259858602e56105b3d8b130abfba1d57a9e159104735d138175df1850",
   "07-INSTAGRAM-CONTENT-STUDIO/MARKETING-INTELLIGENCE/CONTENT-FUNNEL-ENGINE.md": "c494a05185bf1f795ec52c2118abf306775773a5b8c6d08eb651263e7fa87a70",
   "07-INSTAGRAM-CONTENT-STUDIO/MARKETING-INTELLIGENCE/DEEP-CONTENT-GENERATOR.md": "8be9e9be91fc69bb57a4454491ec5e2bc19321e9dbe8eab48bee4856439e5130",
   "07-INSTAGRAM-CONTENT-STUDIO/MARKETING-INTELLIGENCE/HOOK-INTELLIGENCE.md": "f542c8c73aa764e6f52509579b279f6f653952f571b0d4e3bfeda66e26be1a35",
@@ -423,9 +423,9 @@
   "08-VIDEO-STUDIO/templates/EDITING-BLUEPRINT-TEMPLATE.md": "6bdc0d7d820b274cb7055dbdcea0bc97066f48905ab09b3f3629f3a3a150311e",
   "08-VIDEO-STUDIO/templates/VIDEO_BRIEF_TEMPLATE.md": "af2cf945c523d950c8855fc46ee66ed842666aa1b1f8397363dce80792d9094c",
   "09-SYSTEM-MENU/README.md": "88ca4fa99855836d2b7775d170bc06957057aaa4cfb1c3429d25b69d7f924fe8",
-  "09-SYSTEM-MENU/SKILLS-REGISTRY.json": "b8c4fbeef2c5520d4b5e14f807ae56e40b423034c1650e13a05b84e6516f95dd",
-  "CLAUDE.md": "de85b863c579f297e248fc2721b2004f3512c8bbb5c902706e60b412489fe773",
-  "PERSONAL-PROFILES/README.md": "1e95214c786960c3b39e577a2021c31bc36754bac4c87e7f69c826ea239e75f5",
+  "09-SYSTEM-MENU/SKILLS-REGISTRY.json": "f2b2353f5a7ae98b4b6f3b09756e961a45450cf5ddcab3f1ef478e03d96ee8fe",
+  "CLAUDE.md": "802634ba16211c03e66bb9aac797a6b78d5eff968579112b52ceabc90e461627",
+  "PERSONAL-PROFILES/README.md": "34f1bd55169ec079b9d045680b2d05b3a1a71b2ac9e83dc5d30049f705fa5c37",
   "PERSONAL-PROFILES/USER-WORKING-RULES.md": "36dba659173ee0a0a7cd618005aade437931a095a3e07bd1e4f7946f9f72c947",
   "PERSONAL-PROFILES/approved-example.template.md": "33174b5176853481959b21dab61810c50c7fc2bc65da33d73f1a42302ee52155",
   "PERSONAL-PROFILES/audience.template.md": "70aa979445cfaa13411ff95c4019694392725001357b258b5686d91270b56866",
@@ -440,11 +440,12 @@
   "PERSONAL-PROFILES/onboarding-status.template.json": "f58fab9c0f42c15a081966d5b054d890342350e67eef0b2f7051d94ff450038d",
   "PERSONAL-PROFILES/profile.template.json": "f47a9fe16b03eb236dc6faf0559fe43d85c67c073fd03d5469521f7f41ffcb1e",
   "PERSONAL-PROFILES/proof-bank.template.md": "811028c9e0b6a07a96b716e4a5c6278a4ac596ffca0d270c424419c8ec538e75",
+  "PERSONAL-PROFILES/reference-style.template.md": "5a084f496d506ee96a4351ac08c980e2599201ccb1c09d04e3bd8b144e5af495",
   "PERSONAL-PROFILES/session-log.template.md": "a2a8c3570f30c0cf154966053c68b1eddab733ef60d4b21fa41b564292a1967d",
   "PERSONAL-PROFILES/sources.template.md": "aa7c67108a70bea4b6a136d9b57054089d5ff15452886e2093db1833cfce76ed",
   "PERSONAL-PROFILES/topics-log.template.md": "a76af7d5333102ccf90987f3bc161ba8f549f21792c0fbfd62a44383f431082c",
   "PERSONAL-PROFILES/video-glossary.template.md": "b3b8fb85e73ad4b8230ca23e35e13f3f7c5b8aa7f147551d94c039be807ada13",
-  "PERSONAL-PROFILES/video-style.template.md": "09145533cb474201043080018f5c489fd108e97e01ab84bdcc60eb73d4b36b1b",
+  "PERSONAL-PROFILES/video-style.template.md": "a32ade7d7d71153afbcb0556b5d98659e320419e890549fcc827440a5ba75b2e",
   "PERSONAL-PROFILES/voice-evidence.template.md": "4f4f29bb6c2fa28855f77859055c1f069290f3f5fd9d3a2d0923dfa0ddb26102",
   "PERSONAL-PROFILES/voice.template.md": "b3989dae31bb8a4ac6d4584522766c2f3dde80456e08d1c3ded32787fd88acbf",
   "PROJECTS/README.md": "c0c11c98b25929a48a5b8830c51fc977fa4deb8acb23115f2505cbe878531144",
@@ -565,6 +566,7 @@
   ],
   ".claude/skills/app-builder/SKILL.md": [
    "3ff24db1e4dd632698648908785f7a10af149affd7d5a0a62c6e383ca5628768",
+   "6518edd61c2d375edc3d7e84ce1c903286d540ab1f24f99f2c47e40c2ee194e9",
    "6c6702de84a84b81dac43c876ad0b75c1964e76a26812cec0ea42e9249930b64",
    "ac58978f227ffd1008a5e5ce4bf92d3cf7c940710d205b9addd5631a59d20677",
    "e32ab4d57dbfb84b0dc6f559098a534a505777d8a1a5553d085d13e47120bbf2"
@@ -573,6 +575,7 @@
    "28479d0097418002f4ffb54384071ada7e71290674ad9dde8fdfc7711c75cd91",
    "2b0fa376f1e65fcd670f5f70e49375058ce0c0b5123dc21ade571337ce39c447",
    "2bf427f3eff9db0d5d7801f4c7de5d64578cea531d7a2d91864176403df23adf",
+   "2d580ab6fd76d2597657c368a32b25414972f612a77e66c5c31170d5da8b102d",
    "44236e023292fa78c91070ab7d8b878f88a487af9ce42ba930be77c86f716f60",
    "553c571e74b1d35e11078aab358450f6b052731685eb8402136a4046a94351b7",
    "57380f9572af3676ffa0826acbdd5e89662a10a72c12d0d39c4db650f3306dba",
@@ -617,6 +620,9 @@
   ".claude/skills/carousel-studio/references/strategy-and-copy.md": [
    "275d65163699a5b28d3620cbb36fe77b85025d9818c84d986cc469b4bc74de00"
   ],
+  ".claude/skills/carousel-studio/references/visual-intake-and-photos.md": [
+   "eb093147fc40213047499b1288370249dfbf630f7317a39702e2e630b7b455a9"
+  ],
   ".claude/skills/competitor-profiling/SKILL.md": [
    "18ad6cb9c35f18bc066518c1343cea16e62ab27abd546595d76b2236ad7388c0",
    "24ebf923108ea06e05de001ffe6b9504a234b758a43aa539cecbb05bc55c6bc3",
@@ -656,6 +662,7 @@
    "554ab75f4602a14b88bada87cf9952ed55355ff55930954a441f33c6ec389cc2"
   ],
   ".claude/skills/ig-grid-planner/SKILL.md": [
+   "2b81ea9afae0d359ae8c025ede58aed13a733e8ed452f343fc2bd5eb178f3b59",
    "a15eced617b215b9f9a1f8753bc17fb9c1db018d1854648195e64e235b951f79",
    "abc11d4e1a2742f0041dfa4bab3eed08f301e1115b1205f123e59fc82dc07ba9",
    "b47ae179fb55379d49c1014745ab02ce0576f54a02e9c87d945c35fb0fedb757",
@@ -689,6 +696,7 @@
    "3972eb39ae49b41f12895580289fe132b5b943de16e99f9f4af7033ba1fc3553",
    "44cdf9a17c357fbb2da0665aa0b988c0607512900c9ab3f0b90f419793a85660",
    "6585766447cb8fce02e5bd24cdc89fe3b70ec4a2cc69e5b1a1796502674555bd",
+   "68d5a6348a5b012c5381a75a8308eefb37e3941e6eeac2975475f5fcd1a95def",
    "71397cafd9526840572e7e4e9900ae7684929e72c3b1bd6637741536468afee6",
    "79be17d6596bb5812b4dd0031feae60785b8b957705e85a744fa3095486342d3",
    "7ef0b50190fd25378715db9fe7fe794a2625d5a9f53623ca5a0ff236f58975d6",
@@ -746,8 +754,12 @@
    "bdbca3181eccf1def3fd3af13322a8a9d42520524ee52e0e1f82537409cc5eb8",
    "f232ddae27d18ccede4cba3f70b20d93e9aa850072babea2517f9a55d529e213"
   ],
+  ".claude/skills/telegram-studio/SKILL.md": [
+   "3fc6e8ad2d5823308ea0b6c926beb85530e277d390d748fb19c8b8e0acf9ebe1"
+  ],
   ".claude/skills/threads-studio/SKILL.md": [
-   "856498cd3c64594e088edb72b9d641751ef3a3843a5a4b959796201ad60e2d0d"
+   "856498cd3c64594e088edb72b9d641751ef3a3843a5a4b959796201ad60e2d0d",
+   "a438158d10730f82f32222c4a80f724e7ea85fa91301ad9b003f557916acf234"
   ],
   ".claude/skills/threads-studio/references/hook-triggers.md": [
    "b773b300a89e65e3cf6d18f9c12e08fc6ac2778dd56662f374c138820513c2dd"
@@ -779,6 +791,7 @@
    "7d562b4476a63792837561b76496ee669cc9f951359743276e0a898d7347e232",
    "8e1f91342f6a18d9e01cfb203b3501aa1de33f1c356e7f8b960ab88295a5a15d",
    "a53e4f93e0e533f7bd74f42c7a2e04f29466681108f3e0279c4f5d4d05ddf2dc",
+   "b39f18b2742f4f6e6bf9fdf08f7354943324d01872880d7e291c7a80e173816d",
    "c10cbfac79a5fa92316e34a90a59a3725c699424fc00ba1b151f22262d66e3c9",
    "c5d70248bfc6d08f33d3881187406da27ca87031380af8e90d9e76af896f7222",
    "c85b857d19ecf0c8042f635b4e3a88b05892c2b8ec11a91fe1559a3ad3f8c9e4",
@@ -871,6 +884,7 @@
    "03c71b7ff2d196036d469afe598ae84f946b9ad060be8e86a8167530b43a553f",
    "0a8d556718497faae7fdcef5d371998a60c3e6a9d2cf98a35952c7d066dee10a",
    "1d5af867baa4d4aa88f9d9d47099d5b5bc1eebd797d042dc8973e4c71a720f5c",
+   "9ca856ef05fa2699e62aa07b63d201bd3612798ed8a6ee430cfd9574817a467a",
    "c7760d91c28c4d9f2163d9fb01f56098bab514a54ce95e7a68e291f3bff3f505"
   ],
   ".env.example": [
@@ -1055,6 +1069,7 @@
   "03-CAROUSEL-STUDIO/FIRST-SESSION-AND-REPEAT-WORKFLOW_UA.md": [
    "3c4e545387b8643cca29e9fcc9f29b36f54bd8469af5b8f11ae8c29f19b0e879",
    "b6fe988339d00f9f74d24ef69452793c8bc502561e5f75d305a476c4e4ef5f1b",
+   "c07bc9692588a449a5b5c9fcf2b16999481ae1a5b18a5a644e6a706567e96625",
    "c516f8420cde8a8ab7daa88f99c61814c364339e78dda8c6c2563adc23f86b0e"
   ],
   "03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md": [
@@ -1269,11 +1284,14 @@
    "3101faaf4ed7d2cc01bc1be977c29b00848f000d002474b47bbd36b8df9f3ce6",
    "7e8d052cc08f32f78a1574d92b812453e47f9d93f8c80615f6ddc87c6b3172a6",
    "83dd3069eaab756e9128194186078bc2984524f9cec684c55d9465a33dad9bdc",
+   "8d1f26c387812b60ecdc87b5ce8ea1529e4b3dff327d9eebd5c8120c0f83f140",
    "c9c15e0ef670d02db0b4fec601ebff13cd8e381a611159fedb23d5effc2dc5cc",
-   "caf01d833d134eba04ca46aa8e19a149bd1360e10b859a2d4f7e231ed732ed8d"
+   "caf01d833d134eba04ca46aa8e19a149bd1360e10b859a2d4f7e231ed732ed8d",
+   "ee129bc734f7c71682148bca2d8b8b60ccc3bbc0bfecaf1e22817fba470b0fa0"
   ],
   "07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md": [
    "15c19329b4edced7c4e5ada913ca795b4e437d9b4e2b734f30793dac95f79975",
+   "1709a2febf0d848e76f5b179bec1cd6534f2ca20573e96216cb7d900af3266c9",
    "1cd176e98338b40cf83c097c01181c039a366a62a92016ade6a3d94a1ad50050",
    "79828ef11b7874dc23849f3e93b40456208932f7e684aedc6b63439779f25926",
    "9ff4bfc5925ca0aa8b9b975a0b378fd5c93e212a6148f09d69e67a3531408ef8",
@@ -1421,8 +1439,10 @@
    "89753322a842e901daca0cdd75888500c1ae2f2a0003f9f6de33ad4a8d1e8ff5"
   ],
   "09-SYSTEM-MENU/SKILLS-REGISTRY.json": [
+   "0886a874dd92ef71c530e6dcd169df1a0a807883aea4604ed15f2dec51ef82c6",
    "0d2408a146bdf14ad90c7acd7fcf02971a932ea1868e5397bf9956ac3a1730dd",
    "1512a032e2813da661509c0a1b08334fa4181b9e859c807a846a736da234ed68",
+   "2b5eac0cbccc4f3058b3e4fc345e4a519aab2f1fbc61272de053ce1094bd33f8",
    "31854be053a425ce3f446015fffac7a8c6b019d1df4ce7962d52da178e6e9925",
    "37230eaeddcbbca5842a9a2b37b45e6d7008db20974cc58d539241cbbbc41275",
    "3b93b15b60fe59dc64b999440b8724dbca3113720a304e367fe9e429451c1843",
@@ -1434,6 +1454,7 @@
    "960d0a8036ad5415861b88e39ef3b16462dc8b772730b8fe30f03e19f6518661",
    "9ffc4bb33b699ecd72a1b1c107f3e9de22d1aa9e0d6e5a751428ca8569c83979",
    "b22b4b4f76b7eb4da28f844811c7709b089661c2a8336b73f59c0f890bf9e06f",
+   "b8c4fbeef2c5520d4b5e14f807ae56e40b423034c1650e13a05b84e6516f95dd",
    "f0b48bdb59ac3dbbc59431ea0c3549f381a1f8022c846eec469df6921dd70b61",
    "f17425cc7ae290875a9bf9550f12c6f1156fafd70d2dfe30cd260358b132c780",
    "f51e42d14e508340010384c39623f65b0ed11399120e4e7be2042fc060a7a069",
@@ -1486,6 +1507,7 @@
    "77799e7b13609bcb6c5ca5a5c90962c5a1df5516c384f733d83536c6de42f17e",
    "7a5155188b8106d5b0e4a5a22ce21234e661599c09b93b0c3a76e04b80688608",
    "7c6d300109a11be48476cc715f4998602cc6dabdc35003e81c0085802621a671",
+   "80da117cde6ef73717f1b6320dcff0afbaeaeb27449fce88b60a552eb7695715",
    "81dc7c0a8cde33faf6d0d735e35b9cc6b60f34e1df734cd2ec81b023fb4dd97b",
    "8771c7ef718572f36baa0f2cfbaa7f9c9969ab1160aaf4d0de5ace2c910275f6",
    "8b5f89b3dab23dd3ce913cc5b08856d098c5a6c36158f654bebea3338d751128",
@@ -1514,6 +1536,7 @@
    "d8d832894051af8a75fdb17cbc7ad0839a3c13f5ac11922147ab87b1a0e419f2",
    "dac5c38f78eb645dc635f0902beba0153fa9d3fe22d0b2e0d3933202d38fdaed",
    "dbf0b431e357ed1ad94c77161b9bd704dd63f8b2e6bd73edc01987cdf4697f80",
+   "de85b863c579f297e248fc2721b2004f3512c8bbb5c902706e60b412489fe773",
    "e2243644895d8d99959cc8ef1b0c71868cd1a0b338017fb6d95dd9d1bbc35304",
    "e6e7236ff3df9b76f7b428c8932429ef5731f5a9c35db2a616669b38c7e196b8",
    "e7001e20bbbb0db84f328a8fbac0e0f01d73c3b5820cb82afab4e81538b296d6",
@@ -1528,6 +1551,7 @@
   "PERSONAL-PROFILES/README.md": [
    "097f72c3b931073e53967767988c9489e44b946d706e388e2bb3a9c63cf203ce",
    "0b2400de8974fd79a04d5ebbf992ebf5007f10b5eaa4abe81ca737ee95110fab",
+   "1e95214c786960c3b39e577a2021c31bc36754bac4c87e7f69c826ea239e75f5",
    "44c6fec0556d36311087dd2e33527aa0d7e8de47e6fc9b309bba15610e49af19",
    "51e3b04695c247a92a903d5cdb039ee589d15a92f19028be85f4d928aaf19749",
    "67bdc935b1b4e51ddc79a43140e17f625a38f1d5b46d84f51ebad3d780283168",
@@ -1558,12 +1582,18 @@
   "PERSONAL-PROFILES/profile.template.json": [
    "1c80d927fa329a1905e8896c77e7cf423929a88764f41f2e9188adf9b3aa70f7"
   ],
+  "PERSONAL-PROFILES/reference-style.template.md": [
+   "ccebf042a6e6b60361facfa0d31527844c01760ab80889bdc9632872df49c981"
+  ],
   "PERSONAL-PROFILES/sources.template.md": [
    "2f124514b8c381d40464c991df8fb4f12b1015cb33095c69a1d7ccc0581ee212",
    "bb32eed407e510fcaed3839d2bbe9023d2484533eecbadd769ae24cb84d3f9c3"
   ],
   "PERSONAL-PROFILES/video-glossary.template.md": [
    "0826480a9823ed8689ea7db9b432902f04a50edb1235a1f4a8ad265acbe29dc2"
+  ],
+  "PERSONAL-PROFILES/video-style.template.md": [
+   "09145533cb474201043080018f5c489fd108e97e01ab84bdcc60eb73d4b36b1b"
   ],
   "PROJECTS/_TEMPLATES/PROJECT-DECISION-LOG.template.md": [
    "c63e7d86b3a74163019f93fedb9f8954c978d78e531ed8b3ba030d100003c209"
