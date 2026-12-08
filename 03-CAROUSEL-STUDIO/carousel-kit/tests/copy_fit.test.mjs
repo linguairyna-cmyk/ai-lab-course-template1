@@ -76,3 +76,30 @@ test("too many slides is a FAIL; bad input exits with 2", async () => {
   try { execFileSync("node", [path.join(KIT, "copy_fit.mjs"), writeCopy({ slides: [] })], { stdio: "pipe" }); } catch (err) { code = err.status; }
   assert.equal(code, 2);
 });
+
+test("findTells flags Ukrainian template phrases but never the dash", async () => {
+  const { findTells } = await import("../copy_fit.mjs");
+  const tells = JSON.parse(fs.readFileSync(path.join(KIT, "ua_tells.json"), "utf8"));
+  const res = findTells([
+    { title: "Це не просто план, а система" },
+    { body: "Без стресу, без хаосу, без вигорання." },
+    { body: "Чому це працює? Бо мозок любить ясність." },
+    { body: "Давайте розберемося, що робити далі." },
+    { body: "План — це підказка на тиждень. Обери три справи." },
+    { body: "Текст​з невидимим символом" },
+  ], tells);
+  assert.deepEqual(res.map((l) => l.map((i) => i.code)), [
+    ["not_x_but_y"], ["triple_list"], ["qa_reveal"], ["tell_phrase"], [], ["invisible_char"],
+  ]);
+  assert.ok(res.flat().every((i) => i.level === "WARN"));
+});
+
+test("criteria are carried into the report", async () => {
+  const { formatReport } = await import("../copy_fit.mjs");
+  const file = writeCopy({ criteria: ["темна обкладинка", "без фото"], slides: [{ title: "Обкладинка" }, { title: "Слайд", body: "Короткий текст." }] });
+  const report = await run({ copy: file });
+  assert.deepEqual(report.criteria, ["темна обкладинка", "без фото"]);
+  assert.match(formatReport(report), /1\. темна обкладинка/);
+  const bare = await run({ copy: writeCopy({ slides: [{ title: "Обкладинка" }] }) });
+  assert.match(formatReport(bare), /Ознак готової каруселі не вказано/);
+});
