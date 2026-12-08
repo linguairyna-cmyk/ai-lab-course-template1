@@ -17,8 +17,11 @@
 //     { "quote": "...", "author": "..." },
 //     { "role": "cta", "title": "...", "body": "...", "action": "..." }
 //   ],
-//   "criteria": ["темна обкладинка", "мінімум тексту", "без фото"]   // необов'язково: ознаки готової каруселі від людини
+//   "criteria": ["темна обкладинка", "мінімум тексту", "без фото"]   // необов'язково: ознаки готового результату від людини
 // }
+// Сторіз: "format": "story", кожен кадр — окремий елемент slides; перший кадр не вважається обкладинкою.
+//   "sticker": true на кадрі — місце під наліпку (опитування, запитання, посилання) віднімається від безпечної зони.
+// Пост з одним зображенням: "format": "post" і один елемент slides (текст на зображенні).
 // role: cover (типово — перший слайд), cta, inner (решта). **слово** і *фраза* — як у Carousel Kit.
 //
 // Запуск:
@@ -111,8 +114,11 @@ function inline(value) {
 
 const asList = (v) => (v === undefined || v === null || v === "" ? [] : Array.isArray(v) ? v : [v]);
 
-export function slideRole(slide, index, total) {
+export const STICKER_RESERVE = 320; // px: орієнтовна висота наліпки опитування чи запитання на кадрі 1080×1920
+
+export function slideRole(slide, index, total, format = "carousel") {
   if (slide.role) return slide.role;
+  if (format === "story") return "inner";
   if (index === 0) return "cover";
   return total > 1 && index === total - 1 && slide.action ? "cta" : "inner";
 }
@@ -200,7 +206,8 @@ function measure(fontFamilies) {
 export function evaluate(slides, roles, measured, geo) {
   const results = slides.map((slide, i) => {
     const m = measured[i];
-    const fill = m.height / geo.height;
+    const available = geo.height - (slides[i].sticker ? STICKER_RESERVE : 0);
+    const fill = m.height / available;
     const issues = [];
     const pct = Math.round(fill * 100);
     if (fill > FIT.fail) {
@@ -226,9 +233,11 @@ export function statusOf(report) {
   return all.some((i) => i.level === "FAIL") ? "FAIL" : all.some((i) => i.level === "WARN") ? "WARN" : "PASS";
 }
 
+const KIND = { carousel: "карусель", post: "пост", story: "сторіз" };
+
 export function formatReport(report) {
   const out = [
-    `Copy Fit — ${report.title || "карусель"}: ${report.status}`,
+    `Copy Fit — ${report.title || KIND[report.format] || "карусель"}: ${report.status}`,
     `Безпечна зона ${report.zone.width}×${report.zone.height} px (полотно ${report.zone.canvas}), основний текст ${report.body_size} px.`,
     "",
     "| # | Роль | Заповнення | Рядків заголовка | Рядків тексту | Висновок |",
@@ -241,10 +250,10 @@ export function formatReport(report) {
   for (const g of report.global) out.push("", `${g.level}: ${g.message}`);
   if (report.missing_fonts.length) out.push("", `WARN: шрифт не знайдено (${report.missing_fonts.join(", ")}) — виміряно на запасному, результат приблизний. Додай файл шрифту в tokens (fonts.*.file).`);
   if (report.criteria?.length) {
-    out.push("", "Ознаки готової каруселі (від людини) — звір кожну перед показом макета:");
+    out.push("", "Ознаки готового результату (від людини) — звір кожну перед показом макета:");
     report.criteria.forEach((c, i) => out.push(`${i + 1}. ${c}`));
   } else {
-    out.push("", "Ознак готової каруселі не вказано (поле criteria): спитай людину на брифі.");
+    out.push("", "Ознак готового результату не вказано (поле criteria): спитай людину на брифі.");
   }
   out.push("", "«Звучить як шаблон» — локальний список (ua_tells.json), а не AI-детектор.");
   out.push("", "Це оцінка тексту без макета. Остаточну перевірку робить carousel_kit.mjs на готових слайдах.");
@@ -265,7 +274,7 @@ export async function run({ copy: copyPath, tokens: tokensOverride }) {
     if (f.file && !/^(https?:|file:)/.test(f.file)) f.file = pathToFileURL(path.resolve(path.dirname(tokensPath), f.file)).href;
   }
   const geo = geometry(tokens, format);
-  const roles = copy.slides.map((s, i) => slideRole(s, i, copy.slides.length));
+  const roles = copy.slides.map((s, i) => slideRole(s, i, copy.slides.length, format));
 
   const require = createRequire(import.meta.url);
   let chromium;
@@ -287,6 +296,7 @@ export async function run({ copy: copyPath, tokens: tokensOverride }) {
   const tells = fs.existsSync(TELLS_FILE) ? readJson(TELLS_FILE) : {};
   const report = {
     title: copy.title || "",
+    format,
     criteria: asList(copy.criteria).map(String),
     zone: geo,
     body_size: tokens.type_scale?.body ?? 44,

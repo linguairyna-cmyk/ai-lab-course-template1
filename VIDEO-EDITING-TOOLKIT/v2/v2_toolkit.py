@@ -54,6 +54,9 @@ _espec.loader.exec_module(effects)  # type: ignore[union-attr]
 _tspec = importlib.util.spec_from_file_location("reel_transitions", HERE / "transitions.py")
 transitions = importlib.util.module_from_spec(_tspec)
 _tspec.loader.exec_module(transitions)  # type: ignore[union-attr]
+_fspec = importlib.util.spec_from_file_location("reel_subtitle_fit", HERE / "subtitle_fit.py")
+subfit = importlib.util.module_from_spec(_fspec)
+_fspec.loader.exec_module(subfit)  # type: ignore[union-attr]
 _motion = None
 
 
@@ -387,6 +390,40 @@ def person_matte_file(source: Path, workspace: str | None) -> str:
     return str(Path(meta["dir"]) / meta.get("file", "matte.mkv"))
 
 
+def subtitle_faces(source: Path, timeline: list[dict[str, float]], inserts: list[dict[str, Any]],
+                   scenes: list[dict[str, Any]], smooth: list[tuple[float, float, float]], sampler=None):
+    """faces_for(segment) for subtitle_fit: padded face boxes on the 1080x1920 canvas under one subtitle.
+    Not checked (status skipped) during a full-screen insert or an effect that shows the speaker in a shape."""
+    fd, why = motion()._face_module()
+    covers = [(i["start"], i["end"], "повноекранна вставка") for i in inserts if i.get("mode") == "full"]
+    covers += [(sc["start"], sc["end"], "ефект з мовцем у фігурі") for sc in scenes if sc["effect"] in effects.INTERRUPTS]
+
+    def faces_for(seg: dict[str, Any]) -> dict[str, Any]:
+        a, b = float(seg["start"]), float(seg["end"])
+        for c0, c1, what in covers:
+            if c0 < b and a < c1:
+                return {"status": "skipped", "reason": what, "faces": []}
+        if fd is None and sampler is None:
+            return {"status": "unavailable", "reason": why or "face detector not installed", "faces": []}
+        window = effects.source_window(timeline, a, b)
+        if window is None:
+            return {"status": "skipped", "reason": "немає кадру джерела", "faces": []}
+        result = (sampler or fd.sample_faces)(source, window[0], window[1], subfit.FACE_SAMPLES)
+        if result.get("status") != "ok":
+            return {"status": result.get("status", "unavailable"), "reason": result.get("reason", ""), "faces": []}
+        zoom = 1.0
+        for seg_t in timeline:   # digital punch-in of this take (static zoom events)
+            if seg_t["start"] <= window[0] < seg_t["end"]:
+                zoom = float(seg_t.get("zoom", 1.0))
+        zoom = max([zoom] + [z for z0, z1, z in smooth if z0 < b and a < z1])
+        pad = fd.pad_face if fd is not None else (lambda f: f)
+        boxes = [pad(f) for f in result["faces"]]
+        if zoom > 1.0001:
+            boxes = [fd.zoom_box(f, zoom) if fd is not None else f for f in boxes]
+        return {"status": "ok", "faces": [{k: float(f[k]) for k in ("x", "y", "w", "h")} for f in boxes]}
+    return faces_for
+
+
 def command_render(args: argparse.Namespace) -> None:
     vt.require_tool("ffmpeg")
     source = Path(args.input).expanduser().resolve()
@@ -424,6 +461,7 @@ def command_render(args: argparse.Namespace) -> None:
                 smooth.append((a, b, float(z.get("zoom", 1.0))))
         zoom_expr = look.smooth_zoom_expr(smooth)
     else:
+        smooth = []
         timeline = vt.make_timeline(float(source_info["duration_seconds"]), cuts, zoom_events)
         zoom_expr = "1"
     output_duration = sum(s["end"] - s["start"] for s in timeline)
@@ -473,6 +511,8 @@ def command_render(args: argparse.Namespace) -> None:
         raise ToolkitError("Output path must not overwrite the source video")
     output.parent.mkdir(parents=True, exist_ok=True)
     warnings: list[str] = []
+    fit_log: list[str] = []
+    fitted = None
     safe_issues = look.safe_zone_report(style["subtitle_preset"], config, inserts, titles, style["subtitle_scale"], style["custom"])
     if subtitles is None:
         safe_issues = [i for i in safe_issues if not i.startswith("Субтитри")]
@@ -592,7 +632,29 @@ def command_render(args: argparse.Namespace) -> None:
                                                 accent=style["accent"], scale=style["subtitle_scale"],
                                                 auto_caps=style["text_case"] != "lower",
                                                 custom=style["custom"], words=style["word_styles"])
-            ass_path.write_text(ass_text if style["subtitle_preset"] in look.LIBRARY else look.scale_ass(ass_text, style["subtitle_scale"]), encoding="utf-8")
+            if style["subtitle_preset"] not in look.LIBRARY:
+                ass_text = look.scale_ass(ass_text, style["subtitle_scale"])
+            # every subtitle measured as drawn: kept inside the frame, out of the Instagram zones and off the face
+            segments = [{"start": s["start"], "end": s["end"], "text": " ".join(w["t"] for w in s["words"])}
+                        for s in look.preview_segments(subtitles, transcript, lambda t: vt.map_time_to_output(t, cuts))]
+            try:
+                fitted = subfit.fit(ass_text, segments, temp, look.SAFE_ZONES, look.ZONE_NAMES,
+                                    subtitle_faces(source, timeline, inserts, scenes, smooth, getattr(args, "face_sampler", None)))
+            except subfit.FitError as exc:
+                raise ToolkitError(str(exc)) from exc
+            if getattr(args, "subtitle_fit_report", None):
+                Path(args.subtitle_fit_report).expanduser().write_text(json.dumps(
+                    {k: fitted[k] for k in ("subtitles", "issues", "notes", "face_status")}, ensure_ascii=False, indent=2),
+                    encoding="utf-8")
+            if fitted["issues"] and not getattr(args, "allow_subtitle_issues", False):
+                raise ToolkitError("Subtitles do not fit even after moving and shrinking to 70 % — nothing was rendered:\n  "
+                                   + "\n  ".join(fitted["issues"])
+                                   + "\nShorten or split these approved subtitles (new approval), pick a smaller size or another "
+                                   "style, or render with --allow-subtitle-issues only after the person accepted it.")
+            fit_log = subfit.summary_lines(fitted) + [f"SUBTITLE NOTE: {n}" for n in fitted["notes"]] \
+                + [f"SUBTITLE ACCEPTED BY PERSON: {i}" for i in fitted["issues"]]
+            safe_issues = [i for i in safe_issues if not i.startswith("Субтитри")]  # measured check replaces the estimate
+            ass_path.write_text(fitted["ass"], encoding="utf-8")
             parts.append(f"[{video}]ass='{vt.ffmpeg_escape_path(ass_path)}'[vsub]")
             video = "vsub"
 
@@ -650,6 +712,19 @@ def command_render(args: argparse.Namespace) -> None:
         Path(args.safe_zone_report).expanduser().write_text(
             json.dumps({"ok": not safe_issues, "issues": safe_issues}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"Rendered: {output}")
+    for line in fit_log:
+        print(line)
+    if getattr(args, "subtitle_sheet", None):
+        if fitted is None:
+            print("Subtitle sheet: not made (no burned-in subtitles in this render)")
+        else:
+            try:
+                sheet = subfit.contact_sheet(output, fitted, Path(args.subtitle_sheet).expanduser().resolve(), str(font), look.SAFE_ZONES)
+            except subfit.FitError as exc:
+                raise ToolkitError(f"Subtitle sheet failed: {exc}") from exc
+            extra = f"; {sheet['skipped']} later subtitle(s) not on the sheet" if sheet["skipped"] else ""
+            print(f"Subtitle sheet: {sheet['file']} ({sheet['tiles']} frame(s) of the rendered reel{extra}) — "
+                  "send it with the version and look at it by eye: red = Instagram zones, orange = subtitle, green = face")
     if style["word_styles"] and style["subtitle_preset"] in look.LIBRARY:
         print(f"WARNING: word styles ({len(style['word_styles'])}) are not drawn in library style {style['subtitle_preset']}; tell the person")
     elif style["word_styles"]:
@@ -850,6 +925,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--safe-zone-report", help="Write the Instagram safe-zone check as JSON")
     r.add_argument("--cover-approval", help="cover-approval.json from V1 cover-approve; needed when the plan has a cover")
     r.add_argument("--workspace", help="Job workspace with the person matte cache (default VIDEO-EDITING-TOOLKIT/job)")
+    r.add_argument("--subtitle-fit-report", help="Write the measured subtitle fit (moves, sizes, face check) as JSON")
+    r.add_argument("--subtitle-sheet", help="PNG: one frame of the rendered reel per subtitle with zones, subtitle and face boxes")
+    r.add_argument("--allow-subtitle-issues", action="store_true",
+                   help="Render although a subtitle still leaves the frame, a zone or the face; only after the person accepted it")
     r.add_argument("--clean-preview", action="store_true",
                    help="Review-page copy: check the subtitle lock as usual but do not burn the subtitles in")
     r.set_defaults(func=command_render)

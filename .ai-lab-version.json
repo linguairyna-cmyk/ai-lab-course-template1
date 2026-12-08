@@ -1,15 +1,15 @@
 {
- "version": "2026-12-08-4ae874e",
+ "version": "2026-12-08-760d23f",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "aa85bb7cdeae3ae6a725874eac9c1c6a3d17bbf7d5619a3ba415a4025b308ad8",
   ".claude/settings.json": "3717e4eb9f30edd523ec0c5c09aafa815eeeb361ddf45b07f83906ea86fe3fab",
   ".claude/skills/ai-lab-update/SKILL.md": "256161c30c4ee7e23a64fd5fd5e08a1aecb64b80e70a1cbaef824ce912710f79",
   ".claude/skills/app-builder/SKILL.md": "6518edd61c2d375edc3d7e84ce1c903286d540ab1f24f99f2c47e40c2ee194e9",
-  ".claude/skills/carousel-studio/SKILL.md": "7337938efb0431d655b17e821a254ad4f431a85724e1e4eb4da9a59d64fbbd4c",
+  ".claude/skills/carousel-studio/SKILL.md": "da6b08de0a13a3c3cdf2b3fdbb6079cdb4c7b303db054bbaa54802ce9db8a2d1",
   ".claude/skills/carousel-studio/references/brain-dump-to-slides.md": "61d7943d236959a40c7f681e2aa1a096ebc49eb74ab16fb1e89d492c3a38ac9e",
   ".claude/skills/carousel-studio/references/carousel-kit.md": "7b3df101e0baf6d940a7ea4c5f1602c13dd5fa730561d2ba3d0955ff2701e1cb",
   ".claude/skills/carousel-studio/references/craft-and-polish.md": "7291004a7962b17197d5f7fd31ff8ddf9aa03ead534decd291b1b3fd5b8497ac",
-  ".claude/skills/carousel-studio/references/design-build-and-qa.md": "d8e55725740369a97b746ede789e01db6612212f7c0fb14de40182fb87e097cf",
+  ".claude/skills/carousel-studio/references/design-build-and-qa.md": "e4acab6ae7ddc8700bd8d672c047f1716878fd0b3cb1bd41b0c83f1893369668",
   ".claude/skills/carousel-studio/references/design-system-setup.md": "1441fc58654e643abf316f9a9766bcf1a372430627baebbf87f6cf92c344e184",
   ".claude/skills/carousel-studio/references/export-and-results.md": "a91e4aef12c4632bd5db9aa79e78eeb3c5b46748791a0d1228188e40a2bc8577",
   ".claude/skills/carousel-studio/references/modes-and-concepts.md": "5d74b0833dd0b99c31b4bc27da2fde7b6cd9443557a7180361476a7600875753",
@@ -58,10 +58,10 @@
   ".claude/skills/ig-reel/hookscore.py": "8e1d10edda81dcdf0f18cd24ae37716a7ca30873af777e0f65383089addfe69e",
   ".claude/skills/ig-reply/SKILL.md": "628d7f43ea02873cc46cfff4d8d92b9e195c3ba5d832dca60731f24447bb1e91",
   ".claude/skills/ig-repurpose/SKILL.md": "16039cf971d17b9d3d6785a69c8238ac0fb1d2be0c70471e979e68b7846b4da8",
-  ".claude/skills/ig-story/SKILL.md": "d9f9d59d79c83dc1b2ba96c2730730971e23ecff082453835cc3c84d33813685",
+  ".claude/skills/ig-story/SKILL.md": "5618ad27781dfdde24eb327d3a2b78ad7a852b7f3ec4352a8c3eb6e1923bdf49",
   ".claude/skills/ig-viral/SKILL.md": "0b9b50a8bffa149b8c4941d1da8a88509d8f66f86bf6eb9505bc4fda340e0f90",
   ".claude/skills/ig-viral/swipe.py": "ad8537fc13f8fb7c49bd8f6a43260710e798f8f022cc7e5e35a1c21649347f37",
-  ".claude/skills/instagram-content/SKILL.md": "22d15c92dbe04bac8a451d58c6a54472038ab11bb1a7a771163fa9315a36dcf1",
+  ".claude/skills/instagram-content/SKILL.md": "68d5a6348a5b012c5381a75a8308eefb37e3941e6eeac2975475f5fcd1a95def",
   ".claude/skills/launch/SKILL.md": "4b0254fc884632c67a4f4f4e27013f63843da1beb67a2d78b1e6c6f52b51df94",
   ".claude/skills/launch/references/shipped-changes.md": "873c79d17d3f428147348a9cc2a5e3d6bb8282cf13fc8a143d539840e8abaa96",
   ".claude/skills/launch/references/site-launch-qa.md": "aac0447d0d518468e86e971f4e781b61ee05e81dada402e2edcef709cc6418ab",
@@ -209,7 +209,7 @@
   ".claude/skills/threads-studio/references/post-formats.md": "a790960380516f88b834fe2edfb51559506c936d2db65302a15891e16ad64731",
   ".claude/skills/threads-studio/references/strategy.md": "4a12fc23142da4dca5030ccc1b31e5d5b45419319313c108b3f6efc5044308f5",
   ".claude/skills/video-studio-v2/EFFECTS-GUIDE_UA.md": "fa9a58e77f839dd33473f4a051c07b42d4d3d735ba235e42f80fca6495b92dc6",
-  ".claude/skills/video-studio-v2/SKILL.md": "f01f5b97cea696e191862c8c0e673621b4ecf630d5dd40b73bdc090490c4482f",
+  ".claude/skills/video-studio-v2/SKILL.md": "eccf53d3b80b1b291d511f855b48eec10c064aaa5e1ec3717cc59f9514199da1",
   ".claude/skills/video-studio-v2/assets/reel-ai-studio.html": "22b0d6eefede2f7f8fbd87ba162cd0b175b5b78f6fcaf5ff52b181d860d59335",
   ".claude/skills/video-studio/SKILL.md": "5d782b3b8835372bea656523518d23dfeee3f33dd0f62d5ce7e0c53515679f3f",
   ".claude/skills/video-studio/references/backend-notes.md": "92b9b4e0046e393e36ff18a2d19a41987b591a78616c21e9097cde7f8b0ed223",
@@ -259,15 +259,15 @@
   "02-INSTAGRAM-AGENT/upstream/README.md": "c020dd05a442eca931524207942ddffe56f67ed47b67563967093337ce52cb8d",
   "02-INSTAGRAM-AGENT/upstream/templates/voice.md": "8089a6c57b4a149c82bf8ee8bb85c9d7bbe6638ab4fee906fe491e1e403147c6",
   "03-CAROUSEL-STUDIO/CAROUSEL_STUDIO_MASTER_PROMPT_UA_v2.md": "60f9fd152b782979ee679269fce84b9a862720b36635de6eed63b61977dd3143",
-  "03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md": "f1d24b5b2daf4907b3ad73fd9bbbbbd9b0a430eb40d2754109cf9324e57978d4",
+  "03-CAROUSEL-STUDIO/DESIGN-CANVAS-WORKFLOW_UA.md": "f231a9f20c1eab54b453b9aa8f796dd0bf65df5ea9cba6e2c8b16f5d80c7abda",
   "03-CAROUSEL-STUDIO/DESIGN-SYSTEM-INTEGRATION.md": "bb6311b852bb548af6d827ba5e45534a8a835995eb70310bbdaae19e7450266f",
   "03-CAROUSEL-STUDIO/FIRST-SESSION-AND-REPEAT-WORKFLOW_UA.md": "c07bc9692588a449a5b5c9fcf2b16999481ae1a5b18a5a644e6a706567e96625",
   "03-CAROUSEL-STUDIO/LAYOUT-TEMPLATES_UA.md": "22809bce6aa55469e416634d67e73566c558da4197cd6d4ffa4658758dd70274",
   "03-CAROUSEL-STUDIO/README.md": "06666e85101ec28de6137553c77f43e1a55e379ebd8ec208b962764eeac024ab",
   "03-CAROUSEL-STUDIO/VISUAL-CAROUSEL-CONCEPTS.md": "23a87047a8e59776c267b61afa8605356fdfbdd77aea470c8a75869668230c6d",
-  "03-CAROUSEL-STUDIO/carousel-kit/README.md": "1278e901d5c08f9037aca664f39abc1f7b01f663d2ef9fb892203c8a892dd28e",
+  "03-CAROUSEL-STUDIO/carousel-kit/README.md": "278affafe4fdd5cfef8ceb1df8a96318730c1e312662ecb02d225fd61454f71f",
   "03-CAROUSEL-STUDIO/carousel-kit/carousel_kit.mjs": "6fcd017011156b7fa7ab4800d8a23ac2b8d69dc1c335bb58e8910c740dbb4677",
-  "03-CAROUSEL-STUDIO/carousel-kit/copy_fit.mjs": "49322ee8ebcd68aa3ca106700c76c3ca9e247b86db38f5dec255b8dba7632b80",
+  "03-CAROUSEL-STUDIO/carousel-kit/copy_fit.mjs": "b60298799470495f502323126a1700d508975d5cbcf8c405c893d769466fb9c5",
   "03-CAROUSEL-STUDIO/carousel-kit/examples/assets/demo-photo.svg": "7bdb067d7643924f7db50a6d06039e8ae768e27486ee9e61d144179678713620",
   "03-CAROUSEL-STUDIO/carousel-kit/examples/demo-carousel.json": "ddd6578311ecbf9f1f33b47de9f07367c8f9fd80636d57f6cb7b10583a4e5023",
   "03-CAROUSEL-STUDIO/carousel-kit/examples/demo-copy.json": "5af6295c4eb37aac61abd76bec208a9c708131841167fbadbce62b5aa0377077",
@@ -277,7 +277,7 @@
   "03-CAROUSEL-STUDIO/carousel-kit/templates/base.css": "b610e46b1b9f24269a34c1625c31af50e0bf31dc8136761853a517e3dde01f8d",
   "03-CAROUSEL-STUDIO/carousel-kit/templates/templates.mjs": "005cc5785f9aa6e8a10e21dc18171e1b176fef55507f8c0022669540e20626b8",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/carousel_kit.test.mjs": "e41241aec07c78fa246f46dfc0ac9713ad7282d3bae213fc37f77d9f087c7446",
-  "03-CAROUSEL-STUDIO/carousel-kit/tests/copy_fit.test.mjs": "fbd11a2989e7511bafae8592b8311de2604323f1d78d0534a9ab6df6761e2a34",
+  "03-CAROUSEL-STUDIO/carousel-kit/tests/copy_fit.test.mjs": "8fc9c29534950e7289ab7a16d762c30710b924fe1489dce5d39d96a74e702084",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-broken-1.html": "71d5856f09c93bf1a658f9568e971b3774bd075cdcd72735c1de44f7de87f357",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-broken-2.html": "d44b1a288ad4ae1e2c2acc4e07853eebdf85629e3acc9c572b88784c40e60045",
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-broken-3.html": "49dab15a126152da0700300ec39685c2d897844156bf67804872eb2f564e6a24",
@@ -369,7 +369,7 @@
   "06-WEBSITE-BUILDER/templates/WEBSITE_BRIEF_TEMPLATE.md": "c086b7525f2efea70afc0868231cb0ea8d99c0e454c989300fc8d30532ef5ee8",
   "07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md": "d37aa2e4a0a9e781b7dcf15b7a25319487335797081b41ffb82fd12699854e2f",
   "07-INSTAGRAM-CONTENT-STUDIO/INSTAGRAM-VISUAL-GRID-PLANNER.md": "8637ad330ce662cc06b1cf0881314fb2dfd7df2e965df2abaab2999d5324d52d",
-  "07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md": "c9c15e0ef670d02db0b4fec601ebff13cd8e381a611159fedb23d5effc2dc5cc",
+  "07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md": "7e8d052cc08f32f78a1574d92b812453e47f9d93f8c80615f6ddc87c6b3172a6",
   "07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md": "1709a2febf0d848e76f5b179bec1cd6534f2ca20573e96216cb7d900af3266c9",
   "07-INSTAGRAM-CONTENT-STUDIO/MARKETING-INTELLIGENCE/CONTENT-FUNNEL-ENGINE.md": "c494a05185bf1f795ec52c2118abf306775773a5b8c6d08eb651263e7fa87a70",
   "07-INSTAGRAM-CONTENT-STUDIO/MARKETING-INTELLIGENCE/DEEP-CONTENT-GENERATOR.md": "8be9e9be91fc69bb57a4454491ec5e2bc19321e9dbe8eab48bee4856439e5130",
@@ -424,14 +424,14 @@
   "08-VIDEO-STUDIO/templates/VIDEO_BRIEF_TEMPLATE.md": "af2cf945c523d950c8855fc46ee66ed842666aa1b1f8397363dce80792d9094c",
   "09-SYSTEM-MENU/README.md": "88ca4fa99855836d2b7775d170bc06957057aaa4cfb1c3429d25b69d7f924fe8",
   "09-SYSTEM-MENU/SKILLS-REGISTRY.json": "b8c4fbeef2c5520d4b5e14f807ae56e40b423034c1650e13a05b84e6516f95dd",
-  "CLAUDE.md": "fcde40750d15eac233deb4b009edf9286a048dc905fa62cf9872121e3f29f487",
+  "CLAUDE.md": "ca296add46c404d64ac6e76731747be24d05c13635d42fbad8450688441c5909",
   "PERSONAL-PROFILES/README.md": "1e95214c786960c3b39e577a2021c31bc36754bac4c87e7f69c826ea239e75f5",
   "PERSONAL-PROFILES/USER-WORKING-RULES.md": "36dba659173ee0a0a7cd618005aade437931a095a3e07bd1e4f7946f9f72c947",
   "PERSONAL-PROFILES/approved-example.template.md": "33174b5176853481959b21dab61810c50c7fc2bc65da33d73f1a42302ee52155",
   "PERSONAL-PROFILES/audience.template.md": "70aa979445cfaa13411ff95c4019694392725001357b258b5686d91270b56866",
   "PERSONAL-PROFILES/brand-dna.template.md": "5dbba638c4a9561c1832e3b30b2270cef946c1f62c43a801fddb43e0caa37935",
   "PERSONAL-PROFILES/business-profile.template.md": "8dc4e85a84e8b01a0aeae310a866001072bfe6dd467304638d02719c268cbe47",
-  "PERSONAL-PROFILES/carousel-passport.template.md": "4de9051710e1d69260b229e41d3088f136d03e0215fb596c347187e6d1e95fa7",
+  "PERSONAL-PROFILES/carousel-passport.template.md": "28416579ff8c3f80e6df8987396402b715d1d4ee1e989a4a864c51c969d4a671",
   "PERSONAL-PROFILES/content-results.template.md": "06be59bb9e5180fe0fe38d381158660286d54f7aaa0b7c859758448a4ca1f354",
   "PERSONAL-PROFILES/corrections-log.template.md": "1d6795700adb56e3336423de190a40bff38e1a173b68f8d8bdecad0964388664",
   "PERSONAL-PROFILES/design-system.template.md": "7e633742309de7b735f22483c975ed23623ab32f61292514b3e9ff1542183bb2",
@@ -459,7 +459,7 @@
   "THIRD-PARTY-NOTICES/skill-creator-NOTICE.md": "e0b1e85617000229c63163316647b2bb2bd1a522811b539c568829aa13269b57",
   "VIDEO-EDITING-TOOLKIT/.gitignore": "614777c9a2f04041b907d5b25d196edc8d288c24b8722de20accaaf88fd38a2e",
   "VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md": "a830928a6de3248e23fc3493bf000c4fd314babb0c6c4c4dd3eace25d21beec2",
-  "VIDEO-EDITING-TOOLKIT/README.md": "5e4ced36e50bb14e3b723355f1c34a543f8ae0f7f571910bd4a1d7dcb21563cd",
+  "VIDEO-EDITING-TOOLKIT/README.md": "23c82769f379cc80b404e71b40167c7be9e8dd0343ead0033d80afd8c9fda404",
   "VIDEO-EDITING-TOOLKIT/TAKE-SELECTOR-V1.md": "df3e2ef9e3185c92777d798d208943cca2f459142802953545ef0713cc16f27f",
   "VIDEO-EDITING-TOOLKIT/THIRD-PARTY-NOTICES.md": "2575eaee6bb97048c6702c6f1b79710b6511357e3f52319d685c34b582da9561",
   "VIDEO-EDITING-TOOLKIT/assets/sound-effects/README.md": "6bbdaca664f672e0d97b5ba3a1db703b550d216a7d9d4a6d1e21315afe3f6e59",
@@ -523,10 +523,11 @@
   "VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh": "50f3ee8a2aa0cd7eb96d4925048f5259305fd814733adc9b72596efcec24a0cb",
   "VIDEO-EDITING-TOOLKIT/v2/sfx-catalog.json": "b9f00de8593e4182085ce5c5074643ddbcb73344d2cfb791ab031d72defeddec",
   "VIDEO-EDITING-TOOLKIT/v2/sfx_library.py": "49e1587718eba9c4bb5048fe1cf921319603ab8ec3a6ab0f64748c114be7c171",
+  "VIDEO-EDITING-TOOLKIT/v2/subtitle_fit.py": "9c2a66f76fe4c191becb09260c29c867d91bd01ea71721437adaf897c6c90623",
   "VIDEO-EDITING-TOOLKIT/v2/tests/test_sfx_library.py": "baf4115a225e3cb4723bbe43e5b9cea9af0823b64e1bbfd23a9347422d9dd1d3",
-  "VIDEO-EDITING-TOOLKIT/v2/tests/test_v2_toolkit.py": "0571b75b0f51252113aab3b6107debbd651ed780bd50c270df0792edc640b91e",
+  "VIDEO-EDITING-TOOLKIT/v2/tests/test_v2_toolkit.py": "0e3886f31a27b6aa1f481980f163ef1598681ef390740fa16930fb21e8ef0052",
   "VIDEO-EDITING-TOOLKIT/v2/transitions.py": "eb8293056c873223bb012f053ed423e6d76111af45387512f0e1ff9de36269b5",
-  "VIDEO-EDITING-TOOLKIT/v2/v2_toolkit.py": "dfc4a591f05984ce3ff69328c17656ba3c01134764b4ef49d8acb28352739eaf",
+  "VIDEO-EDITING-TOOLKIT/v2/v2_toolkit.py": "dccddbc5f89263d5ef0185e48817608373ceb1bfa111173f895dafb229062ac2",
   "scripts/check_repo.py": "e78e8eb15b497a5dae4660f9fd24a1c7b767977d3b1cdf5b6b96521745a8f399",
   "scripts/env_check.py": "a928326055274e9e9c4557c59c684f986567da64c576ff5fb5905bd5df18f585",
   "scripts/export-toolkit.sh": "94fd3954bb4b66d9aad0a82d025d0f72bda0c1ed2bb8eb666168df77211e831c",
@@ -575,6 +576,7 @@
    "553c571e74b1d35e11078aab358450f6b052731685eb8402136a4046a94351b7",
    "57380f9572af3676ffa0826acbdd5e89662a10a72c12d0d39c4db650f3306dba",
    "59fd05f949f5a6a31d44027f0d7ab5ff59c9d8c1369cafdc84374514daf9dc19",
+   "7337938efb0431d655b17e821a254ad4f431a85724e1e4eb4da9a59d64fbbd4c",
    "79ba224c0f8d1cc83d0dceebe2844eab75a76c5ea3e169c1f2db85fdc8b64b42",
    "7c7b4f9da3907f75bc82f566ca610d06af194f59ebf3e0428cd882115e03fe93",
    "89e7390eb9b2ed89cf4670a43d21ec64beb90c60cabc310982a8ba391336cacf",
@@ -602,7 +604,8 @@
    "29e3cd6c5fe0e444e17e15799f5db33924d371f8f3115c42074cf79d7b9552ee",
    "443248c2fcab4a5ca5ba56929c221d98c9f0e3fa4160625332914263a4adf78d",
    "4888e835bc2dce07d65cac3ea91955ada7a4da5d7e4f12dc1efc3da314108693",
-   "ccb1ca426ea00e7cc4236035a282785cbab29c4f1982e979905c554fbc648aa5"
+   "ccb1ca426ea00e7cc4236035a282785cbab29c4f1982e979905c554fbc648aa5",
+   "d8e55725740369a97b746ede789e01db6612212f7c0fb14de40182fb87e097cf"
   ],
   ".claude/skills/carousel-studio/references/strategy-and-copy.md": [
    "275d65163699a5b28d3620cbb36fe77b85025d9818c84d986cc469b4bc74de00"
@@ -661,7 +664,8 @@
   ],
   ".claude/skills/ig-story/SKILL.md": [
    "404b1d6ad7d9d06d2edcfcf05966979d5fc3bca86a76965206acaa15a5cd57f6",
-   "5733cc9d0e73a5e6bd5fe1829bde69f07ae24c299893e5668d5e1353cdc85569"
+   "5733cc9d0e73a5e6bd5fe1829bde69f07ae24c299893e5668d5e1353cdc85569",
+   "d9f9d59d79c83dc1b2ba96c2730730971e23ecff082453835cc3c84d33813685"
   ],
   ".claude/skills/ig-viral/swipe.py": [
    "8c7075910414fe5bb46a28b8433fbe1f7cdceece4ca9cb098f5ad809bdbbe84b"
@@ -674,6 +678,7 @@
    "15d67a5c496ce2a32e8cd9478fdc1c80c4f140bfc776e5c45941eeeddacf077b",
    "1a5c1b086961bb8733f84a4bab1acd8abe5a16e46043e1ac0a1c7b45c803d393",
    "1dbd8efcf3b7fd6eb0af14b7781ef07fea9ed7a1624f0e7e03b3a9fa29a25df9",
+   "22d15c92dbe04bac8a451d58c6a54472038ab11bb1a7a771163fa9315a36dcf1",
    "3972eb39ae49b41f12895580289fe132b5b943de16e99f9f4af7033ba1fc3553",
    "44cdf9a17c357fbb2da0665aa0b988c0607512900c9ab3f0b90f419793a85660",
    "6585766447cb8fce02e5bd24cdc89fe3b70ec4a2cc69e5b1a1796502674555bd",
@@ -775,6 +780,7 @@
    "e7a5bdb645e3ccd83d6fb2fb20c3c14e1a6c08b4222dc3c8b74cdb39005f220f",
    "eaa101e0ce4accaf191e9de66b0e6ff393f636be1612cc7d43d6cdb9ed2b4ad9",
    "ef2925a8b21eaa3d963cffec39e35e523ddf01284b67e869b405680b22534d3a",
+   "f01f5b97cea696e191862c8c0e673621b4ecf630d5dd40b73bdc090490c4482f",
    "f820964cc22c2ea36d57035adc457c676648f022c4abc21ea2e9d756aafacdf4"
   ],
   ".claude/skills/video-studio-v2/assets/reel-ai-studio.html": [
@@ -1027,6 +1033,7 @@
    "a05fce4a7b628bb38ad683d3ed971eeaff5486254ec14cdb1724bfc6e91a3f8b",
    "b5eee94aed3c5bef17834c8b82308dceed70e75a5e0eb8d21231638b37417f84",
    "dce0cac852b429c6eebfd1b52495dd768e254af5d517ca5be0b8325aec5c6d17",
+   "f1d24b5b2daf4907b3ad73fd9bbbbbd9b0a430eb40d2754109cf9324e57978d4",
    "f257da476816c50547046cc80cbef5c50c8aa83ad1b639e4dad8360f35fa8b16"
   ],
   "03-CAROUSEL-STUDIO/DESIGN-SYSTEM-INTEGRATION.md": [
@@ -1060,6 +1067,7 @@
    "c46ccd8450c09d20b31bb49724e8e7d4440a8afea3c23c0ba6ae3474c8884fab"
   ],
   "03-CAROUSEL-STUDIO/carousel-kit/README.md": [
+   "1278e901d5c08f9037aca664f39abc1f7b01f663d2ef9fb892203c8a892dd28e",
    "1cd0d1a84139aad3e99c9005d3a1b3868641a6c654b584695178f8e2e731f38d",
    "21cef7cd56f89b1644e53bc0ac837b77d38e650b7f460cf51791b52ff4fc13be",
    "41dd8c5cccffd161b596fdee9afe64f1ee10b27e3df6bcbd9a3a3ebfe0b103ad",
@@ -1079,7 +1087,8 @@
    "ed224b4834a81adb55cb19aa367dc378c34fd53dd3e0fae582c4edbde78ffffe"
   ],
   "03-CAROUSEL-STUDIO/carousel-kit/copy_fit.mjs": [
-   "014c938a213015f20f185038f9af27bb827e644aea5b261d89b23bffa83b7f2d"
+   "014c938a213015f20f185038f9af27bb827e644aea5b261d89b23bffa83b7f2d",
+   "49322ee8ebcd68aa3ca106700c76c3ca9e247b86db38f5dec255b8dba7632b80"
   ],
   "03-CAROUSEL-STUDIO/carousel-kit/examples/demo-carousel.json": [
    "529bbcb1d9e4150ddb08911f8a57fe69f158d24183a583d8007443bb6911fa18",
@@ -1106,7 +1115,8 @@
    "ecc87347f27453ae7ba31de628aa7c220a576d861ced4d8926219b8b2a4f97c6"
   ],
   "03-CAROUSEL-STUDIO/carousel-kit/tests/copy_fit.test.mjs": [
-   "45bcbbc7c992be960c4a807da5fbad3672ed15dba318fbd4583b4fd1b3496f3e"
+   "45bcbbc7c992be960c4a807da5fbad3672ed15dba318fbd4583b4fd1b3496f3e",
+   "fbd11a2989e7511bafae8592b8311de2604323f1d78d0534a9ab6df6761e2a34"
   ],
   "03-CAROUSEL-STUDIO/carousel-kit/tests/fixtures/bridge-good-1.html": [
    "2d852c17d7041dd1090e1cc3eaf8838329782e7b9d717761da254c922245fd00"
@@ -1237,7 +1247,8 @@
   ],
   "07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md": [
    "06a302aa037d06f6529d9f397d9a91766f9e1ea2ff2f1fa9935003e5f62bcbb7",
-   "3101faaf4ed7d2cc01bc1be977c29b00848f000d002474b47bbd36b8df9f3ce6"
+   "3101faaf4ed7d2cc01bc1be977c29b00848f000d002474b47bbd36b8df9f3ce6",
+   "c9c15e0ef670d02db0b4fec601ebff13cd8e381a611159fedb23d5effc2dc5cc"
   ],
   "07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md": [
    "15c19329b4edced7c4e5ada913ca795b4e437d9b4e2b734f30793dac95f79975",
@@ -1484,6 +1495,7 @@
    "f2669d617cc772c08c982cd0b52279cbfb2b8f5cb57bf1bd607da8b8aab14eda",
    "f98d2f85d22e203be28eb742bc09bc3807bb2d173c12bf931e50f85dd401da03",
    "fc46579afd11483b7fc08abd0e4e4bf9de7a2fbd4ea77ff2b8a3f8518b2a11ca",
+   "fcde40750d15eac233deb4b009edf9286a048dc905fa62cf9872121e3f29f487",
    "fe071746ee8061a5e45243d722396d014c9ea6b0426f53604476b95cbfdac6fe"
   ],
   "PERSONAL-PROFILES/README.md": [
@@ -1500,6 +1512,9 @@
    "1243ea3a57c3bd4bac408ab48b642ad23bd9462f3e80775236c9a1de5edc9221",
    "19502ddc1e3292d2f99f8ac52f7bf77180ce62e8da8ff14b62b858faf943996d",
    "46100b5b265df7c643a40f65aebd677fd1cadb0e459c122831c594ba432a1063"
+  ],
+  "PERSONAL-PROFILES/carousel-passport.template.md": [
+   "4de9051710e1d69260b229e41d3088f136d03e0215fb596c347187e6d1e95fa7"
   ],
   "PERSONAL-PROFILES/design-system.template.md": [
    "7f2d80e8d974c20811a6ce22034b0238b07feecf335ac2fa392c08b9e3bedd7a"
@@ -1563,6 +1578,7 @@
    "3b644cd79b4da9ed7f051290c3723e26c461c508185c44caa7ebeaec18c6af6e",
    "42d7fdcbc7f7b93412051adf88f899089492914a425aab5ff0021c4e051b803a",
    "4ea4b80327da126bc254936f99c8260500c728dbf55ae2ccb5bac9245430a964",
+   "5e4ced36e50bb14e3b723355f1c34a543f8ae0f7f571910bd4a1d7dcb21563cd",
    "7ac1535fd3a5da5bce5925e6982f6e7cc9492130dd948b182badcb5691a4fa66",
    "7bac37e9265e51d14d6ff4027557b6fffafbf71651a2baf76634f1d8035f557c",
    "9e723c17f1c838105e22b17852331141f174fe1639fc647a08678ac8b86c8704",
@@ -1701,6 +1717,7 @@
    "bfdd405a6bcb252a645f4fd733f0c637c8c4775eaca49e13cea616e2f6912712"
   ],
   "VIDEO-EDITING-TOOLKIT/v2/tests/test_v2_toolkit.py": [
+   "0571b75b0f51252113aab3b6107debbd651ed780bd50c270df0792edc640b91e",
    "192bc890b861317251e924dca8b4f9695a9a875d080799b7c02f8186b23cd2e0",
    "2536e5db850ba76c21ada022325175429cc00a365e9094f6109a09b94b499fd5",
    "33f98c7995a9357910c273fb05d17012b25b2793680104546d4817b69925cdee",
@@ -1737,6 +1754,7 @@
    "c044e61e0afae897fe2845303545276a78e442794af24a68ea845b2d405c8381",
    "c9499e543a9e599f7730bf65dcfd221edf77901f2989f5e92076702b143005c5",
    "cdb35d998fa3dd190f9ffbfb30ddc59beacc27ea5085f61b0b65e39bf9dd1831",
+   "dfc4a591f05984ce3ff69328c17656ba3c01134764b4ef49d8acb28352739eaf",
    "e0d46b769d030f4b1ba1eeb75a83232bb84d45517eca61934c26012a6f652ee2",
    "e9b0d1b67653c888ae30e5f4435def7c54ff683cbd05cd8688b39aa100617992",
    "f6587162d80b3908b332f5f0923568dd127167dbdd2efd9edb813cbf2ce3cda9"

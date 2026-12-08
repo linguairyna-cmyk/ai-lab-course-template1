@@ -101,5 +101,22 @@ test("criteria are carried into the report", async () => {
   assert.deepEqual(report.criteria, ["темна обкладинка", "без фото"]);
   assert.match(formatReport(report), /1\. темна обкладинка/);
   const bare = await run({ copy: writeCopy({ slides: [{ title: "Обкладинка" }] }) });
-  assert.match(formatReport(bare), /Ознак готової каруселі не вказано/);
+  assert.match(formatReport(bare), /Ознак готового результату не вказано/);
+});
+
+test("stories: no cover role, sticker space is reserved", async () => {
+  assert.equal(slideRole({}, 0, 3, "story"), "inner");
+  const body = "Кадр сторіз із текстом середньої довжини, щоб було що міряти на полотні. ".repeat(5);
+  const plain = await run({ copy: writeCopy({ format: "story", slides: [{ body }] }) });
+  const withSticker = await run({ copy: writeCopy({ format: "story", slides: [{ body, sticker: true }] }) });
+  assert.equal(plain.zone.canvas, "1080×1920");
+  assert.equal(plain.slides[0].role, "inner");
+  assert.ok(withSticker.slides[0].fill > plain.slides[0].fill, "наліпка забирає місце");
+});
+
+test("single post with template-sounding text gets a WARN", async () => {
+  const report = await run({ copy: writeCopy({ format: "post", slides: [{ title: "Це не просто план, а система" }] }) });
+  assert.equal(report.slides[0].role, "cover");
+  assert.ok(report.slides[0].issues.some((i) => i.code === "not_x_but_y"));
+  assert.equal(report.status, "WARN");
 });
