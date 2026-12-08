@@ -5,7 +5,7 @@
 - Master prompt: `.claude/skills/carousel-studio/SKILL.md` і `references/` поруч ([як використати поза Claude Code](CAROUSEL_STUDIO_MASTER_PROMPT_UA_v2.md))
 - Claude Code Skill: [.claude/skills/carousel-studio/SKILL.md](../.claude/skills/carousel-studio/SKILL.md)
 - Visual concept library: [VISUAL-CAROUSEL-CONCEPTS.md](VISUAL-CAROUSEL-CONCEPTS.md)
-- **Бібліотека макетів L01–L25** (10 безшовних + 15 класичних, з них 15 — з фото, зокрема тренди 2026): [LAYOUT-TEMPLATES_UA.md](LAYOUT-TEMPLATES_UA.md), галерея: [layout-templates/gallery.html](layout-templates/gallery.html)
+- **Бібліотека макетів L01–L32** (17 безшовних + 15 класичних, з них 22 — з фото, зокрема тренди 2026, безшовні фото-каруселі 2027 і естетичні формати L30–L32): [LAYOUT-TEMPLATES_UA.md](LAYOUT-TEMPLATES_UA.md), галерея: [layout-templates/gallery.html](layout-templates/gallery.html)
 - Design System rules: [DESIGN-SYSTEM-INTEGRATION.md](DESIGN-SYSTEM-INTEGRATION.md)
 - **Carousel Kit** — точні параметри дизайну, базові макети, автоматична перевірка й прев'ю: [carousel-kit/README.md](carousel-kit/README.md)
 - Навчання на правках і банк прикладів: [../07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md](../07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md)
