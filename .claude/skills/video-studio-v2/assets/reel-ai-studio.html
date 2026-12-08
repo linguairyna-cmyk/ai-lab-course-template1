@@ -197,6 +197,15 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
 .cat .wh.chat{background:var(--panel2);color:var(--muted)}
 .cat h3{font-size:13px;margin:10px 0 2px;color:var(--muted)}
 .tryBody{display:grid;gap:10px;padding-bottom:12px}
+.pzEst{font-size:12.5px;color:var(--muted);margin:0;min-height:1.2em}
+#pzCard .past ol{gap:8px}
+#pzCard li{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:8px 10px}
+#pzCard li .txt{font-size:13.5px}
+#pzCard li .txt small{display:block;color:var(--muted);font-size:12px}
+.pzT{font:600 12.5px var(--f-ui);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 12px;cursor:pointer;white-space:nowrap;min-height:34px}
+.pzT.on{background:var(--ink);border-color:var(--ink);color:var(--ink-fg)}
+.pzT:disabled{opacity:.55;cursor:default}
+#pzCard .seg[aria-disabled=true]{opacity:.5;pointer-events:none}
 .tryStrip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
 .tryStrip:empty{display:none}
 #tryNav[hidden]{display:none}
@@ -456,6 +465,31 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
             <summary>Усі перебивки й переходи <span class="n" id="catCount">0</span></summary>
             <div id="catList"></div>
           </details>
+        </div>
+      </details>
+      <details class="card fold" id="pzCard">
+        <summary><h2>Паузи</h2><span class="cur" id="pzCur"></span></summary>
+        <div class="foldBody">
+          <p class="hint">Як щільно звучить ролик. Ріжемо лише тишу між фразами; голос не пришвидшується, паузи всередині фрази не чіпаємо.</p>
+          <div class="seg" role="radiogroup" aria-label="Темп пауз" id="pzPace">
+            <label><input type="radio" name="pzPace" value="airier"><span>Більше повітря</span></label>
+            <label><input type="radio" name="pzPace" value="keep" checked><span>Як зараз</span></label>
+            <label><input type="radio" name="pzPace" value="tighter"><span>Щільніше</span></label>
+          </div>
+          <p class="pzEst" id="pzEst" role="status"></p>
+          <details class="past" id="pzCutBox">
+            <summary>Вирізані паузи <span class="n" id="pzCutN">0</span></summary>
+            <p class="hint">Натисніть на час, щоб послухати склейку. «Повернути» — пауза знову буде в ролику.</p>
+            <ol id="pzCutList"></ol>
+          </details>
+          <details class="past" id="pzKeptBox">
+            <summary>Паузи, які лишилися <span class="n" id="pzKeptN">0</span></summary>
+            <p class="hint">Тиша між фразами від 0,3 с. «Прибрати» — її виріжуть.</p>
+            <ol id="pzKeptList"></ol>
+          </details>
+          <p class="hint" id="pzOther" hidden></p>
+          <div class="row"><button class="btn" id="pzReset" type="button">Скинути вибір</button></div>
+          <div class="msg" id="pzMsg"></div>
         </div>
       </details>
       <details class="card fold" id="foldFix" data-def="open">
@@ -893,6 +927,89 @@ var look = { ...LOOK_DEFAULT }, lookDoc = null, lookTimer = null;
 const lookVals = l => ({ custom: cleanCustom(l.custom), word_styles: cleanWords(l.word_styles), subtitle_preset: LIB_STYLES[l.subtitle_preset] ? l.subtitle_preset : "custom", text_case: l.text_case === "lower" ? "lower" : "as_approved", subtitle_scale: Math.min(1.4, Math.max(.7, +(+l.subtitle_scale || 1).toFixed(2))), accent: (ACCENTS[l.accent] || isHex(l.accent)) ? l.accent : "gold", shade: ["none","bottom","both"].includes(l.shade) ? l.shade : "none", shade_strength: +(+l.shade_strength).toFixed(2), brightness: +(+l.brightness).toFixed(2), contrast: +(+l.contrast).toFixed(2), voice_clean: !!l.voice_clean, sfx: !!l.sfx });
 const sameLook = (a, b) => JSON.stringify(lookVals({ ...LOOK_DEFAULT, ...a })) === JSON.stringify(lookVals({ ...LOOK_DEFAULT, ...b }));
 function lookPending(){ return !!lookDoc && (lookDoc.status === "new"); }
+// «Паузи»: Claude writes state/pauses_list (v2_toolkit.py pause-data), the page writes the choice to state/pauses
+let pzList = null, pzDoc = null, pzSel = { pace: "keep", restore: [], remove: [] }, pzTimer = null;
+const PZ_PACE = { keep: "як зараз", airier: "більше повітря", tighter: "щільніше" };
+const pzSec = x => (+x).toFixed(x < 1 ? 2 : 1).replace(".", ",") + " с";
+const pzCurrent = () => !!pzDoc && !!pzList && pzDoc.basedOn === pzList.cuts_key;
+const pzEmpty = p => p.pace === "keep" && !p.restore.length && !p.remove.length;
+function pausePending(){ return pzCurrent() && pzDoc.status === "new"; }
+function pauseOpen(){ return pzCurrent() && ["new","sent"].includes(pzDoc.status); }
+function pauseSummary(p){
+  const out = ["темп: " + PZ_PACE[p.pace]];
+  if (p.restore.length) out.push("повернути паузи: " + p.restore.length);
+  if (p.remove.length) out.push("прибрати паузи: " + p.remove.length);
+  return out.join(", ");
+}
+function pzRow(t, text, sub, on, label, onLabel, disabled, flip){
+  const li = document.createElement("li");
+  const tb = document.createElement("button"); tb.type = "button"; tb.className = "t stamp"; tb.textContent = fmt(t);
+  tb.title = "Послухати це місце"; tb.onclick = () => { vid.currentTime = Math.max(0, t - 1.5); vid.play().catch(() => {}); };
+  const tx = document.createElement("div"); tx.className = "txt"; tx.textContent = text;
+  if (sub) { const sm = document.createElement("small"); sm.textContent = sub; tx.append(sm); }
+  const b = document.createElement("button"); b.type = "button"; b.className = "pzT" + (on ? " on" : "");
+  b.textContent = on ? onLabel : label; b.disabled = disabled; b.setAttribute("aria-pressed", on ? "true" : "false"); b.onclick = flip;
+  li.append(tb, tx, b); return li;
+}
+function renderPauses(){
+  const L = pzList, locked = !db || !L || (pzCurrent() && pzDoc.status === "sent");
+  const cutL = $("pzCutList"), keptL = $("pzKeptList"); cutL.textContent = ""; keptL.textContent = "";
+  for (const r of document.querySelectorAll("input[name=pzPace]")) { r.checked = r.value === pzSel.pace; r.disabled = locked; }
+  $("pzPace").setAttribute("aria-disabled", locked ? "true" : "false"); $("pzReset").disabled = locked || pzEmpty(pzSel);
+  const cur = $("pzCur");
+  if (!L) {
+    cur.className = "cur"; cur.textContent = "";
+    $("pzEst").textContent = "Список пауз з'явиться разом із версією ролика. Можна також написати про паузу в коментарі.";
+    $("pzCutN").textContent = "0"; $("pzKeptN").textContent = "0"; $("pzOther").hidden = true; return;
+  }
+  const cut = (L.removed || []).filter(r => r.kind === "pause"), other = (L.removed || []).length - cut.length, kept = L.kept || [];
+  const flip = (key, id) => () => { const a = pzSel[key]; pzSel = { ...pzSel, [key]: a.includes(id) ? a.filter(x => x !== id) : [...a, id].sort() }; pzChanged(); };
+  for (const r of cut) {
+    const on = pzSel.restore.includes(r.id);
+    const sub = !on && pzSel.pace === "airier" ? (r.dur - 2 * L.rules.air_extra < L.rules.min_cut ? "повернеться повністю (більше повітря)" : "стане коротшою (більше повітря)") : "";
+    cutL.append(pzRow(r.at, "Вирізано " + pzSec(r.dur), sub, on, "Повернути", "✓ Повернеться", locked, flip("restore", r.id)));
+  }
+  for (const k of kept) {
+    const all = pzSel.pace === "tighter", on = all || pzSel.remove.includes(k.id);
+    keptL.append(pzRow(k.start, "Пауза " + pzSec(k.dur), all ? "щільніше: виріжеться разом з усіма" : "", on, "Прибрати", "✓ Виріжеться", locked || all, flip("remove", k.id)));
+  }
+  $("pzCutN").textContent = cut.length; $("pzKeptN").textContent = kept.length;
+  if (!cut.length) cutL.append(Object.assign(document.createElement("p"), { className: "hint", textContent: "У цій версії паузи не вирізані." }));
+  if (!kept.length) keptL.append(Object.assign(document.createElement("p"), { className: "hint", textContent: "Довгих пауз між фразами не лишилося." }));
+  $("pzOther").hidden = !other;
+  $("pzOther").textContent = other ? "Ще склейок: " + other + " — це прибрані дублі й запинки. Їх повертають через субтитри в чаті, не тут." : "";
+  const est = L.estimate || {};
+  $("pzEst").textContent = pzSel.pace === "airier" ? "Ролик стане довшим приблизно на " + pzSec(est.airier || 0) + ": кожна вирізана пауза поверне трохи тиші біля слів."
+    : pzSel.pace === "tighter" ? "Ролик стане коротшим приблизно на " + pzSec(est.tighter || 0) + ": виріжуться всі паузи між фразами від 0,3 с."
+    : "Зараз ролик триває " + pzSec(L.duration || 0) + ". Окремі паузи можна повернути або прибрати нижче.";
+  const st = pzCurrent() ? pzDoc.status : "";
+  cur.className = "cur" + (st === "new" ? " new" : "");
+  cur.textContent = st === "new" ? "· є зміни, натисніть «Виправ»" : st === "sent" ? "· передано Claude" : "· вирізано " + cut.length + " · лишилося " + kept.length;
+}
+function pzChanged(){ renderPauses(); clearTimeout(pzTimer); pzTimer = setTimeout(savePauses, 350); }
+async function savePauses(){
+  pzTimer = null;
+  if (!db || !pzList) { $("pzMsg").textContent = "Зберегти не можна: сховище недоступне в цьому перегляді."; return; }
+  const status = pzEmpty(pzSel) ? "done" : "new";
+  try {
+    await db.doc("state/pauses").set({ ...pzSel, status, basedOn: pzList.cuts_key, updatedAt: new Date().toISOString(), by: me });
+    $("pzMsg").textContent = status === "new" ? "Збережено. Натисніть «Виправ», щоб застосувати." : "Як у поточній версії.";
+  } catch(e){ $("pzMsg").textContent = "Не збережено: " + (e.code || e.message); }
+}
+function pzFromDoc(){
+  if (pzTimer) return;
+  pzSel = pzCurrent() && ["new","sent"].includes(pzDoc.status)
+    ? { pace: PZ_PACE[pzDoc.pace] ? pzDoc.pace : "keep", restore: Array.isArray(pzDoc.restore) ? pzDoc.restore.map(String) : [], remove: Array.isArray(pzDoc.remove) ? pzDoc.remove.map(String) : [] }
+    : { pace: "keep", restore: [], remove: [] };
+  const ids = new Set([...(pzList ? pzList.removed || [] : []), ...(pzList ? pzList.kept || [] : [])].map(x => x.id));
+  pzSel.restore = pzSel.restore.filter(i => ids.has(i)); pzSel.remove = pzSel.remove.filter(i => ids.has(i));
+  const st = pzCurrent() ? pzDoc.status : "";
+  $("pzMsg").textContent = st === "new" ? "Зміни збережені. Натисніть «Виправ», щоб застосувати." : st === "sent" ? "Передано Claude разом із «Виправ»." : "";
+  renderPauses();
+}
+for (const r of document.querySelectorAll("input[name=pzPace]")) r.addEventListener("change", () => { if (r.checked) { pzSel = { ...pzSel, pace: r.value }; pzChanged(); } });
+document.getElementById("pzReset").addEventListener("click", () => { pzSel = { pace: "keep", restore: [], remove: [] }; pzChanged(); });
+renderPauses();
 function lookSummary(l){
   const p = ["субтитри «" + (STYLE_NAMES[l.subtitle_preset] || l.subtitle_preset) + "», наголос " + accentInfo(l.accent).name, "яскравість " + Math.round(l.brightness * 100) + "%", "контраст " + Math.round(l.contrast * 100) + "%"];
   p.push("розмір субтитрів " + Math.round(l.subtitle_scale * 100) + "%"); if (l.text_case === "lower") p.push("малі літери, крім наголосу");
@@ -1340,7 +1457,7 @@ function render(){
 }
 
 function updateFix(){
-  const pending = items.filter(i => (i.status || "new") === "new").length + (lookPending() ? 1 : 0);
+  const pending = items.filter(i => (i.status || "new") === "new").length + (lookPending() ? 1 : 0) + (pausePending() ? 1 : 0);
   const msg = $("fixMsg"), btn = $("fixBtn");
   const fs = fixState && fixState.status;
   msg.className = "msg";
@@ -1354,12 +1471,12 @@ function updateFix(){
   else msg.textContent = "";
   if (!comments) { btn.disabled = true; if (!fs) msg.textContent = "Кнопка працює лише для редактора сторінки всередині Claude."; return; }
   btn.disabled = pending === 0;
-  if (!fs && pending === 0) msg.textContent = "Спершу додайте коментар, ефект або змініть вигляд.";
-  if (!fs && pending > 0) msg.textContent = "Нових правок: " + pending + (lookPending() ? " (разом зі зміною вигляду)" : "") + ". Claude внесе їх одним рендером.";
+  if (!fs && pending === 0) msg.textContent = "Спершу додайте коментар, ефект, змініть вигляд або паузи.";
+  if (!fs && pending > 0) msg.textContent = "Нових правок: " + pending + ([lookPending() && "вигляд", pausePending() && "паузи"].filter(Boolean).length ? " (разом зі зміною: " + [lookPending() && "вигляд", pausePending() && "паузи"].filter(Boolean).join(", ") + ")" : "") + ". Claude внесе їх одним рендером.";
 }
 function updateFinal(){
   const btn = $("finalBtn"), msg = $("finalMsg");
-  const open = items.filter(i => ["new","sent"].includes(i.status || "new")).length + (lookDoc && ["new","sent"].includes(lookDoc.status) ? 1 : 0);
+  const open = items.filter(i => ["new","sent"].includes(i.status || "new")).length + (lookDoc && ["new","sent"].includes(lookDoc.status) ? 1 : 0) + (pauseOpen() ? 1 : 0);
   const fs = fixState && fixState.status, ls = finalState && finalState.status;
   msg.className = "msg";
   if (ls === "requested") { btn.disabled = true; msg.classList.add("working"); msg.textContent = finalState.message || "Передано Claude: чекаю на фінальний файл у чаті."; return; }
@@ -1499,8 +1616,8 @@ $("form").addEventListener("submit", async e => {
 $("fixBtn").addEventListener("click", async () => {
   const btn = $("fixBtn"), msg = $("fixMsg");
   const pending = items.filter(i => (i.status || "new") === "new");
-  const lookNew = lookPending();
-  if (!comments || !db || (!pending.length && !lookNew)) return;
+  const lookNew = lookPending(), pzNew = pausePending();
+  if (!comments || !db || (!pending.length && !lookNew && !pzNew)) return;
   btn.disabled = true; msg.className = "msg working"; msg.textContent = "Надсилаю Claude…";
   try {
     const can = await comments.canSendToClaude();
@@ -1511,12 +1628,14 @@ $("fixBtn").addEventListener("click", async () => {
     }
     const anchor = await comments.anchorFor(btn);
     const list = pending.slice().sort((a,b)=>(a.t??1e9)-(b.t??1e9)).map(i => "• " + fmt(i.t) + " — " + i.text).join("\n");
-    const lookLine = lookNew ? "\nВигляд змінено (state/look): " + lookSummary(look) + "." : "";
+    const lookLine = (lookNew ? "\nВигляд змінено (state/look): " + lookSummary(look) + "." : "")
+      + (pzNew ? "\nПаузи змінено (state/pauses): " + pauseSummary(pzSel) + ". Застосуй через v2_toolkit.py pause-apply." : "");
     const text = ("ВИПРАВ. Нових коментарів: " + pending.length + ". Прочитай колекцію review_comments (status = new) і документ state/look у сховищі цієї сторінки, внеси всі правки одним рендером, поклади нове відео в state/video і відповідай під кожним коментарем." + lookLine + "\n\n" + list).slice(0, 3900);
     await comments.sendToClaude({ anchor, text });
     await db.doc("state/fix").set({ status: "requested", requestedAt: new Date().toISOString(), count: pending.length, message: "Передано Claude. Чекаю, поки почне." });
     for (const i of pending) { try { await db.collection("review_comments").doc(i.id).update({ status: "sent" }); } catch(_){} }
     if (lookNew) { try { await db.doc("state/look").update({ status: "sent" }); } catch(_){} }
+    if (pzNew) { try { await db.doc("state/pauses").update({ status: "sent" }); } catch(_){} }
   } catch (e) {
     const c = e && e.code;
     msg.className = "msg blocked";
@@ -1599,6 +1718,8 @@ $("finalBtn").addEventListener("click", async () => {
     if (!lookTimer) $("lookMsg").textContent = st === "new" ? "Зміни збережені. Натисніть «Виправ», щоб застосувати." : st === "sent" ? "Передано Claude разом із «Виправ»." : st === "done" && lookDoc.applied ? "Застосовано в поточній версії." : "";
     updateFix(); updateFinal();
   }, () => {});
+  db.doc("state/pauses_list").onSnapshot(s => { const d = s.exists ? s.data() : null; pzList = d && Array.isArray(d.removed) && Array.isArray(d.kept) && typeof d.cuts_key === "string" ? d : null; pzFromDoc(); updateFix(); updateFinal(); }, () => {});
+  db.doc("state/pauses").onSnapshot(s => { pzDoc = s.exists ? s.data() : null; pzFromDoc(); updateFix(); updateFinal(); }, () => {});
   db.doc("state/fix").onSnapshot(s => { fixState = s.exists ? s.data() : null; updateFix(); updateFinal(); }, () => {});
   updateFix(); updateFinal();
 })();

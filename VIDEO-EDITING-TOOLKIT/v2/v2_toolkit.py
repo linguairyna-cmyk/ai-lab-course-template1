@@ -15,6 +15,8 @@ Commands:
           and the "look" layer (subtitle style, smooth zoom, colour, voice, whoosh/pop,
           Instagram safe-zone check) from look.py, and the approved sounds (plan.sfx)
           from the AI LAB sound library and its rules (sfx_library.py)
+  pause-data / pause-apply  the review page's «Паузи» block: list the cut and remaining
+          pauses, then apply the person's choice to the edit plan (pauses.py)
 """
 from __future__ import annotations
 
@@ -57,6 +59,9 @@ _tspec.loader.exec_module(transitions)  # type: ignore[union-attr]
 _fspec = importlib.util.spec_from_file_location("reel_subtitle_fit", HERE / "subtitle_fit.py")
 subfit = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(subfit)  # type: ignore[union-attr]
+_pspec = importlib.util.spec_from_file_location("reel_pauses", HERE / "pauses.py")
+pauses = importlib.util.module_from_spec(_pspec)
+_pspec.loader.exec_module(pauses)  # type: ignore[union-attr]
 _motion = None
 
 
@@ -810,6 +815,56 @@ def command_cut_points(args: argparse.Namespace) -> None:
     print(f"Cut points: {len(points)} -> write them to the page as state/cuts")
 
 
+def _silences(source: Path, noise_db: float, min_silence: float) -> list[tuple[float, float]]:
+    vt.require_tool("ffmpeg")
+    result = vt.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(source), "-map", "0:a:0",
+                     "-af", f"silencedetect=noise={noise_db}dB:d={min_silence}", "-f", "null", "-"], capture=True)
+    return vt.parse_silencedetect(result.stderr or "")
+
+
+def _pause_protect(args: argparse.Namespace) -> list[tuple[float, float]]:
+    for name in ("subtitles", "transcript"):
+        path = getattr(args, name, None)
+        if path:
+            data = vt.load_json(Path(path).expanduser().resolve())
+            if vt.speech_segments(data):
+                return vt.speech_segments(data)
+    raise ToolkitError("Pauses need --subtitles (approved) or --transcript: without them a cut could land inside a phrase")
+
+
+def command_pause_data(args: argparse.Namespace) -> None:
+    """Pauses of the current version for the page's «Паузи» block (write the output as state/pauses_list)."""
+    source = Path(args.input).expanduser().resolve()
+    info = vt.probe_video(source)
+    if not info["has_audio"]:
+        raise ToolkitError("The video has no audio: pauses are found by listening to the sound")
+    plan = vt.load_json(Path(args.plan).expanduser().resolve())
+    duration = float(info["duration_seconds"])
+    data = pauses.build(duration, plan.get("cuts", []), _silences(source, args.noise_db, 0.2),
+                        _pause_protect(args), padding=args.padding)
+    Path(args.output).expanduser().resolve().write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    n_pause = sum(1 for r in data["removed"] if r["kind"] == "pause")
+    print(f"Pauses: {n_pause} cut out ({len(data['removed']) - n_pause} other cuts), {len(data['kept'])} still in the video "
+          f"-> write the file to the page as state/pauses_list")
+
+
+def command_pause_apply(args: argparse.Namespace) -> None:
+    """Apply the person's choice from the page (state/pauses) to the edit plan. Writes a new plan; renders nothing."""
+    source = Path(args.input).expanduser().resolve()
+    duration = float(vt.probe_video(source)["duration_seconds"])
+    plan = vt.load_json(Path(args.plan).expanduser().resolve())
+    data = vt.load_json(Path(args.pause_data).expanduser().resolve())
+    choice = vt.load_json(Path(args.choice).expanduser().resolve())
+    try:
+        new_plan, notes = pauses.apply(plan, data, choice, duration, _pause_protect(args))
+    except pauses.PauseError as error:
+        raise ToolkitError(str(error)) from error
+    vt.write_json(Path(args.output).expanduser().resolve(), new_plan)
+    print(f"New edit plan: {args.output}")
+    for note in notes:
+        print("- " + note)
+
+
 def command_suggest_effects(args: argparse.Namespace) -> None:
     """First-pass effect proposals from the transcript, on the final timeline. Proposals only."""
     transcript = vt.load_json(Path(args.transcript).expanduser().resolve())
@@ -969,6 +1024,24 @@ def build_parser() -> argparse.ArgumentParser:
     cp.add_argument("--plan", required=True)
     cp.add_argument("--output", required=True)
     cp.set_defaults(func=command_cut_points)
+    pd = sub.add_parser("pause-data", help="Pauses of the current version for the page's «Паузи» block")
+    pd.add_argument("--input", required=True, help="source video")
+    pd.add_argument("--plan", required=True, help="edit plan of the current version")
+    pd.add_argument("--subtitles", help="approved subtitles: pauses inside a phrase are never offered")
+    pd.add_argument("--transcript", help="transcript, when there are no subtitles")
+    pd.add_argument("--noise-db", type=float, default=-35.0)
+    pd.add_argument("--padding", type=float, default=pauses.PADDING)
+    pd.add_argument("--output", required=True)
+    pd.set_defaults(func=command_pause_data)
+    pa = sub.add_parser("pause-apply", help="Apply the page's pause choice (state/pauses) to the edit plan")
+    pa.add_argument("--input", required=True, help="source video")
+    pa.add_argument("--plan", required=True, help="edit plan of the current version")
+    pa.add_argument("--pause-data", required=True, help="the pause-data JSON the page showed (state/pauses_list)")
+    pa.add_argument("--choice", required=True, help="state/pauses from the page: {pace, restore, remove}")
+    pa.add_argument("--subtitles", help="approved subtitles: no cut may touch a phrase")
+    pa.add_argument("--transcript")
+    pa.add_argument("--output", required=True, help="new edit plan")
+    pa.set_defaults(func=command_pause_apply)
     se = sub.add_parser("suggest-effects", help="Propose up to N effects from the word-timed transcript")
     se.add_argument("--transcript", required=True)
     se.add_argument("--plan", help="edit plan (its cuts map the words to the final timeline)")

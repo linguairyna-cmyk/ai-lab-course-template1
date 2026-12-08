@@ -1111,5 +1111,85 @@ class RenderTests(unittest.TestCase):
             self.assertIn("Render Lock", result.stderr)
 
 
+class PauseTests(unittest.TestCase):
+    P = v2.pauses
+    # speech 0-2, 3-5, 6-8, 9.5-12 s (a take 10-10.5 cut out); pauses 2-3 (cut), 5-6 (left), 8-9.5 (cut), 12-12.4 (end)
+    SPEECH = [(0.0, 2.0), (3.0, 5.0), (6.0, 8.0), (9.5, 10.0), (10.5, 12.0)]   # 10-10.5: a removed take
+    SIL = [(2.0, 3.0), (5.0, 6.0), (8.0, 9.5), (12.0, 12.4)]
+    CUTS = [{"start": 2.15, "end": 2.85}, {"start": 8.15, "end": 9.35}, {"start": 10.0, "end": 10.5}]
+
+    def data(self):
+        return self.P.build(12.4, self.CUTS, self.SIL, self.SPEECH)
+
+    def test_build_lists_cut_and_remaining_pauses(self):
+        d = self.data()
+        self.assertEqual([(r["id"], r["kind"]) for r in d["removed"]], [("r215", "pause"), ("r815", "pause"), ("r1000", "other")])
+        self.assertEqual(d["removed"][1]["at"], 7.45)          # 8.15 minus the 0.7 s cut before it
+        self.assertEqual([(k["id"], k["src"]) for k in d["kept"]], [("k515", [5.15, 5.85])])
+        self.assertEqual(d["kept"][0]["start"], 4.45)
+        self.assertEqual(d["estimate"], {"airier": 0.6, "tighter": 0.7})
+
+    def test_restore_and_remove_keep_phrases_and_move_items(self):
+        plan = {"version": 1, "cuts": self.CUTS, "inserts": [{"start": 8.0, "end": 9.0, "path": "x"}],
+                "transitions": [{"type": "dip", "at": 7.45}], "sfx": [{"id": "pop", "at": 4.0}]}
+        new, notes = self.P.apply(plan, self.data(), {"pace": "keep", "restore": ["r215"], "remove": ["k515"]}, 12.4, self.SPEECH)
+        self.assertEqual(new["cuts"], [{"start": 5.15, "end": 5.85}, {"start": 8.15, "end": 9.35}, {"start": 10.0, "end": 10.5}])
+        self.assertEqual(new["sfx"][0]["at"], 4.7)              # same spoken moment: 4.0 out = 4.7 src, nothing cut before it now
+        self.assertEqual(new["inserts"][0]["start"], 8.0)       # +0.7 s given back before it, 0.7 s cut: same place
+        self.assertEqual(new["transitions"][0]["at"], 7.45)     # still on the 8.15 splice
+        self.assertFalse(any("УВАГА" in n for n in notes), notes)
+        self.assertIn("+0.0 с", notes[0])
+
+    def test_paces(self):
+        plan = {"cuts": self.CUTS}
+        air, _ = self.P.apply(plan, self.data(), {"pace": "airier"}, 12.4, self.SPEECH)
+        self.assertEqual(air["cuts"], [{"start": 2.3, "end": 2.7}, {"start": 8.3, "end": 9.2}, {"start": 10.0, "end": 10.5}])
+        tight, _ = self.P.apply(plan, self.data(), {"pace": "tighter"}, 12.4, self.SPEECH)
+        self.assertEqual(len(tight["cuts"]), 4)
+
+    def test_refusals(self):
+        d = self.data()
+        with self.assertRaisesRegex(self.P.PauseError, "не пауза"):
+            self.P.apply({"cuts": self.CUTS}, d, {"restore": ["r1000"]}, 12.4, self.SPEECH)
+        with self.assertRaisesRegex(self.P.PauseError, "іншого набору склейок"):
+            self.P.apply({"cuts": self.CUTS[:1]}, d, {}, 12.4, self.SPEECH)
+        with self.assertRaisesRegex(self.P.PauseError, "посеред фрази"):
+            self.P.apply({"cuts": self.CUTS}, d, {"remove": ["k515"]}, 12.4, [(5.4, 5.5)])
+        with self.assertRaisesRegex(self.P.PauseError, "темп"):
+            self.P.clean_choice({"pace": "fast"})
+
+    def test_lost_transition_is_reported(self):
+        plan = {"cuts": self.CUTS, "transitions": [{"type": "dip", "at": 2.0}]}
+        _, notes = self.P.apply(plan, self.data(), {"restore": ["r215"]}, 12.4, self.SPEECH)
+        self.assertTrue(any("без склейки" in n for n in notes), notes)
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg is required")
+    def test_cli_on_synthetic_audio(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            tone = r"between(t\,0\,2)+between(t\,3\,5)+between(t\,6\,8)+between(t\,9.5\,12)"
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=360x640:r=30:d=12.4",
+                            "-f", "lavfi", "-i", f"aevalsrc=0.5*sin(2*PI*440*t)*({tone}):s=48000:d=12.4",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "s.mp4")], check=True)
+            subs = {"segments": [{"start": a, "end": b, "text": "слово"} for a, b in self.SPEECH]}
+            (t / "subs.json").write_text(json.dumps(subs))
+            (t / "plan.json").write_text(json.dumps({"version": 1, "cuts": self.CUTS}))
+            run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), *a], capture_output=True, text=True)
+            res = run("pause-data", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"), "--subtitles", str(t / "subs.json"),
+                      "--output", str(t / "pd.json"))
+            self.assertEqual(res.returncode, 0, res.stderr[-1500:])
+            d = json.loads((t / "pd.json").read_text())
+            self.assertEqual([r["kind"] for r in d["removed"]], ["pause", "pause", "other"])
+            self.assertEqual(len(d["kept"]), 1)
+            (t / "choice.json").write_text(json.dumps({"pace": "keep", "restore": [], "remove": [d["kept"][0]["id"]], "status": "sent"}))
+            res = run("pause-apply", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"), "--pause-data", str(t / "pd.json"),
+                      "--choice", str(t / "choice.json"), "--subtitles", str(t / "subs.json"), "--output", str(t / "new.json"))
+            self.assertEqual(res.returncode, 0, res.stderr[-1500:])
+            self.assertEqual(len(json.loads((t / "new.json").read_text())["cuts"]), 4)
+            res = run("pause-data", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"), "--output", str(t / "pd2.json"))
+            self.assertEqual(res.returncode, 2)
+            self.assertIn("--subtitles", res.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
