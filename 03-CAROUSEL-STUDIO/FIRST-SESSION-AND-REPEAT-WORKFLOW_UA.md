@@ -62,6 +62,7 @@
    - `.user-profile/brand-dna.md`
    - `.user-profile/profile.json`
    - `.user-profile/working-preferences.md`
+   - `.user-profile/reference-styles/` — збережені стилі-референси (статус REFERENCE, не дизайн-система)
 3. Папки поточного проєкту, зокрема `PROJECTS/<slug>/`.
 4. Інші доступні документи з назвами або вмістом на кшталт:
    - `DESIGN_SYSTEM.md`

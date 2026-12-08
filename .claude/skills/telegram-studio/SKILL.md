@@ -19,6 +19,7 @@ description: "Telegram Studio: дописи для власного Telegram-к�
 За `07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md` прочитай, якщо існують:
 - `.user-profile/voice.md`, `.user-profile/brand-dna.md`, `.user-profile/audience.md`, `.user-profile/profile.json`;
 - журнал правок `.user-profile/corrections-log.md` і погоджені приклади з `.user-profile/approved-examples/` (`07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md`);
+- збережені стилі-референси `.user-profile/reference-styles/` з розділом «Текстовий стиль» для Telegram: запропонуй одним рядком, після погодження допису — рядок у журнал використання стилю (`07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md`, розділ 6). Голос людини (`voice.md`) має пріоритет.
 - затверджені файли проєкту в `PROJECTS/<slug>/`, якщо допис належить до конкретного продукту чи кампанії;
 - `.user-profile/sources.md` — там може бути посилання на канал людини. Не вигадуй, що в каналі вже було.
 

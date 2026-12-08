@@ -27,6 +27,7 @@
 - design-tokens.template.json — точні параметри дизайн-системи для Carousel Kit (`.user-profile/design-tokens.json`);
 - corrections-log.template.md — журнал правок, з якого повторювані коментарі стають правилами (після погодження);
 - carousel-passport.template.md — паспорт каруселі: як людина любить робити каруселі (макети, обкладинка, щільність тексту, відхилене), лише погоджені вподобання (`.user-profile/carousel-passport.md`);
+- reference-style.template.md — стиль-референс, складений із прикладів, які людина надіслала (`.user-profile/reference-styles/<назва>.md`): статус REFERENCE, не дизайн-система; має журнал використання, з якого система вчиться.
 - approved-example.template.md — формат прикладу для банку погоджених і відхилених матеріалів (`.user-profile/approved-examples/`).
 - video-glossary.template.md — словник термінів для субтитрів відео (`.user-profile/video-glossary.txt`).
 - video-style.template.md — стиль монтажу роликів, складений із власних роликів чи референсів (`.user-profile/video-style.md`).

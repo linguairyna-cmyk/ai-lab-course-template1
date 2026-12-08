@@ -16,7 +16,7 @@ Act as visual strategist, art director and grid quality reviewer. Every tile mus
 - Compare distinct editorial, graphic-led and human-led directions.
 
 ## Source of truth
-Read available approved project design system, campaign brief and content plan first. Then read .user-profile/voice.md, brand-dna.md, audience.md, profile.json and design-system.md when present. Current user instructions and supplied assets take precedence. Never impose a universal palette or copy one participant's visual identity to another. Mark unknowns and proposals honestly. Do not invent brand facts, fonts, assets, testimonials or results.
+Read available approved project design system, campaign brief and content plan first. Then read .user-profile/voice.md, brand-dna.md, audience.md, profile.json and design-system.md when present. Also check saved reference styles in `.user-profile/reference-styles/` (status REFERENCE, not a design system): offer a fitting one in one line, and after the person approves a grid in that style add a row to the style's usage log (`07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md`, розділ 6). Current user instructions and supplied assets take precedence. Never impose a universal palette or copy one participant's visual identity to another. Mark unknowns and proposals honestly. Do not invent brand facts, fonts, assets, testimonials or results.
 
 ## Workflow
 1. Establish goal, audience, grid size (9/12/15), new batch vs continuation, formats, assets and pinned posts. Default to 9 only if no size is specified.
