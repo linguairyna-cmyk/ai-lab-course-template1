@@ -1,4 +1,5 @@
 <title>REEL AI STUDIO</title>
+<meta name="reel-studio-template" content="2026-12-08s">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -170,6 +171,8 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
 .fxFrame .list{position:absolute;left:6%;right:14%;top:14%;display:grid;gap:3px}
 .fxFrame .list div{background:rgba(0,0,0,.55);color:#fff;font-size:8px;font-weight:700;padding:3px 4px;border-radius:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fxRow{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.fxFields{flex:1 1 200px;min-width:0}
+.cat li .btn{grid-column:2;grid-row:2;justify-self:end;min-height:34px;padding:0 12px;font-size:13px}
 .fxFields{flex:1 1 180px;display:grid;gap:8px}
 .fxFields select,.fxFields input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg);width:100%}
 .fxFields input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
@@ -192,7 +195,7 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
 .cat{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .cat li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 .cat li:last-child{border-bottom:0}
-.cat .nm{font-weight:700}.cat .ds{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+.cat .nm{font-weight:700}.cat .ds{grid-column:1;color:var(--muted);font-size:12.5px}
 .cat .wh{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--gold-bg);color:var(--gold);align-self:start}
 .cat .wh.chat{background:var(--panel2);color:var(--muted)}
 .cat h3{font-size:13px;margin:10px 0 2px;color:var(--muted)}
@@ -236,6 +239,18 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
 .styles small{font-size:11.5px;color:var(--muted);line-height:1.25}
 .styles input:checked~small{color:var(--fg);font-weight:600}
 .sty .g{color:var(--acc,#ffc95c)}
+.styleCard{display:grid;gap:10px}
+/* style approved in chat: the page shows only that style; size and colour can still change */
+.lockNote.warnNote{background:var(--warn-bg)}
+.lockNote{margin:0;padding:10px 12px;border-radius:10px;background:var(--gold-bg);font-size:13.5px}
+/* the style is chosen in chat (animated sheet of the ready styles after the subtitle text is approved): no style choice on the page */
+.libTiles,#libHint,#libNote,#myHead,#myStyles,.styleTools,#refMsg,.mine,#myMsg,#styleHint,#subLockHint{display:none!important}
+body:not(.lockCustom) #ctorBox,body:not(.lockCustom) #wordBox{display:none!important}
+.styleCard h3{margin:4px 0 0;font-size:13px}
+.styleTools{gap:10px}
+.colorPick{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.colorPick input{width:44px;height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
+.styleCard h2 .cur{font:500 13px var(--f-ui);color:var(--muted)}
 .libTiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
 .libTiles .sty{place-items:end start;text-align:left;padding:8px 9px;font-family:Inter,sans-serif;align-content:end;gap:1px;justify-items:start}
 .libTiles .sty>span{display:block;white-space:nowrap}
@@ -328,21 +343,130 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
 .slider input{width:100%;accent-color:var(--gold)}
 .slider output{font:500 12.5px var(--f-mono);text-align:right;color:var(--muted)}
 .lookFoot{display:flex;min-width:0;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+/* stages, one main button, compare, compact phone player */
+.stages{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap;counter-reset:st}
+.stages li{counter-increment:st;display:flex;align-items:center;gap:7px;padding:7px 12px 7px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font:500 13px var(--f-ui);color:var(--faint)}
+.stages li::before{content:counter(st);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 11px var(--f-ui);background:#e9ebef;color:var(--muted)}
+.stages li.done{color:var(--muted)}.stages li.done::before{content:"✓";background:var(--ok-bg);color:var(--ok)}
+.stages li.now{color:var(--fg);border-color:var(--gold-line);background:var(--gold-bg);font-weight:600}.stages li.now::before{background:var(--ink);color:var(--ink-fg)}
+.card.fixCard{justify-self:stretch;padding:10px 12px;gap:8px;display:grid;box-shadow:none}
+.cmpBtn{font-size:13px}
+.cmp{position:fixed;inset:0;z-index:50;background:rgba(20,22,28,.72);display:grid;place-items:center;padding:16px}
+.cmp[hidden]{display:none}
+.cmpBox{background:var(--panel);border-radius:16px;padding:14px;display:grid;gap:12px;width:min(760px,100%);max-height:100%;overflow:auto}
+.cmpTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmpTwo figure{margin:0;display:grid;gap:6px;justify-items:center}
+.cmpTwo video{width:100%;max-height:62vh;aspect-ratio:9/16;border-radius:10px;background:#111}
+.cmpTwo figcaption{font:600 13px var(--f-ui)}
+.what{font-weight:400;color:var(--faint);font-size:12.5px}
+@media (max-width:819px){
+  /* bigger tap targets on phones */
+  input[type=checkbox]{width:20px!important;height:20px!important;flex:none}
+  label:has(> input[type=checkbox]){min-height:40px;align-items:center}
+  .stamp,.cutList .t,li .del{min-height:36px;min-width:44px;padding:0 10px}
+  .cutList .back{min-height:40px}
+  .cutList .acts{grid-column:1/-1;justify-content:flex-start}
+  body.compact .player .stage{width:min(100%,calc(20vh*9/16))}
+  body.compact .player .chip2,body.compact .player .pvOffBtn{display:none}
+  body.compact .player .fixCard{padding:6px 8px}
+  .stages li{padding:5px 9px 5px 6px;font-size:12px}
+}
+/* «Що вирізано» */
+.cutList{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:6px}
+.cutList li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.cutList .t{font:500 12.5px var(--f-mono);color:var(--gold);background:var(--gold-bg);border:0;border-radius:6px;padding:4px 7px;cursor:pointer}
+.cutList .what2{font-size:13.5px}.cutList .what2 q{color:var(--muted);quotes:"«" "»"}
+.cutList .back{font-size:12.5px;min-height:32px;padding:0 10px}
+.cutList .added{font-size:12px;color:var(--ok)}
+.fxAdd{display:grid;gap:10px;margin-bottom:14px}.fxAdd h2{margin:0}
+.fxAdd textarea{min-height:56px}
+.cutHelp{margin:6px 0 2px;padding-left:18px;display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.cutHelp li{display:list-item;background:none;border:0;border-radius:0;padding:0}
+.cutHelp b{color:var(--ink);font-weight:600}
+.cutList .empty{font-size:13px;color:var(--faint);border-style:dashed}
+.cutList .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:819px){.cutList .acts{grid-column:1/-1;justify-content:flex-start}.chipT{padding:0 10px;font-size:12.5px}}
+.trim{grid-column:1/-1;display:grid;gap:8px;padding:10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.trimRow{display:grid;gap:6px}.trimH{font-size:13px;font-weight:600}
+.chipsT{display:flex;gap:6px;flex-wrap:wrap}
+.chipT{font:500 13px var(--f-ui);min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.chipT[aria-pressed="true"]{background:var(--gold-bg);border-color:var(--gold);font-weight:600}
+.trim .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.trim .hint{font-size:12px;color:var(--faint);margin:0}
+/* «Субтитри» tab: marks, accent, size, case as one pending comment */
+.sw{display:grid;gap:8px;padding:14px}
+.sw h2{margin:0;font-size:16px}.sw h3{margin:8px 0 0;font-size:13px}
+.sw .hint{margin:0}
+.swLines{display:grid;gap:6px;max-height:320px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:10px;background:#1c1c1e}
+.swLine{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}
+.swLine{justify-content:flex-start}
+.swLine .tc{font:500 11px var(--f-mono,monospace);color:#8a8a8e;margin-right:4px;background:none;border:0;padding:0;min-width:0;flex:none}
+.swW{flex:none;min-width:0;width:auto;margin:0;font:400 15px var(--f-ui);color:#f2f2f2;background:none;border:1px solid transparent;border-radius:6px;padding:4px 5px;min-height:32px;cursor:pointer}
+.swW.gold{font-weight:800;color:var(--acc,#ffc95c)}
+.swW.script{font-family:"Great Vibes","Segoe Script",cursive;font-size:20px;color:#f2f2f2}
+.swW.chg{border-color:var(--acc,#ffc95c);border-style:dashed}
+.swW[aria-pressed="true"]{border-color:#fff;border-style:solid;background:#ffffff1a}
+.swDot,.sw0{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #0002}
+.swDot{background:var(--acc,#ffc95c)}
+.swOwn{display:inline-flex;align-items:center;gap:6px}.swOwn input{width:22px;height:22px;padding:0;border:0;background:none}
+.swOwn[aria-pressed="true"]{background:var(--gold-bg);border-color:var(--gold);font-weight:600}
+/* tabs: one card on the right, one task per tab */
+.tabsCard{padding:0;display:block;overflow:hidden}
+.tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:var(--panel2)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:none;font:600 14px var(--f-ui);color:var(--muted);cursor:pointer}
+.tabs button:hover{color:var(--fg)}
+.tabs button[aria-selected=true]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgba(20,22,28,.08),0 0 0 1px var(--line)}
+.tabs .n{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#e9ebef;font:600 11px/20px var(--f-ui);text-align:center}
+.tabs .n.new{background:var(--warn-bg);color:var(--warn)}
+.pane{padding:16px;display:grid;gap:14px}
+.pane[hidden]{display:none}
+.inTab{border:0;background:none;box-shadow:none;padding:0}
+.inTab>summary{pointer-events:none;padding:0 0 8px}
+.inTab>summary::after{display:none}
+.inTab>.foldBody{padding:0}
+.pane .look{display:grid;gap:10px}
+#pane-look #lookBox>summary{display:none}
+#pane-look .lookInner{padding:0;margin:0;display:grid;gap:10px}
+.stages{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.stages::-webkit-scrollbar{display:none}
+.stages li{flex:none}
+#pane-edits #foldList{border-top:1px solid var(--line);padding-top:14px}
+.actions{justify-self:stretch;padding:12px;gap:8px;display:grid;box-shadow:none}
+.actions .final{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)}
+.chip2{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font:500 13px var(--f-ui);color:var(--muted);cursor:pointer;background:var(--panel)}
+.chip2 input{margin:0;accent-color:var(--gold)}
+.top .cmpBtn{margin-left:auto;min-height:36px;padding:0 14px}
+.top .cmpBtn:not([hidden])+.ver{margin-left:0}
+@media (max-width:819px){ body.compact .player .actions .final{display:none} .pane{padding:12px} }
 </style>
 
+<div class="cmp" id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmpH">
+  <div class="cmpBox">
+    <div class="row"><h2 id="cmpH" style="margin:0">Порівняти версії</h2><select id="cmpSel" aria-label="З якою версією порівняти"></select><button class="btn" id="cmpClose" type="button" style="margin-left:auto">Закрити</button></div>
+    <div class="cmpTwo"><figure><video id="cmpA" playsinline preload="metadata"></video><figcaption id="cmpAL"></figcaption></figure><figure><video id="cmpB" playsinline preload="metadata"></video><figcaption id="cmpBL"></figcaption></figure></div>
+    <div class="row" style="justify-content:center"><button class="btn primary" id="cmpPlay" type="button">Програти обидві</button><span class="hint">Звук — лише з правої (поточної) версії.</span></div>
+  </div>
+</div>
 <div class="wrap">
   <header class="top">
     <div class="logo"><svg class="mk" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="var(--ink)"/><path d="M11 8.5v11l9-5.5z" fill="var(--play)"/></svg>Перегляд ролика</div>
     <span class="chip">REEL AI STUDIO</span>
+    <button class="btn cmpBtn" id="cmpBtn" type="button" hidden>Порівняти версії</button>
     <span class="ver" id="ver"></span>
   </header>
+  <ol class="stages" id="stages" aria-label="Етапи монтажу">
+    <li data-s="edits">Правки</li><li data-s="final">Фінал</li>
+  </ol>
   <details class="howto" id="howto" open>
     <summary>Як користуватися</summary>
     <div class="lead steps">
-    <p><b>1</b>Програйте відео й натисніть «Коментар у цей момент», якщо хочете внести зміни.</p>
-    <p><b>2</b>Напишіть, що змінити, і натисніть «Зберегти». Коментарів можна додати скільки завгодно.</p>
-    <p><b>3</b>Коли все зібрали, натисніть «Виправ». Claude внесе всі правки разом, і нова версія з'явиться в цьому плеєрі.</p>
-    <p><b>4</b>Коли все подобається, натисніть «Фінальна версія в чат» під відео. Готовий файл прийде в чат.</p>
+    <p><b>1</b>Програйте відео. Текст і стиль субтитрів погоджуються в чаті. У вкладці «Субтитри» можна виділити інші слова, змінити колір наголосу, розмір і літери.</p>
+    <p><b>2</b>Щоб змінити щось інше, поставте відео на паузу: поле коментаря відкриється з цим моментом.</p>
+    <p><b>3</b>Напишіть, що змінити, і натисніть «Зберегти». Коментарів можна додати скільки завгодно.</p>
+    <p><b>✂</b>Паузи й склейки — у вкладці «Коментарі», блок «Що вирізано»: там можна повернути трохи, якщо вирізано забагато, повернути все або прибрати ще одну паузу.</p>
+    <p><b>4</b>Коли все зібрали, натисніть «Застосувати правки» під відео. Claude внесе всі правки разом, і нова версія з'явиться в цьому плеєрі.</p>
+    <p><b>5</b>Коли все подобається, натисніть «Готово, надіслати ролик». Готовий файл прийде в чат.</p>
   </div>
   </details>
   <div class="grid">
@@ -358,118 +482,47 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
           <div class="zone bottom">підпис і кнопки</div>
         </div>
       </div>
-      <label class="chk zoneToggle"><input type="checkbox" id="zonesOn"> Показати безпечні зони Instagram</label>
       <label class="chk pvOffBtn" id="pvOnRow" hidden><input type="checkbox" id="pvOnChk" checked> Показувати новий вигляд субтитрів на відео</label>
       <div class="transport">
         <button class="ibtn" id="back" type="button" aria-label="Назад на 1 секунду">−1 с</button>
         <span class="stamp" id="now">0:00.0</span>
         <button class="ibtn" id="fwd" type="button" aria-label="Вперед на 1 секунду">+1 с</button>
+        <label class="chip2"><input type="checkbox" id="zonesOn"> Зони Instagram</label>
       </div>
-      <section class="card final">
-        <h2>Усе подобається?</h2>
-        <p class="hint">Коли правок більше немає, натисніть кнопку, і Claude надішле готовий MP4 у чат.</p>
-        <button class="btn" id="finalBtn" type="button" disabled title="Коли правок більше немає: Claude надішле готовий MP4 у чат">Фінальна версія в чат</button>
-        <div class="msg" id="finalMsg"></div>
+      <section class="card actions" id="fixCard" aria-label="Дії з версією">
+        <button class="btn primary" id="fixBtn" type="button" disabled>Застосувати правки</button>
+        <div class="msg" id="fixMsg">Перевіряю, чи можна зв'язатися з Claude…</div>
+        <span id="fixCur" hidden></span>
+        <div class="final">
+          <button class="btn" id="finalBtn" type="button" disabled title="Коли правок більше немає: Claude надішле готовий MP4 у чат">Готово, надіслати ролик</button>
+          <div class="msg" id="finalMsg"></div>
+        </div>
       </section>
     </section>
     <div class="side">
-      <details class="card fold" id="foldNew" data-def="open">
-        <summary><h2>Новий коментар</h2><span class="cur hideOpen" id="newCur">· натисніть, щоб написати</span></summary>
-      <form class="foldBody" id="form">
-        <div class="row">
-          <button class="btn primary" id="mark" type="button">Коментар у цей момент</button>
-          <span class="tc" id="stampv">—</span>
-        </div>
-        <label class="chk"><input type="checkbox" id="general"> Загальний коментар, без таймкоду</label>
-        <textarea id="text" placeholder="Наприклад: прибрати наближення, слово «bolt» білим"></textarea>
-        <details class="ins" id="insBox">
-          <summary>Додати вставку: картинка, мем або відео</summary>
-          <div class="insBody">
-            <input type="url" id="insUrl" inputmode="url" placeholder="Посилання на картинку, відео, мем або пост" autocomplete="off">
-            <div class="fileRow" id="fileRow">
-              <span>або</span>
-              <label class="fileBtn">Додати файл з телефона чи комп'ютера<input type="file" id="insFile" accept="image/*,video/*"></label>
-              <span class="fileName" id="fileName"></span><button type="button" class="fileX" id="fileX" hidden>прибрати</button>
-            </div>
-            <div class="seg" role="radiogroup" aria-label="Як показати">
-              <label><input type="radio" name="insMode" value="card" checked><span>Картка</span></label>
-              <label><input type="radio" name="insMode" value="full"><span>На весь екран</span></label>
-            </div>
-            <div class="pickWrap" id="pickWrap">
-              <div class="picker" id="picker">
-                <canvas id="pickBg" width="360" height="640" aria-hidden="true"></canvas>
-                <div class="zones" aria-hidden="true"><div class="zone top"></div><div class="zone right"></div><div class="zone bottom"></div></div>
-                <div class="subzone" id="subzone">субтитри</div>
-                <div class="fullPrev" id="fullPrev" hidden></div>
-                <div class="rect" id="pickRect" role="slider" aria-label="Місце вставки" tabindex="0"><span id="rectPrev"></span><span class="grip" id="pickGrip" aria-hidden="true"></span></div>
-              </div>
-              <div class="pickSide">
-                <p class="hint">Перетягніть рамку туди, де має бути вставка. Потягніть за кут, щоб змінити розмір. Картинка вміститься в рамку без обрізання. Червоні зони закривають кнопки Instagram.</p>
-                <p class="pickWarn" id="pickWarn" role="status"></p>
-                <p class="prevNote" id="prevNote" role="status"></p>
-                <button class="btn" id="prevAsk" type="button" hidden>Показати прев'ю</button>
-                <button class="btn" id="pickReset" type="button">Скинути місце</button>
-              </div>
-            </div>
-            <p class="hint">Вставка з'явиться з цього моменту приблизно на 2 секунди. Інший час чи підпис для мему напишіть у коментарі. Права на чужі матеріали перевіряєте ви.</p>
-          </div>
-        </details>
-        <details class="ins" id="fxBox">
-          <summary>Додати перебивку або перехід</summary>
-          <div class="insBody">
-            <div class="fxRow">
-              <div class="fxFrame" id="fxFrame" aria-hidden="true"></div>
-              <div class="fxFields">
-                <label class="lab">Що додати<select id="fxType"></select></label>
-                <p class="fxWhat" id="fxWhat"></p>
-                <textarea id="fxItems" maxlength="140" placeholder="Кожен пункт з нового рядка, до 5 пунктів, до 24 символів" hidden></textarea>
-                <input type="text" id="fxText" maxlength="28" placeholder="Текст вашими словами" autocomplete="off" hidden>
-                <input type="text" id="fxText2" maxlength="18" placeholder="Друге слово" autocomplete="off" hidden>
-                <label class="lab" id="fxColorLab" hidden>Колір фону<input type="color" id="fxColor" value="#f2f2f2"></label>
-                <div class="cutChips" id="cutChips" hidden></div>
-              </div>
-            </div>
-            <div class="seg" role="radiogroup" aria-label="Скільки секунд на екрані" id="fxDurs"></div>
-            <p class="pickWarn" id="fxWarn" role="status"></p>
-            <p class="hint" id="fxHint">Перебивка почнеться з цього моменту. Перехід стане на найближчу склейку. У відео вони з'являться після «Виправ»; перед рендером Claude покаже план у чаті.</p>
-          </div>
-        </details>
-        <div class="row"><button class="btn" id="save" type="submit">Зберегти</button><span class="status" id="status"></span></div>
-      </form>
+      <div class="card tabsCard">
+      <div class="tabs" role="tablist" aria-label="Що змінити">
+        <button type="button" role="tab" id="tab-edits" aria-controls="pane-edits" data-tab="edits">Коментарі <span class="n" id="tabN">0</span></button>
+        <button type="button" role="tab" id="tab-words" aria-controls="pane-words" data-tab="words">Субтитри</button>
+        <button type="button" role="tab" id="tab-fx" aria-controls="pane-fx" data-tab="fx">Ефекти</button>
+        <button type="button" role="tab" id="tab-look" aria-controls="pane-look" data-tab="look">Картинка і звук</button>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-edits" aria-labelledby="tab-edits">
+      <details class="past cutBox" id="cutBox" open>
+        <summary>Що вирізано: паузи й склейки <span class="n" id="cutCount">0</span><span class="hint" id="cutSum"></span></summary>
+        <ul class="cutHelp">
+          <li><b>Час</b> — послухати склейку з секунди до неї.</li>
+          <li><b>«Змінити склейку»</b> — вирізано забагато чи зникло слово: поверніть трохи; лишилося зайве: виріжте більше. Оберіть, скільки й з якого боку.</li>
+          <li><b>«Повернути все»</b> — повернути вирізаний шматок повністю.</li>
+          <li><b>Прибрати ще одну паузу</b> — поставте відео на паузу в цьому місці й натисніть кнопку нижче.</li>
+        </ul>
+        <ol class="cutList" id="cutList"></ol>
+        <div class="row"><button class="btn" id="cutAddBtn" type="button">✂ Прибрати паузу тут · <span id="cutAddT">0:00.0</span></button><span class="status" id="cutAddMsg" role="status"></span></div>
+        <p class="hint">Усі ці правки підуть у наступну версію після «Застосувати правки».</p>
       </details>
-      <details class="card fold" id="foldList" data-def="open">
-        <summary><h2>Коментарі <span class="n" id="count">0</span></h2></summary>
-        <div class="foldBody">
-        <ol id="list"></ol>
-        <p class="empty" id="empty">Коментарів ще немає. Перший з’явиться тут одразу після збереження.</p>
-        <details class="past" id="pastBox" hidden>
-          <summary>Попередні коментарі <span class="n" id="pastCount">0</span><span class="hint">уже внесені в попередні версії</span></summary>
-          <ol id="pastList"></ol>
-        </details>
-        </div>
-      </details>
-      <details class="card fold" id="foldFx">
-        <summary><h2>Перебивки й переходи</h2><span class="cur" id="fxCur"></span></summary>
-        <div class="foldBody">
-          <p class="hint">Текстові ефекти й чекліст Claude додає сам, де вони доречні, і показує їх у плані монтажу в чаті.</p>
-          <details class="past" id="tryBox">
-            <summary>Приміряти на моєму відео</summary>
-            <div class="tryBody">
-              <p class="hint">Поставте відео на момент, де хочете ефект, і натисніть кнопку. Claude змонтує короткі приклади кожної перебивки на вашому кадрі й кожного переходу на найближчій склейці (близько хвилини). Текст у прикладах — зразок.</p>
-              <div class="row"><button class="btn" id="tryBtn" type="button">Показати приклади з цього моменту</button><span class="status" id="tryMsg" role="status"></span></div>
-              <div class="tryStrip" id="tryStrip" tabindex="0" aria-label="Приклади ефектів"></div>
-              <div class="row" id="tryNav" hidden><button class="btn" type="button" id="tryPrev" aria-label="Попередні">‹</button><button class="btn" type="button" id="tryNext" aria-label="Наступні">›</button></div>
-            </div>
-          </details>
-          <details class="past" id="catBox">
-            <summary>Усі перебивки й переходи <span class="n" id="catCount">0</span></summary>
-            <div id="catList"></div>
-          </details>
-        </div>
-      </details>
-      <details class="card fold" id="pzCard">
-        <summary><h2>Паузи</h2><span class="cur" id="pzCur"></span></summary>
-        <div class="foldBody">
+      <details class="past cutBox" id="pzCard">
+        <summary>Темп: щільніше чи більше повітря <span class="cur" id="pzCur"></span></summary>
+        <div>
           <p class="hint">Як щільно звучить ролик. Ріжемо лише тишу між фразами; голос не пришвидшується, паузи всередині фрази не чіпаємо.</p>
           <div class="seg" role="radiogroup" aria-label="Темп пауз" id="pzPace">
             <label><input type="radio" name="pzPace" value="airier"><span>Більше повітря</span></label>
@@ -477,7 +530,7 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
             <label><input type="radio" name="pzPace" value="tighter"><span>Щільніше</span></label>
           </div>
           <p class="pzEst" id="pzEst" role="status"></p>
-          <details class="past" id="pzCutBox">
+          <details class="past" id="pzCutBox" hidden>
             <summary>Вирізані паузи <span class="n" id="pzCutN">0</span></summary>
             <p class="hint">Натисніть на час, щоб послухати склейку. «Повернути» — пауза знову буде в ролику.</p>
             <ol id="pzCutList"></ol>
@@ -492,19 +545,56 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
           <div class="msg" id="pzMsg"></div>
         </div>
       </details>
-      <details class="card fold" id="foldFix" data-def="open">
-        <summary><h2>Виправлення</h2><span class="cur" id="fixCur"></span></summary>
+      <details class="fold inTab" id="foldNew">
+        <summary><h2>Новий коментар</h2><span class="cur hideOpen" id="newCur">· натисніть, щоб написати</span></summary>
+      <form class="foldBody" id="form">
+        <div class="row">
+          <button class="btn primary" id="mark" type="button">Коментар у цей момент</button>
+          <span class="tc" id="stampv">—</span>
+        </div>
+        <label class="chk"><input type="checkbox" id="general"> Загальний коментар, без таймкоду</label>
+        <textarea id="text" placeholder="Наприклад: прибрати наближення на 0:03"></textarea>
+        <div class="row"><button class="btn" id="save" type="submit">Зберегти</button><span class="status" id="status"></span></div>
+      </form>
+      <details class="fold inTab" id="foldList">
+        <summary><h2>Коментарі <span class="n" id="count">0</span></h2></summary>
         <div class="foldBody">
-        <button class="btn primary" id="fixBtn" type="button" disabled>Виправ</button>
-        <div class="msg" id="fixMsg">Перевіряю, чи можна зв'язатися з Claude…</div>
+        <ol id="list"></ol>
+        <p class="empty" id="empty">Коментарів ще немає. Перший з’явиться тут одразу після збереження.</p>
+        <details class="past" id="pastBox" hidden>
+          <summary>Попередні коментарі <span class="n" id="pastCount">0</span><span class="hint">уже внесені в попередні версії</span></summary>
+          <ol id="pastList"></ol>
+        </details>
         </div>
       </details>
-      <section class="card look" id="lookCard">
-        <details class="lookTop" id="lookBox">
-          <summary><h2>Вигляд</h2><span class="cur" id="lookCur"></span></summary>
-          <div class="lookInner">
-        <details class="subBox" id="subBox">
-          <summary>Субтитри <span class="cur" id="subCur"></span></summary>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-subs" aria-labelledby="tab-subs" hidden>
+      <section class="styleCard" id="styleCard" aria-labelledby="styleH">
+        <h2 id="styleH">Стиль субтитрів <span class="cur" id="styleCur"></span></h2>
+        <p class="lockNote" id="lockNote" hidden></p>
+        <p class="lockNote warnNote" id="noMarks" hidden>У погоджених субтитрах немає жодного виділеного слова, тому готовий стиль показує лише тонкі рядки без акцентів. Так само буде і в ролику. Стилі будуються на виділених словах: великий жирний рядок, плашка, рукописне слово. Напишіть у чат, які слова виділити (золотим — наголос голосом, рукописом — емоційне слово), і Claude дасть їх на погодження.</p>
+        <p class="hint" id="styleHint">Натисніть стиль, і він одразу з'явиться на відео. Програйте відео, щоб побачити, як рухаються субтитри.</p>
+            <div class="styles libTiles" role="radiogroup" aria-label="Стиль субтитрів">
+              <label><input type="radio" name="subStyle" value="case"><span class="sty"><span class="lt-thin">коли ти</span><span class="lt-bold g">ВЧИШ</span><span class="lt-plate">без результату</span></span><small>Кейс</small></label>
+              <label><input type="radio" name="subStyle" value="type_script"><span class="sty"><span class="lt-thin">коли ти вчиш</span><span class="lt-script">роками</span></span><small>Друк і рукопис</small></label>
+              <label><input type="radio" name="subStyle" value="stack"><span class="sty"><span class="lt-semi">коли ти</span><span class="lt-bold">ВЧИШ</span><span class="lt-thin">роками</span></span><small>Стос</small></label>
+              <label><input type="radio" name="subStyle" value="label_explain"><span class="sty"><span class="lt-bold">ВЧИШ</span><span class="lt-thin">а говорити страшно</span><span class="lt-plate">чому?</span></span><small>Мітка й пояснення</small></label>
+              <label><input type="radio" name="subStyle" value="custom" checked><span class="sty s-custom"><span id="customTile">як <span class="g">сказати</span></span></span><small>Свій вигляд</small></label>
+            </div>
+            <p class="hint" id="libHint">Готові стилі рухаються, як у ролику: рядки з'являються на першому слові, плашка виїжджає, літери друкуються. Програйте відео вгорі.</p>
+        <h3 id="myHead" hidden>Мої стилі</h3>
+        <div class="styles" id="myStyles"></div>
+        <div class="row styleTools">
+          <label class="colorPick">Свій колір наголосу <input type="color" id="styleColor" value="#ffc95c" aria-label="Свій колір наголосу"></label>
+          <button class="btn" id="refBtn" type="button">+ Свій стиль за референсом</button>
+          <input type="file" id="refFile" accept="image/png,image/jpeg,image/webp" hidden>
+        </div>
+        <p class="hint" id="refMsg" role="status">Завантажте скриншот субтитрів, які подобаються: Claude налаштує схожий «Свій вигляд», і ви побачите його на своєму відео.</p>
+        <div class="row"><button class="btn primary" id="styleFix" type="button" disabled>Зробити версію в цьому стилі</button><span class="status" id="styleMsg" role="status"></span></div>
+      </section>
+        <section class="look" id="subLook">
+        <details class="subBox" id="subBox" open>
+          <summary><span id="subBoxH">Колір, розмір і свій вигляд</span> <span class="cur" id="subCur"></span></summary>
           <div class="subBody">
             <div class="subTop">
               <div class="pvSide">
@@ -521,15 +611,7 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
             </div>
             <div class="slider"><label for="subSize">Розмір</label><input type="range" id="subSize" min="70" max="140" step="5" value="100"><output id="subSizeV" for="subSize">100%</output></div>
             <label class="chk"><input type="checkbox" id="lowerOn"> Усі слова малими літерами, крім наголошених (їх лишаю як ви написали)</label>
-            <h3>Стиль субтитрів</h3>
-            <div class="styles libTiles" role="radiogroup" aria-label="Стиль субтитрів">
-              <label><input type="radio" name="subStyle" value="case"><span class="sty"><span class="lt-thin">коли ти</span><span class="lt-bold g">ВЧИШ</span><span class="lt-plate">без результату</span></span><small>Кейс</small></label>
-              <label><input type="radio" name="subStyle" value="type_script"><span class="sty"><span class="lt-thin">коли ти вчиш</span><span class="lt-script">роками</span></span><small>Друк і рукопис</small></label>
-              <label><input type="radio" name="subStyle" value="stack"><span class="sty"><span class="lt-semi">коли ти</span><span class="lt-bold">ВЧИШ</span><span class="lt-thin">роками</span></span><small>Стос</small></label>
-              <label><input type="radio" name="subStyle" value="label_explain"><span class="sty"><span class="lt-bold">ВЧИШ</span><span class="lt-thin">а говорити страшно</span><span class="lt-plate">чому?</span></span><small>Мітка й пояснення</small></label>
-              <label><input type="radio" name="subStyle" value="custom" checked><span class="sty s-custom"><span id="customTile">як <span class="g">сказати</span></span></span><small>Свій вигляд</small></label>
-            </div>
-            <p class="hint" id="libHint">Готові стилі рухаються, як у ролику: рядки з'являються на першому слові, плашка виїжджає, літери друкуються. Програйте відео вгорі.</p>
+            <p class="hint" id="subLockHint">Готовий стиль обирається в картці «Стиль субтитрів» вгорі сторінки; тут — колір, розмір і свій вигляд.</p>
             <details class="subBox inner" id="ctorBox" open>
               <summary>Вигляд субтитрів <span class="cur" id="ctorCur"></span></summary>
               <div class="subBody">
@@ -593,14 +675,140 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
                 <div class="wlines" id="wLines"></div>
               </div>
             </details>
-            <h3 id="myHead" hidden>Мої стилі</h3>
-            <div class="styles" id="myStyles"></div>
             <div class="mine"><input type="text" id="myName" maxlength="30" placeholder="Назва, наприклад «Мій журнал»" aria-label="Назва свого стилю"><button class="btn" id="mySave" type="button">Зберегти як мій стиль</button></div>
             <p class="hint" id="myMsg">Збереже поточне поєднання: вигляд субтитрів, колір наголосу, розмір і літери. Вигляд окремих слів стосується лише цього відео й у стиль не входить.</p>
           </div>
         </details>
-        <details class="subBox" id="picBox">
-          <summary>Картинка <span class="cur" id="picCur"></span></summary>
+        </section>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-words" aria-labelledby="tab-words" hidden>
+      <section class="sw" id="swBox" aria-labelledby="swH">
+        <h2 id="swH">Слова й колір субтитрів</h2>
+        <p class="hint">Текст і стиль субтитрів погоджено в чаті. Тут можна виділити інші слова, змінити колір наголосу, розмір і літери. Усе піде в наступну версію після «Застосувати правки». Нові виділені слова Claude спершу покаже в чаті на погодження.</p>
+        <h3>Виділені слова</h3>
+        <p class="hint" id="swHint">Натисніть слово, потім оберіть, як його показати.</p>
+        <div class="swLines" id="swLines"></div>
+        <div class="trim swPick" id="swPick" hidden>
+          <div class="trimRow"><span class="trimH" id="swPickH">Слово</span>
+            <div class="chipsT" id="swMarks">
+              <button type="button" class="chipT" data-v="normal">звичайне</button>
+              <button type="button" class="chipT" data-v="gold"><b class="swDot"></b>кольором і жирним</button>
+              <button type="button" class="chipT" data-v="script"><i>рукописом</i></button>
+            </div></div>
+          <p class="hint">Щоб виділити кілька слів поспіль, натискайте їх по черзі: кожне отримує свій вибір.</p>
+        </div>
+        <h3>Колір наголосу</h3>
+        <div class="chipsT" id="swAccent">
+          <button type="button" class="chipT" data-v="">як зараз</button>
+          <button type="button" class="chipT" data-v="gold"><b class="sw0" style="background:#ffc95c"></b>золото</button>
+          <button type="button" class="chipT" data-v="red"><b class="sw0" style="background:#e0313f"></b>червоний</button>
+          <button type="button" class="chipT" data-v="white"><b class="sw0" style="background:#fff"></b>білий</button>
+          <label class="chipT swOwn"><input type="color" id="swColor" value="#7a3e5c" aria-label="Свій колір наголосу">свій</label>
+        </div>
+        <h3>Розмір</h3>
+        <div class="chipsT" id="swSize">
+          <button type="button" class="chipT" data-v="">як зараз</button>
+          <button type="button" class="chipT" data-v="0.9">менші</button>
+          <button type="button" class="chipT" data-v="1.1">більші</button>
+          <button type="button" class="chipT" data-v="1.25">ще більші</button>
+        </div>
+        <h3>Літери</h3>
+        <div class="chipsT" id="swCase">
+          <button type="button" class="chipT" data-v="">як зараз</button>
+          <button type="button" class="chipT" data-v="as_approved">як у субтитрах</button>
+          <button type="button" class="chipT" data-v="lower">малі, крім виділених</button>
+        </div>
+        <p class="hint" id="swSum"></p>
+        <div class="row"><button class="btn primary" id="swSave" type="button" disabled>Додати до правок</button><button class="btn" id="swReset" type="button" hidden>Скасувати</button><span class="status" id="swMsg" role="status"></span></div>
+      </section>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-fx" aria-labelledby="tab-fx" hidden>
+      <section class="fxAdd" id="fxAdd" aria-labelledby="fxAddH">
+        <h2 id="fxAddH">Додати ефект</h2>
+        <p class="hint">Поставте відео на момент, з якого має початися ефект. Вставку додайте тут. Перебивку чи перехід — кнопкою «Додати» біля потрібного ефекту в списку нижче або біля прикладу після примірки.</p>
+        <div class="row"><span>Момент:</span><span class="tc" id="fxAt">0:00.0</span></div>
+        <details class="ins" id="insBox">
+          <summary>Додати вставку: картинка, мем або відео</summary>
+          <div class="insBody">
+            <input type="url" id="insUrl" inputmode="url" placeholder="Посилання на картинку, відео, мем або пост" autocomplete="off">
+            <div class="fileRow" id="fileRow">
+              <span>або</span>
+              <label class="fileBtn">Додати файл з телефона чи комп'ютера<input type="file" id="insFile" accept="image/*,video/*"></label>
+              <span class="fileName" id="fileName"></span><button type="button" class="fileX" id="fileX" hidden>прибрати</button>
+            </div>
+            <div class="seg" role="radiogroup" aria-label="Як показати">
+              <label><input type="radio" name="insMode" value="card" checked><span>Картка</span></label>
+              <label><input type="radio" name="insMode" value="full"><span>На весь екран</span></label>
+            </div>
+            <div class="pickWrap" id="pickWrap">
+              <div class="picker" id="picker">
+                <canvas id="pickBg" width="360" height="640" aria-hidden="true"></canvas>
+                <div class="zones" aria-hidden="true"><div class="zone top"></div><div class="zone right"></div><div class="zone bottom"></div></div>
+                <div class="subzone" id="subzone">субтитри</div>
+                <div class="fullPrev" id="fullPrev" hidden></div>
+                <div class="rect" id="pickRect" role="slider" aria-label="Місце вставки" tabindex="0"><span id="rectPrev"></span><span class="grip" id="pickGrip" aria-hidden="true"></span></div>
+              </div>
+              <div class="pickSide">
+                <p class="hint">Перетягніть рамку туди, де має бути вставка. Потягніть за кут, щоб змінити розмір. Картинка вміститься в рамку без обрізання. Червоні зони закривають кнопки Instagram.</p>
+                <p class="pickWarn" id="pickWarn" role="status"></p>
+                <p class="prevNote" id="prevNote" role="status"></p>
+                <button class="btn" id="prevAsk" type="button" hidden>Показати прев'ю</button>
+                <button class="btn" id="pickReset" type="button">Скинути місце</button>
+              </div>
+            </div>
+            <p class="hint">Вставка з'явиться з цього моменту приблизно на 2 секунди. Інший час чи підпис для мему напишіть у коментарі. Права на чужі матеріали перевіряєте ви.</p>
+          </div>
+        </details>
+        <details class="ins" id="fxBox" hidden>
+          <summary id="fxBoxH">Додати ефект</summary>
+          <div class="insBody">
+            <div class="fxRow">
+              <div class="fxFrame" id="fxFrame" aria-hidden="true" hidden></div>
+              <div class="fxFields">
+                <label class="lab" hidden>Що додати<select id="fxType"></select></label>
+                <p class="fxWhat" id="fxWhat" hidden></p>
+                <textarea id="fxItems" maxlength="140" placeholder="Кожен пункт з нового рядка, до 5 пунктів, до 24 символів" hidden></textarea>
+                <input type="text" id="fxText" maxlength="28" placeholder="Текст вашими словами" autocomplete="off" hidden>
+                <input type="text" id="fxText2" maxlength="18" placeholder="Друге слово" autocomplete="off" hidden>
+                <label class="lab" id="fxColorLab" hidden>Колір фону<input type="color" id="fxColor" value="#f2f2f2"></label>
+                <div class="cutChips" id="cutChips" hidden></div>
+              </div>
+            </div>
+            <div class="seg" role="radiogroup" aria-label="Скільки секунд на екрані" id="fxDurs"></div>
+            <p class="pickWarn" id="fxWarn" role="status"></p>
+            <p class="hint" id="fxHint">Перебивка почнеться з цього моменту. Перехід стане на найближчу склейку. У відео вони з'являться після «Застосувати правки»; перед рендером Claude покаже план у чаті.</p>
+          </div>
+        </details>
+        <textarea id="fxNote" rows="2" placeholder="Що ще важливо, наприклад підпис до мему (необов'язково)"></textarea>
+        <div class="row"><button class="btn primary" id="fxSave" type="button">Додати ефект</button><span class="status" id="fxStatus" role="status"></span></div>
+      </section>
+      <details class="fold inTab" id="foldFx">
+        <summary><h2>Перебивки й переходи <span class="what">кола, картки, склейки</span></h2><span class="cur" id="fxCur"></span></summary>
+        <div class="foldBody">
+          <p class="hint">Текстові ефекти й чекліст Claude додає сам, де вони доречні, і показує їх у плані монтажу в чаті.</p>
+          <details class="past" id="tryBox">
+            <summary>Приміряти на моєму відео</summary>
+            <div class="tryBody">
+              <p class="hint">Поставте відео на момент, де хочете ефект, і натисніть кнопку. Claude змонтує короткі приклади кожної перебивки на вашому кадрі й кожного переходу на найближчій склейці (близько хвилини). Текст у прикладах — зразок.</p>
+              <div class="row"><button class="btn" id="tryBtn" type="button">Показати приклади з цього моменту</button><span class="status" id="tryMsg" role="status"></span></div>
+              <div class="tryStrip" id="tryStrip" tabindex="0" aria-label="Приклади ефектів"></div>
+              <div class="row" id="tryNav" hidden><button class="btn" type="button" id="tryPrev" aria-label="Попередні">‹</button><button class="btn" type="button" id="tryNext" aria-label="Наступні">›</button></div>
+            </div>
+          </details>
+          <details class="past" id="catBox" open>
+            <summary>Усі перебивки й переходи <span class="n" id="catCount">0</span></summary>
+            <div id="catList"></div>
+          </details>
+        </div>
+      </details>
+      </div>
+      <div class="pane" role="tabpanel" id="pane-look" aria-labelledby="tab-look" hidden>
+      <section class="look" id="lookCard">
+        <details class="lookTop inTab" id="lookBox" open>
+          <summary><h2>Картинка і звук</h2><span class="cur" id="lookCur"></span></summary>
+          <div class="lookInner">
+        <details class="subBox" id="picBox" open>
+          <summary>Картинка <span class="what">яскравість, контраст, затемнення</span> <span class="cur" id="picCur"></span></summary>
           <div class="subBody">
         <div class="slider"><label for="bri">Яскравість</label><input type="range" id="bri" min="50" max="150" step="1" value="100"><output id="briV" for="bri">100%</output></div>
         <div class="slider"><label for="con">Контраст</label><input type="range" id="con" min="50" max="150" step="1" value="100"><output id="conV" for="con">100%</output></div>
@@ -614,8 +822,8 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
         <p class="hint">Плавний темний градієнт під субтитрами й текстом: їх легше читати на світлому фоні. Відео в плеєрі одразу показує приблизний результат, точний вигляд буде в новій версії.</p>
           </div>
         </details>
-        <details class="subBox" id="sndBox">
-          <summary>Звук <span class="cur" id="sndCur"></span></summary>
+        <details class="subBox" id="sndBox" open>
+          <summary>Звук <span class="what">очищення голосу, звуки ефектів</span> <span class="cur" id="sndCur"></span></summary>
           <div class="subBody">
             <label class="chk"><input type="checkbox" id="voiceOn"> Очистити голос від шуму й гулу кімнати</label>
             <label class="chk"><input type="checkbox" id="sfxOn"> Звуки: «вжух» на перебивках, «поп» на тексті й вставках</label>
@@ -624,6 +832,9 @@ li .insert a{color:var(--muted);overflow-wrap:anywhere}
         <div class="lookFoot"><button class="btn" id="lookReset" type="button">Скинути вигляд</button><span class="status" id="lookMsg"></span></div>
           </div>
         </details>
+      </div>
+      </div>
+      </details>
       </section>
     </div>
   </div>
@@ -649,7 +860,7 @@ const hits = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] +
 function zoneIssues(r){ const out = []; for (const [n, z] of Object.entries(ZONES)) if (hits(r, z)) out.push(n); return out; }
 let box = { ...BOX_DEFAULT.card };
 function curMode(){ return (document.querySelector('input[name="insMode"]:checked') || {}).value || "card"; }
-// ---- effects: the page offers only effects V2 renders (where: "page" in v2/effects-catalog.json); Claude renders after «Виправ»
+// ---- effects: the page offers only effects V2 renders (where: "page" in v2/effects-catalog.json); Claude renders after «Застосувати правки»
 const FX_CAT = (() => { try { return JSON.parse(document.getElementById("fxCatalog").textContent).effects || []; } catch(_) { return []; } })();
 const FX_PAGE = FX_CAT.filter(e => e.where === "page");
 const FX_TRANS = FX_PAGE.filter(e => e.kind === "transition").map(e => e.id);
@@ -676,7 +887,7 @@ function renderCuts(show){
   const lab = document.createElement("span"); lab.textContent = "Склейки:"; box.append(lab);
   for (const t of cutPoints.slice(0, 40)) {
     const b = document.createElement("button"); b.type = "button"; b.textContent = fmt(t);
-    b.onclick = () => { vid.currentTime = t; vid.pause(); stamp = Math.round(t * 10) / 10; $("general").checked = false; $("stampv").textContent = fmt(stamp); };
+    b.onclick = () => { vid.currentTime = t; hold(); stamp = Math.round(t * 10) / 10; $("general").checked = false; $("stampv").textContent = fmt(stamp); };
     box.append(b);
   }
 }
@@ -750,7 +961,7 @@ function mediaEl(cls){
   el.className = cls; el.src = prevSrc; el.alt = "";
   if (prevKind === "video") { el.muted = true; el.loop = true; el.autoplay = true; el.playsInline = true; }
   el.onerror = () => { if (prevSrc && !insFile && linkPrev(curLink())) return;
-    if (prevSrc && insFile) { document.getElementById("prevNote").textContent = "Браузер не показує цей формат у прев'ю. Файл однаково можна зберегти, Claude вставить його під час «Виправ»."; return; }
+    if (prevSrc && insFile) { document.getElementById("prevNote").textContent = "Браузер не показує цей формат у прев'ю. Файл однаково можна зберегти, Claude вставить його після «Застосувати правки»."; return; }
     if (prevSrc && !insFile) { prevSrc = null; showPrev(); askState(); } };
   return el;
 }
@@ -866,16 +1077,19 @@ function drawPickBg(){
     rd.readAsDataURL(f);
   });
   document.getElementById("insBox").addEventListener("toggle", () => { if (document.getElementById("insBox").open) drawPickBg(); });
+  document.getElementById("fxBox").addEventListener("toggle", () => { const f = document.getElementById("fxBox"); if (!f.open) f.hidden = true; });
   document.getElementById("mark").addEventListener("click", () => setTimeout(drawPickBg, 50));
   resetBox();
 }
 const FALLBACK_VIDEO = "";
 const $ = id => document.getElementById(id);
 const vid = $("vid");
+let versions = {}, versionsLoaded = false, curVideo = null;
 let stamp = null, db = null, me = null, items = [], comments = null, assets = null, curSrc = "", fixState = null, finalState = null, curVersion = null, pvShown = null;
 const ST = {new:"нова", sent:"передано Claude", done:"виправлено", blocked:"потрібне ваше рішення"};
 // same defaults and limits as look.CUSTOM_DEFAULT / look.custom_style in the renderer
 const CUSTOM_DEFAULT = { font: "sans", weight: 600, color: "#ffffff", accent_mode: "color", outline: 1, shadow: true, plate: "none", plate_color: "#000000", plate_opacity: 0.6, position: "low", align: "center", highlight: false };
+let styleLock = null;   // state/style_approved
 const LOOK_DEFAULT = { subtitle_preset: "custom", text_case: "as_approved", subtitle_scale: 1, accent: "gold", shade: "none", shade_strength: 0.5, brightness: 1, contrast: 1, voice_clean: false, sfx: false, custom: { ...CUSTOM_DEFAULT }, word_styles: {} };
 const LIB_STYLES = { case: "Кейс", type_script: "Друк і рукопис", stack: "Стос", label_explain: "Мітка й пояснення" };  // chosen on the «Стиль субтитрів» page; kept until the person edits the look here
 const STYLE_NAMES = { editorial: "Журнал", karaoke: "Слово за словом", label: "Заголовок на плашці", custom: "Свій вигляд", ...LIB_STYLES };  // the old preset names stay for old saved looks
@@ -984,7 +1198,7 @@ function renderPauses(){
     : "Зараз ролик триває " + pzSec(L.duration || 0) + ". Окремі паузи можна повернути або прибрати нижче.";
   const st = pzCurrent() ? pzDoc.status : "";
   cur.className = "cur" + (st === "new" ? " new" : "");
-  cur.textContent = st === "new" ? "· є зміни, натисніть «Виправ»" : st === "sent" ? "· передано Claude" : "· вирізано " + cut.length + " · лишилося " + kept.length;
+  cur.textContent = st === "new" ? "· є зміни, натисніть «Застосувати правки»" : st === "sent" ? "· передано Claude" : "· вирізано " + cut.length + " · лишилося " + kept.length;
 }
 function pzChanged(){ renderPauses(); clearTimeout(pzTimer); pzTimer = setTimeout(savePauses, 350); }
 async function savePauses(){
@@ -993,7 +1207,7 @@ async function savePauses(){
   const status = pzEmpty(pzSel) ? "done" : "new";
   try {
     await db.doc("state/pauses").set({ ...pzSel, status, basedOn: pzList.cuts_key, updatedAt: new Date().toISOString(), by: me });
-    $("pzMsg").textContent = status === "new" ? "Збережено. Натисніть «Виправ», щоб застосувати." : "Як у поточній версії.";
+    $("pzMsg").textContent = status === "new" ? "Збережено. Натисніть «Застосувати правки», щоб застосувати." : "Як у поточній версії.";
   } catch(e){ $("pzMsg").textContent = "Не збережено: " + (e.code || e.message); }
 }
 function pzFromDoc(){
@@ -1004,7 +1218,7 @@ function pzFromDoc(){
   const ids = new Set([...(pzList ? pzList.removed || [] : []), ...(pzList ? pzList.kept || [] : [])].map(x => x.id));
   pzSel.restore = pzSel.restore.filter(i => ids.has(i)); pzSel.remove = pzSel.remove.filter(i => ids.has(i));
   const st = pzCurrent() ? pzDoc.status : "";
-  $("pzMsg").textContent = st === "new" ? "Зміни збережені. Натисніть «Виправ», щоб застосувати." : st === "sent" ? "Передано Claude разом із «Виправ»." : "";
+  $("pzMsg").textContent = st === "new" ? "Зміни збережені. Натисніть «Застосувати правки», щоб застосувати." : st === "sent" ? "Передано Claude разом із «Застосувати правки»." : "";
   renderPauses();
 }
 for (const r of document.querySelectorAll("input[name=pzPace]")) r.addEventListener("change", () => { if (r.checked) { pzSel = { ...pzSel, pace: r.value }; pzChanged(); } });
@@ -1063,6 +1277,7 @@ function previewLook(){
   vid.style.filter = (Math.abs(b - 1) < .005 && Math.abs(c - 1) < .005) ? "" : "brightness(" + b.toFixed(3) + ") contrast(" + c.toFixed(3) + ")";
 }
 function showLook(){
+  if (styleLock) look.subtitle_preset = styleLock.preset;
   const r = document.querySelector('input[name="subStyle"][value="' + look.subtitle_preset + '"]'); if (r) r.checked = true;
   const ra = document.querySelector('input[name="accent"][value="' + (isHex(look.accent) ? "custom" : look.accent) + '"]'); if (ra) ra.checked = true;
   if (isHex(look.accent)) { $("customColor").value = look.accent.toLowerCase(); $("customDot").style.background = look.accent; }
@@ -1077,6 +1292,14 @@ function showLook(){
   previewLook(); placeSubzone(); placeRect();
 }
 let libData = null;   // state/styles from v2_toolkit.py style-preview: the same layout the render uses
+const LIB_SIZE = { bold: 88, semi: 62, thin: 46, script: 104, plate: 50 }, LIB_LINE_H = { bold: .98, semi: 1.08, thin: 1.3, script: 1.05, plate: 1 };
+const LIB_USABLE = 760, LIB_BOTTOM = 1420, LIB_PAD = 16;   // library_styles.py: USABLE, BOTTOM, PLATE_PAD
+function libScaled(ln, k){
+  const base = LIB_SIZE[ln.role] || ln.size, fit1 = Math.min(1, ln.size / base);
+  const est1 = fit1 < .999 ? LIB_USABLE / fit1 : ln.w;   // the line's natural width at scale 1
+  const size = base * k * Math.min(1, LIB_USABLE / (est1 * k || 1));
+  return { size: +size.toFixed(1), h: size * (LIB_LINE_H[ln.role] || 1.2) + (ln.role === "plate" ? 2 * LIB_PAD : 0) };
+}
 const LIB_FONT = { bold: "900 {s}px Inter", semi: "600 {s}px Inter", thin: "300 {s}px Inter", script: "400 {s}px 'Great Vibes'", plate: "600 {s}px Inter" };
 function libFit(){ const st = document.querySelector(".stage"); if (st) $("libLayer").style.transform = "scale(" + (st.clientWidth / 1080) + ")"; }
 new ResizeObserver(libFit).observe(document.querySelector(".stage"));
@@ -1091,10 +1314,15 @@ function libDraw(t, st){   // mirrors library_styles._anim / to_ass
   const box = $("libLayer"), blocks = st && libData && libData[st];
   if (!blocks) { if (libKey) { box.textContent = ""; libKey = ""; } return; }
   const A = accentInfo(look.accent);
-  const parts = [];
+  const parts = [], K = +look.subtitle_scale || 1, lower = look.text_case === "lower";
   for (const b of blocks) {
     if (t < b.start || t >= b.end) continue;
-    for (const ln of b.lines) {
+    // size and lower case as the render does them (library_styles.layout with scale): sizes grow, long lines still fit, the block keeps its bottom
+    let yy = LIB_BOTTOM - b.lines.reduce((a, ln) => a + libScaled(ln, K).h, 0);
+    for (const ln0 of b.lines) {
+      const sc = libScaled(ln0, K), ln = { ...ln0, size: sc.size, h: sc.h, y: +yy.toFixed(1),
+        text: lower && ["thin", "semi", "plate"].includes(ln0.role) ? ln0.text.toLowerCase() : ln0.text };
+      yy += sc.h;
       if (t < ln.t) continue;
       const e = (t - ln.t) * 1000, a = ln.anim || { type: "none" };
       const k = a.ms ? Math.min(1, e / a.ms) : 1, ease = 1 - Math.pow(1 - k, 3);
@@ -1124,12 +1352,12 @@ function libNote(){   // the constructor below edits only the own look
   const n = LIB_STYLES[look.subtitle_preset];
   $("libNote").hidden = !n;
   if (n) $("libNote").textContent = "Зараз обрано готовий стиль «" + n + "». Якщо зміните щось нижче, субтитри перейдуть на свій вигляд.";
-  $("libHint").textContent = n && !libData ? "Прев'ю стилю «" + n + "» з'явиться, щойно Claude додасть ваші субтитри для готових стилів." : "Готові стилі рухаються, як у ролику: рядки з'являються на першому слові, плашка виїжджає, літери друкуються. Програйте відео вгорі. Розмір і малі літери в готових стилях поки не змінюються.";
+  $("libHint").textContent = n && !libData ? "Прев'ю стилю «" + n + "» з'явиться, щойно Claude додасть ваші субтитри для готових стилів." : "Готові стилі рухаються, як у ролику: рядки з'являються на першому слові, плашка виїжджає, літери друкуються. Програйте відео вгорі.";
 }
 function readLookControls(){
   const accSel = (document.querySelector('input[name="accent"]:checked') || {}).value || "gold";
   $("customDot").style.background = $("customColor").value;
-  const stSel = (document.querySelector('input[name="subStyle"]:checked') || {}).value;
+  const stSel = styleLock ? styleLock.preset : (document.querySelector('input[name="subStyle"]:checked') || {}).value;
   look = { custom: readCtor(), word_styles: look.word_styles || {}, subtitle_preset: LIB_STYLES[stSel] ? stSel : "custom",
            accent: accSel === "custom" ? $("customColor").value : accSel,
            subtitle_scale: $("subSize").value / 100, text_case: $("lowerOn").checked ? "lower" : "as_approved",
@@ -1144,7 +1372,7 @@ function readLookControls(){
 }
 function setLookCur(st){
   const el = $("lookCur"); el.className = "cur" + (st === "new" ? " new" : "");
-  el.textContent = st === "new" ? "· є зміни, натисніть «Виправ»" : st === "sent" ? "· передано Claude" : "· " + (STYLE_NAMES[look.subtitle_preset] || "") + (look.shade !== "none" ? " · затемнення" : "");
+  el.textContent = st === "new" ? "· є зміни, натисніть «Застосувати правки»" : st === "sent" ? "· передано Claude" : "· " + (STYLE_NAMES[look.subtitle_preset] || "") + (look.shade !== "none" ? " · затемнення" : "");
 }
 async function saveLook(){
   lookTimer = null;
@@ -1153,7 +1381,7 @@ async function saveLook(){
   const status = sameLook(look, applied) ? "done" : "new";
   try {
     await db.doc("state/look").set({ ...lookVals(look), status, applied, updatedAt: new Date().toISOString(), by: me });
-    $("lookMsg").textContent = status === "new" ? "Збережено. Натисніть «Виправ», щоб застосувати." : "Як у поточній версії.";
+    $("lookMsg").textContent = status === "new" ? "Збережено. Натисніть «Застосувати правки», щоб застосувати." : "Як у поточній версії.";
   } catch(e){ $("lookMsg").textContent = "Не збережено: " + (e.code || e.message); }
 }
 
@@ -1176,10 +1404,299 @@ function setVideo(url, label, clean){
 setVideo(FALLBACK_VIDEO, "");
 
 vid.addEventListener("timeupdate", () => { $("now").textContent = fmt(vid.currentTime); });
+let quietUntil = 0;
+function hold(){ quietUntil = performance.now() + 400; vid.pause(); }   // a pause made by the page itself: no comment box
+vid.addEventListener("pause", () => {   // the person paused: the comment box opens at this moment
+  if (performance.now() < quietUntil || vid.ended || vid.seeking || vid.currentTime < 0.05) return;
+  if (curTab() === "fx") { setTimeout(drawPickBg, 50); return; }   // choosing a moment for an effect: stay on Ефекти
+  if ($("text").value.trim()) return;   // a comment is being written: keep its moment
+  stamp = Math.round(vid.currentTime * 10) / 10;
+  $("general").checked = false; $("stampv").textContent = fmt(stamp); showTab("edits");
+  if (window.innerWidth >= 820) $("text").focus({ preventScroll: true });
+  setTimeout(drawPickBg, 50);
+});
+// ---- «Що вирізано»: every cut of the current version, what it removed, and a way to bring it back
+let cutRemoved = null;
+const CUT_UA = { pause: "пауза", take: "невдалий дубль", mistake: "запинка", filler: "слово-паразит", repeat: "повтор", other: "вирізано" };
+const secs = x => (Math.round(x * 10) / 10).toString().replace(".", ",") + " с";
+function renderCuts(){
+  const box = $("cutBox"), list = $("cutList"); list.textContent = "";
+  const rows = cutRemoved && cutRemoved.length ? cutRemoved : (cutPoints || []).map(at => ({ at, bare: true }));
+  if (!rows.length) { $("cutCount").textContent = 0; $("cutSum").textContent = "";
+    const li = document.createElement("li"); li.className = "empty"; li.textContent = cutPoints || cutRemoved ? "У цій версії нічого не вирізано." : "Склейки з'являться тут разом із версією ролика."; list.append(li); return; }
+  $("cutCount").textContent = rows.length;
+  const total = cutRemoved ? cutRemoved.reduce((a, r) => a + (+r.length || (+r.end - +r.start)), 0) : 0;
+  $("cutSum").textContent = total ? "−" + secs(total) + " з оригіналу" : "";
+  for (const r of rows) {
+    const li = document.createElement("li");
+    const t = document.createElement("button"); t.type = "button"; t.className = "t"; t.textContent = fmt(+r.at);
+    t.title = "Послухати склейку"; t.onclick = () => { vid.currentTime = Math.max(0, +r.at - 1); vid.play().catch(() => {}); };
+    const w = document.createElement("div"); w.className = "what2";
+    if (r.bare) w.textContent = "склейка (що саме тут вирізано, буде видно з наступної версії)";
+    else {
+      w.textContent = String(r.reason || "other").split("+").map(k => CUT_UA[k] || CUT_UA.other).join(" + ") + " · " + secs(+r.length || (+r.end - +r.start));
+      if (r.words) { const q = document.createElement("q"); q.textContent = String(r.words).slice(0, 120); w.append(" ", q); }
+    }
+    li.append(t, w);
+    const pend = items.find(i => (i.restore || i.adjust) && Math.abs(+(i.adjust ? i.adjust.at : i.t) - +r.at) < 0.05 && ["new", "sent"].includes(i.status || "new"));
+    if (pend) { const a = document.createElement("span"); a.className = "added"; a.textContent = "правку додано"; li.append(a); }
+    else {
+      const acts = document.createElement("div"); acts.className = "acts";
+      const tr = document.createElement("button"); tr.type = "button"; tr.className = "btn back"; tr.textContent = "Змінити склейку";
+      tr.onclick = () => { const open = li.querySelector(".trim"); if (open) { open.remove(); return; } li.append(trimPanel(r)); };
+      acts.append(tr);
+      if (!r.bare) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn back"; b.textContent = "Повернути все";
+        b.onclick = async () => {
+          if (!db) return; b.disabled = true;
+          const what = String(r.reason || "other").split("+").map(k => CUT_UA[k] || CUT_UA.other).join(" + ") + ", " + secs(+r.length || (+r.end - +r.start)) + (r.words ? ": «" + String(r.words).slice(0, 120) + "»" : "");
+          try { await db.collection("review_comments").add({ t: +r.at, text: "Повернути вирізане: " + what, restore: { start: +r.start, end: +r.end }, status: "new", createdAt: new Date().toISOString(), by: me }); }
+          catch (e) { b.disabled = false; setStatus("Не збережено: " + (e.code || e.message)); }
+        };
+        acts.append(b);
+      }
+      li.append(acts);
+    }
+    list.append(li);
+  }
+}
+// «Прибрати паузу тут»: one tap adds a comment at the current moment
+function cutAddLabel(){ const v = fmt(Math.round(vid.currentTime * 10) / 10); if ($("cutAddT").textContent !== v) $("cutAddT").textContent = v; }
+vid.addEventListener("timeupdate", cutAddLabel); vid.addEventListener("seeked", cutAddLabel);
+$("cutAddBtn").onclick = async () => {
+  if (!db) return; const t = Math.round(vid.currentTime * 10) / 10, b = $("cutAddBtn"); b.disabled = true;
+  try { await db.collection("review_comments").add({ t, text: "Прибери паузу тут", cut: true, status: "new", createdAt: new Date().toISOString(), by: me });
+        $("cutAddMsg").textContent = "Додано правку на " + fmt(t) + "."; }
+  catch (e) { $("cutAddMsg").textContent = "Не збережено: " + (e.code || e.message); }
+  b.disabled = false;
+};
+let cutAudio = null, cutAudioUrl = "";
+
+// «Субтитри» tab: the person marks other words (gold = colour and bold, script = handwriting), and picks the accent
+// colour, size and letter case. All of it is saved as one review comment with `subs`; marks need a new approval in chat.
+const swState = { marks: {}, accent: "", scale: "", tcase: "", sel: null };
+const SW_MARK = { normal: "звичайним", gold: "кольором і жирним", script: "рукописом" };
+const SW_SIZE = { "0.9": "менші", "1.1": "більші", "1.25": "ще більші" };
+function swPending(){ const m = {}; for (const i of items) if (i.subs && i.subs.marks && ["new", "sent"].includes(i.status || "new")) Object.assign(m, i.subs.marks); return m; }
+function swAccentHex(){ const a = swState.accent || (look && look.accent) || "gold"; return isHex(a) ? a : (ACCENTS[a] || ACCENTS.gold).hex; }
+function swWordText(k){ const [n, w] = k.split(":").map(Number), sg = wordSegs().find(x => x.key === n); return sg && sg.words[w] ? String(sg.words[w].t) : k; }
+function swRender(){
+  const box = $("swLines"); if (!box) return;
+  $("swBox").style.setProperty("--acc", swAccentHex());
+  const segs = wordSegs(), pend = swPending(); box.textContent = "";
+  if (!segs.length) { const p = document.createElement("p"); p.className = "hint"; p.style.color = "#bbb"; p.textContent = "Слова з'являться тут, щойно Claude додасть погоджені субтитри цієї версії."; box.append(p); }
+  for (const sg of segs) {
+    const line = document.createElement("div"); line.className = "swLine";
+    const tc = document.createElement("span"); tc.className = "tc"; tc.textContent = fmt(+sg.start); line.append(tc);
+    (sg.words || []).forEach((w, wi) => {
+      const k = sg.key + ":" + wi, base = pend[k] || w.s || "normal", cur = swState.marks[k] || base;
+      const b = document.createElement("button"); b.type = "button"; b.className = "swW " + cur + (swState.marks[k] ? " chg" : "");
+      b.textContent = w.t; b.setAttribute("aria-pressed", String(swState.sel === k)); b.title = "Зараз: " + SW_MARK[cur];
+      b.onclick = () => { swState.sel = swState.sel === k ? null : k; swRender(); };
+      line.append(b);
+    });
+    box.append(line);
+  }
+  const pick = $("swPick"); pick.hidden = !swState.sel;
+  if (swState.sel) {
+    const k = swState.sel, [n, wi] = k.split(":").map(Number), sg = segs.find(x => x.key === n), w = sg && sg.words[wi];
+    const cur = swState.marks[k] || pend[k] || (w && w.s) || "normal";
+    $("swPickH").textContent = "«" + swWordText(k) + "» показати:";
+    for (const c of $("swMarks").children) c.setAttribute("aria-pressed", c.dataset.v === cur);
+  }
+  for (const [id, v] of [["swAccent", isHex(swState.accent) ? "#" : swState.accent], ["swSize", swState.scale], ["swCase", swState.tcase]])
+    for (const c of $(id).children) c.setAttribute("aria-pressed", c.classList.contains("swOwn") ? v === "#" : c.dataset.v === v);
+  const sum = swSummary(); $("swSum").textContent = sum ? "Буде додано: " + sum + "." : "";
+  $("swSave").disabled = !sum; $("swReset").hidden = !sum;
+}
+function swSummary(){
+  const by = { normal: [], gold: [], script: [] }, pend = swPending();
+  for (const [k, v] of Object.entries(swState.marks)) by[v].push("«" + swWordText(k) + "»");
+  const out = [];
+  for (const v of ["gold", "script", "normal"]) if (by[v].length) out.push(SW_MARK[v] + " — " + by[v].join(", "));
+  if (swState.accent) out.push("колір наголосу — " + (isHex(swState.accent) ? swState.accent : ACCENTS[swState.accent].name));
+  if (swState.scale) out.push("розмір — " + SW_SIZE[swState.scale] + " (" + Math.round(+swState.scale * 100) + " %)");
+  if (swState.tcase) out.push(swState.tcase === "lower" ? "малі літери, крім виділених слів" : "літери як у субтитрах");
+  return out.join("; ");
+}
+for (const c of $("swMarks").children) c.onclick = () => {
+  const k = swState.sel; if (!k) return; const [n, wi] = k.split(":").map(Number), sg = wordSegs().find(x => x.key === n);
+  const base = swPending()[k] || (sg && sg.words[wi] && sg.words[wi].s) || "normal";
+  if (c.dataset.v === base) delete swState.marks[k]; else swState.marks[k] = c.dataset.v;
+  $("swMsg").textContent = ""; swRender();
+};
+for (const id of ["swAccent", "swSize", "swCase"]) for (const c of $(id).children) if (!c.classList.contains("swOwn")) c.onclick = () => {
+  if (id === "swAccent") swState.accent = c.dataset.v; else if (id === "swSize") swState.scale = c.dataset.v; else swState.tcase = c.dataset.v;
+  $("swMsg").textContent = ""; swRender(); };
+$("swColor").addEventListener("input", e => { swState.accent = e.target.value; $("swMsg").textContent = ""; swRender(); });
+$("swColor").addEventListener("click", () => { swState.accent = $("swColor").value; swRender(); });
+$("swReset").onclick = () => { Object.assign(swState, { marks: {}, accent: "", scale: "", tcase: "", sel: null }); $("swMsg").textContent = ""; swRender(); };
+$("swSave").onclick = async () => {
+  const sum = swSummary(); if (!sum || !db) return; const b = $("swSave"); b.disabled = true;
+  const subs = {};
+  if (Object.keys(swState.marks).length) subs.marks = { ...swState.marks };
+  if (swState.accent) subs.accent = swState.accent;
+  if (swState.scale) subs.subtitle_scale = +swState.scale;
+  if (swState.tcase) subs.text_case = swState.tcase;
+  try {
+    await db.collection("review_comments").add({ t: null, text: "Субтитри: " + sum, subs, status: "new", createdAt: new Date().toISOString(), by: me });
+    Object.assign(swState, { marks: {}, accent: "", scale: "", tcase: "", sel: null });
+    $("swMsg").textContent = subs.marks ? "Додано до правок. Нові виділені слова Claude покаже в чаті на погодження перед новою версією." : "Додано до правок. Видно в списку коментарів.";
+  } catch (e) { $("swMsg").textContent = "Не збережено: " + (e.code || e.message); }
+  swRender();
+};
+// «Змінити склейку»: give back a little (too much cut, a missing word) or cut a little more, on either side.
+// With the source sound on the page the new cut plays at once; on a bare cut point it is saved as a plain adjustment.
+function trimPanel(r){
+  const known = !r.bare, len = known ? +r.end - +r.start : Infinity;
+  const box = document.createElement("div"); box.className = "trim";
+  const chips = (label, opts, pick) => {
+    const wrap = document.createElement("div"); wrap.className = "trimRow";
+    const h = document.createElement("span"); h.className = "trimH"; h.textContent = label; wrap.append(h);
+    const g = document.createElement("div"); g.className = "chipsT"; wrap.append(g);
+    for (const [v, t] of opts) { const b = document.createElement("button"); b.type = "button"; b.className = "chipT";
+      b.textContent = t; b.dataset.v = v; b.setAttribute("aria-pressed", String(v) === String(pick)); b.onclick = () => { for (const x of g.children) x.setAttribute("aria-pressed", x === b); upd(true); }; g.append(b); }
+    wrap.val = () => (g.querySelector('[aria-pressed="true"]') || g.firstChild).dataset.v; return wrap; };
+  const dir = chips("Що зробити", [["back", "повернути (вирізано забагато, зникло слово)"], ["more", "вирізати більше"]], "back");
+  const how = chips("Скільки", [[0.1, "трохи · 0,1 с"], [0.3, "більше · 0,3 с"], [0.6, "слово · 0,6 с"], [1, "довше · 1 с"]], 0.1);
+  const where = chips("З якого боку", [["both", "з обох боків"], ["start", "перед склейкою"], ["end", "після склейки"]], "both");
+  const note = document.createElement("p"); note.className = "hint";
+  const row = document.createElement("div"); row.className = "row";
+  const play = document.createElement("button"); play.type = "button"; play.className = "btn back"; play.textContent = "▶ Послухати ще раз";
+  const save = document.createElement("button"); save.type = "button"; save.className = "btn primary back"; save.textContent = "Зберегти";
+  play.hidden = !(cutAudioUrl && known); row.append(play, save);
+  // [a, b]: seconds given back before / after the cut; negative = cut that much more
+  const vals = () => { const back = dir.val() === "back"; let amt = +how.val(); const w = where.val();
+    if (back && amt >= len) amt = len;
+    const [a, b] = w === "start" ? [amt, 0] : w === "end" ? [0, amt] : [amt / 2, amt / 2];
+    return back ? [a, b] : [-a, -b]; };
+  const upd = (sound) => { const [a, b] = vals();
+    const left = known ? len - a - b : null;
+    note.textContent = (known && cutAudioUrl ? "Грає, як звучатиме склейка. " : "Почуєте в новій версії. ")
+      + (left == null ? "" : left < 0.01 ? "Повернеться весь вирізаний шматок." : "Вирізаним буде " + secs2(left) + " замість " + secs2(len) + ".");
+    if (sound && known && cutAudioUrl) playEdge(+r.start, +r.end, a, b); };
+  play.onclick = () => { const [a, b] = vals(); playEdge(+r.start, +r.end, a, b); };
+  save.onclick = async () => {
+    if (!db) return; const [a, b] = vals(); save.disabled = true;
+    const back = a >= 0 && b >= 0, side = (x, w) => secs2(Math.abs(x)) + " " + w;
+    const parts = []; if (a) parts.push(side(a, "перед склейкою")); if (b) parts.push(side(b, "після склейки"));
+    const what = known ? " (" + String(r.reason || "other").split("+").map(k => CUT_UA[k] || CUT_UA.other).join(" + ") + (r.words ? ": «" + String(r.words).slice(0, 120) + "»" : "") + ")" : "";
+    const doc = { t: +r.at, text: "Склейка " + fmt(+r.at) + ": " + (back ? "повернути " : "вирізати більше: ") + parts.join(" і ") + what,
+                  adjust: { at: +r.at, back_start: +a.toFixed(2), back_end: +b.toFixed(2) }, status: "new", createdAt: new Date().toISOString(), by: me };
+    if (known) doc.restore = { start: +r.start, end: +r.end, back_start: +a.toFixed(2), back_end: +b.toFixed(2) };
+    try { await db.collection("review_comments").add(doc); }
+    catch (e) { save.disabled = false; setStatus("Не збережено: " + (e.code || e.message)); }
+  };
+  box.append(dir, how, where, row, note); upd(false); return box;
+}
+const secs2 = x => x.toFixed(2).replace(".", ",") + " с";
+function playEdge(start, end, a, b){
+  if (!cutAudioUrl) return;
+  if (!cutAudio || cutAudio._src !== cutAudioUrl) { cutAudio = new Audio(cutAudioUrl); cutAudio._src = cutAudioUrl; }
+  try { vid.pause(); } catch(_){}
+  // what the new cut sounds like: 1 s before, the given-back start, jump over what stays cut, the given-back end, 1 s after
+  const plan = [[Math.max(0, start - 1), start + a], [end - b, end + 1]];
+  let k = 0; const au = cutAudio; const tok = (au._tok = (au._tok || 0) + 1);
+  const go = () => { au.currentTime = plan[k][0]; au.play().catch(() => {}); };
+  const tick = () => { if (au._tok !== tok) return;
+    if (au.currentTime >= plan[k][1] || au.ended) { k++; if (k >= plan.length) { au.pause(); return; } go(); }
+    requestAnimationFrame(tick); };
+  go(); requestAnimationFrame(tick);
+}
+// ---- tabs
+function showTab(name, remember){
+  if (!$("tab-" + name)) name = "edits";   // subtitles live in the chat now: no tab for them
+  for (const b of document.querySelectorAll(".tabs button")) {
+    const on = b.dataset.tab === name; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1;
+    $("pane-" + b.dataset.tab).hidden = !on;
+  }
+  if (remember) { try { localStorage.setItem("tab", name); } catch(_){} }
+}
+for (const b of document.querySelectorAll(".tabs button")) {
+  b.onclick = () => showTab(b.dataset.tab, true);
+  b.onkeydown = e => {
+    const all = [...document.querySelectorAll(".tabs button")], i = all.indexOf(b);
+    const j = e.key === "ArrowRight" ? (i + 1) % all.length : e.key === "ArrowLeft" ? (i - 1 + all.length) % all.length : -1;
+    if (j >= 0) { e.preventDefault(); all[j].focus(); showTab(all[j].dataset.tab, true); }
+  };
+}
+{ let t = null; try { t = localStorage.getItem("tab"); } catch(_){} showTab(t && $("pane-" + t) ? t : "edits"); }
+for (const d of document.querySelectorAll(".inTab")) { d.open = true; d.addEventListener("toggle", () => { if (!d.open) d.open = true; }); }
+const curTab = () => (document.querySelector('.tabs button[aria-selected="true"]') || {}).dataset?.tab;
+// ---- style card: own colour and «Свій стиль за референсом»
+$("styleColor").addEventListener("input", () => {
+  $("customColor").value = $("styleColor").value;
+  $("customColor").dispatchEvent(new Event("input"));
+});
+$("refBtn").onclick = () => $("refFile").click();
+$("refFile").addEventListener("change", async () => {
+  const f = $("refFile").files[0], msg = $("refMsg"); $("refFile").value = "";
+  if (!f) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { msg.textContent = "Потрібна картинка: PNG, JPG або WebP."; return; }
+  if (f.size > 15 * 1024 * 1024) { msg.textContent = "Картинка завелика (до 15 МБ)."; return; }
+  if (!db || !assets || !comments) { msg.textContent = "Завантажити тут не можна. Надішліть скриншот Claude у чат."; return; }
+  msg.textContent = "Завантажую референс…"; $("refBtn").disabled = true;
+  try {
+    const can = await comments.canSendToClaude();
+    if (can !== "available") { msg.textContent = "Зараз Claude не може прийняти запит зі сторінки. Надішліть скриншот у чат."; return; }
+    const up = await assets.upload(f);
+    const ref = await db.collection("style_refs").add({ asset: up.id, url: "/_blob/" + up.id, name: f.name.slice(0, 80), type: f.type, status: "requested", requestedAt: new Date().toISOString(), by: me });
+    const anchor = await comments.anchorFor($("refBtn"));
+    await comments.sendToClaude({ anchor, text: "СТИЛЬ ЗА РЕФЕРЕНСОМ. Людина завантажила референс субтитрів: /_blob/" + up.id + " (" + f.name.slice(0, 60) + "). Розбери його, опиши в чаті, що береш і що буде інакше, і запиши схожий «Свій вигляд» у state/look (status: new), щоб людина побачила прев'ю на своєму відео. Статус — у style_refs." });
+    msg.textContent = "Референс у Claude. Опис буде в чаті, а прев'ю — на відео, щойно стиль налаштовано.";
+  } catch (e) { msg.textContent = "Не вдалося: " + (e && (e.code || e.message)) + ". Надішліть скриншот у чат."; }
+  finally { $("refBtn").disabled = false; }
+});
+function showRefState(list){
+  const last = list.slice().sort((a, b) => String(b.requestedAt).localeCompare(String(a.requestedAt)))[0];
+  if (!last) return;
+  const t = { requested: "Референс у Claude, чекаю на опис…", working: "Claude розбирає референс…", done: "Стиль за референсом готовий: він на відео. Подобається — натисніть кнопку нижче.", blocked: "Claude не зміг налаштувати стиль. Подробиці в чаті." }[last.status];
+  if (t) $("refMsg").textContent = (last.reply ? String(last.reply).slice(0, 200) + " " : "") + t;
+}
+// ---- version history: every version the page has shown stays comparable
+async function keepVersion(){
+  const v = curVideo; if (!v || !versionsLoaded || !db || v.version == null || versions[String(v.version)]) return;
+  versions[String(v.version)] = { url: v.url, version: v.version, note: v.note || "" };
+  try { await db.doc("versions/" + v.version).set({ url: v.url, version: v.version, note: String(v.note || ""), savedAt: new Date().toISOString() }); } catch(_){}
+}
+function cmpOthers(){ return Object.values(versions).filter(x => curVideo && x.version !== curVideo.version).sort((a, b) => b.version - a.version); }
+function cmpUpdate(){
+  const others = cmpOthers(); $("cmpBtn").hidden = !others.length;
+  const sel = $("cmpSel"), keep = sel.value; sel.textContent = "";
+  for (const o of others) { const op = document.createElement("option"); op.value = String(o.version); op.textContent = "Версія " + o.version; sel.append(op); }
+  if (keep && others.some(o => String(o.version) === keep)) sel.value = keep;
+}
+function cmpLoad(){
+  const o = versions[$("cmpSel").value]; if (!o || !curVideo) return;
+  $("cmpA").src = o.url; $("cmpA").muted = true; $("cmpAL").textContent = "Версія " + o.version + (o.note ? " · " + o.note : "");
+  $("cmpB").src = curVideo.url; $("cmpBL").textContent = "Зараз: версія " + curVideo.version;
+}
+$("cmpBtn").onclick = () => { hold(); cmpLoad(); $("cmp").hidden = false; $("cmpClose").focus(); };
+$("cmpSel").onchange = cmpLoad;
+function cmpClose(){ $("cmpA").pause(); $("cmpB").pause(); $("cmp").hidden = true; $("cmpBtn").focus(); }
+$("cmpClose").onclick = cmpClose;
+$("cmp").addEventListener("click", e => { if (e.target === $("cmp")) cmpClose(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("cmp").hidden) cmpClose(); });
+$("cmpPlay").onclick = () => {
+  const a = $("cmpA"), b = $("cmpB");
+  if (!b.paused) { a.pause(); b.pause(); $("cmpPlay").textContent = "Програти обидві"; return; }
+  a.currentTime = b.currentTime; Promise.all([a.play(), b.play()]).catch(() => {}); $("cmpPlay").textContent = "Пауза";
+};
+$("cmpB").addEventListener("ended", () => { $("cmpA").pause(); $("cmpPlay").textContent = "Програти обидві"; });
+// ---- stages
+function updateStages(){
+  const ls = finalState && finalState.status;
+  const at = ls === "done" && finalState.version === curVersion ? 4 : ls === "requested" ? 3 : curVersion ? 2 : (cleanSrc || mainSrc || (subData && subData.length)) ? 1 : 0;
+  [...$("stages").children].forEach((li, i) => { li.className = i < at ? "done" : i === at ? "now" : ""; if (i === at) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current"); });
+}
+// ---- compact player on phones while scrolling
+{ let tick = false;
+  addEventListener("scroll", () => { if (tick) return; tick = true; requestAnimationFrame(() => { tick = false;
+    document.body.classList.toggle("compact", innerWidth < 820 && scrollY > 260); }); }, { passive: true }); }
 $("back").onclick = () => { vid.currentTime = Math.max(0, vid.currentTime - 1); };
 $("fwd").onclick = () => { vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 1); };
 $("mark").onclick = () => {
-  vid.pause(); stamp = Math.round(vid.currentTime * 10) / 10;
+  hold(); stamp = Math.round(vid.currentTime * 10) / 10;
   $("general").checked = false; $("stampv").textContent = fmt(stamp); $("text").focus();
 };
 document.querySelectorAll('input[name="subStyle"], input[name="accent"], input[name="shade"]').forEach(r => r.addEventListener("change", readLookControls));
@@ -1238,7 +1755,7 @@ function renderWords(){
         if (wSel && wSel.n === sg.key && wSel.a === wSel.b && wSel.a === i) wSel = null;
         else if (wSel && wSel.n === sg.key && wSel.a === wSel.b) wSel = { n: sg.key, a: wSel.a, b: i };
         else wSel = { n: sg.key, a: i, b: i };
-        try { vid.pause(); vid.currentTime = Math.max(0, (w.a != null ? w.a : sg.start) + .02); } catch(_){}
+        try { hold(); vid.currentTime = Math.max(0, (w.a != null ? w.a : sg.start) + .02); } catch(_){}
         renderWords();
       };
       row.append(b);
@@ -1388,9 +1905,36 @@ function pvHTML(seg, t, st, acc, n){
     : "<span class=\"ln\" style=\"font:" + (r.k === "serif" ? "italic 700 " + cq(70) + " 'PT Serif',serif" : "900 " + cq(74) + "/1.05 Inter,sans-serif") + ";" + shadow + "\">" + rt(r) + "</span>").join("") };
   return { cls: "", css: "", html: "" };
 }
+function styleNote(){   // which style the reel has; the style itself is chosen in chat
+  const pre = styleLock ? styleLock.preset : lookDoc ? ((lookDoc.applied && lookDoc.applied.subtitle_preset) || lookDoc.subtitle_preset) : null;
+  document.body.classList.toggle("lockCustom", pre === "custom");
+  const n = $("lockNote"), name = STYLE_NAMES[pre];
+  const txt = styleLock ? "Стиль погоджено в чаті: «" + (name || pre) + "». Тут можна змінити розмір і колір наголосу. Щоб узяти інший стиль, напишіть у чат."
+    : name ? "Стиль субтитрів: «" + name + "». Тут можна змінити розмір і колір наголосу. Інший стиль обирається в чаті: напишіть, і Claude покаже всі стилі в русі."
+    : "Стиль субтитрів обирається в чаті, щойно погоджено текст субтитрів: Claude покаже всі стилі в русі. Потім тут можна буде змінити розмір і колір.";
+  if (n.textContent !== txt) n.textContent = txt; n.hidden = false;
+  $("subBoxH").textContent = pre === "custom" ? "Колір, розмір і свій вигляд" : "Розмір і колір";
+}
+function syncStyleCard(){
+  { const nm = !!(subData && subData.length && LIB_STYLES[look.subtitle_preset] && !subData.some(sg => (sg.words || []).some(w => w.s && w.s !== "normal")));
+    if ($("noMarks").hidden === nm) $("noMarks").hidden = !nm; }
+  { const hx = accentInfo(look.accent).hex, sc = $("styleColor"); if (/^#[0-9a-f]{6}$/i.test(hx) && sc.value.toLowerCase() !== hx.toLowerCase() && document.activeElement !== sc) sc.value = hx; }   // the style card's button is «Виправ»; its line says where the chosen style stands
+  const b = $("styleFix"), f = $("fixBtn"), m = $("styleMsg");
+  if (b.disabled !== f.disabled) b.disabled = f.disabled;
+  const st = lookDoc && lookDoc.status, fs = fixState && fixState.status;
+  const name = STYLE_NAMES[look.subtitle_preset] || "";
+  const txt = fs === "requested" || fs === "working" ? "Claude робить нову версію…"
+    : !sameLook(look, (lookDoc && lookDoc.applied) || LOOK_DEFAULT) || st === "new" ? "Обрано «" + name + "». Натисніть кнопку, щоб зробити версію в цьому стилі."
+    : st === "sent" ? "Передано Claude." : curVersion ? "Зараз у ролику: «" + name + "»." : "";
+  if (m.textContent !== txt) m.textContent = txt;
+  const cur = name ? "· " + name : "";
+  if ($("styleCur").textContent !== cur) $("styleCur").textContent = cur;
+}
+$("styleFix").onclick = () => $("fixBtn").click();
 let pvKey = "", pvLastDraw = 0;
 function pvFrame(now){
-  const show = $("lookBox").open && $("subBox").open && !vid.hidden;
+  const show = false;   // subtitles are approved in the chat: the page shows the video as rendered, no subtitle preview
+  syncStyleCard();
   if (show !== pvShown) { pvShown = show; $("pvOnRow").hidden = !show; document.body.classList.toggle("pvOn", show); pvKey = ""; }
   $("pvLayer").hidden = !(show && $("pvOnChk").checked);
   if (mainSrc) swapSrc(wantSrc());
@@ -1410,7 +1954,7 @@ function pvFrame(now){
 }
 function setPvNote(){ $("pvNote").textContent = subData && subData.length ? (cleanSrc ? "Прев'ю нового вигляду йде прямо на відео вгорі, у такт вашим погодженим субтитрам. Поки воно ввімкнене, плеєр показує цю саму версію без вшитих субтитрів, тож нічого не накладається." : "Прев'ю нового вигляду йде прямо на відео вгорі. У цієї версії ще немає копії без субтитрів, тому старі субтитри видно під прев'ю.") : "Прев'ю показується на відео вгорі. Ваші субтитри з'являться, щойно Claude їх додасть."; }
 setPvNote(); requestAnimationFrame(pvFrame);
-showLook();
+showLook(); styleNote();
 $("general").onchange = e => { if (e.target.checked) { stamp = null; $("stampv").textContent = "загальне"; } };
 
 function render(){
@@ -1420,7 +1964,7 @@ function render(){
   for (const it of sorted) {
     const li = document.createElement("li");
     const tb = document.createElement("button"); tb.type="button"; tb.className="t stamp"; tb.textContent = fmt(it.t);
-    if (it.t != null) tb.onclick = () => { vid.currentTime = it.t; vid.pause(); }; else tb.disabled = true;
+    if (it.t != null) tb.onclick = () => { vid.currentTime = it.t; hold(); }; else tb.disabled = true;
     const tx = document.createElement("div"); tx.className = "txt"; tx.textContent = it.text;
     const del = document.createElement("button"); del.type="button"; del.className="del"; del.textContent="Видалити";
     del.hidden = it.status && it.status !== "new";
@@ -1453,13 +1997,15 @@ function render(){
   { const nNew = items.filter(it => (it.status || "new") === "new").length, fc = $("fixCur"); fc.textContent = nNew ? "· нових правок: " + nNew : "· нових правок немає"; fc.className = "cur" + (nNew ? " new" : ""); } $("pastCount").textContent = nPast; $("pastBox").hidden = nPast === 0;
   $("empty").hidden = nNow > 0;
   $("empty").textContent = nPast ? "Нових коментарів немає. Попередні згорнуті нижче." : "Коментарів ще немає. Перший з’явиться тут одразу після збереження.";
-  updateFix(); updateFinal();
+  updateFix(); updateFinal(); renderCuts();
 }
 
 function updateFix(){
   const pending = items.filter(i => (i.status || "new") === "new").length + (lookPending() ? 1 : 0) + (pausePending() ? 1 : 0);
   const msg = $("fixMsg"), btn = $("fixBtn");
   const fs = fixState && fixState.status;
+  btn.textContent = "Застосувати правки" + (pending ? " (" + pending + ")" : "");
+  { const n = items.filter(i => (i.status || "new") === "new").length; $("tabN").textContent = n; $("tabN").className = "n" + (n ? " new" : ""); }
   msg.className = "msg";
   if (fs === "requested" || fs === "working") {
     btn.disabled = true; msg.classList.add("working");
@@ -1487,9 +2033,10 @@ function updateFinal(){
   if (!comments) why = "Кнопка працює лише для редактора сторінки всередині Claude.";
   else if (!curVersion) why = "Ще немає відео для фіналу.";
   else if (fs === "requested" || fs === "working") why = "Зачекайте, поки Claude завершить виправлення.";
-  else if (open) why = "Спершу натисніть «Виправ»: є невнесені правки (" + open + ").";
+  else if (open) why = "Спершу натисніть «Застосувати правки»: є невнесені правки (" + open + ").";
   btn.disabled = !!why;
-  btn.textContent = curVersion ? "Фінальна версія в чат · версія " + curVersion : "Фінальна версія в чат";
+  btn.textContent = curVersion ? "Готово, надіслати ролик · версія " + curVersion : "Готово, надіслати ролик";
+  updateStages();
   if (why && !msg.textContent) msg.textContent = why;
 }
 
@@ -1517,7 +2064,9 @@ function fxSummary(e){
       const li = document.createElement("li"), nm = document.createElement("span"), wh = document.createElement("span"), ds = document.createElement("span");
       nm.className = "nm"; nm.textContent = e.name;
       wh.className = "wh"; wh.textContent = e.kind === "transition" ? "на склейці" : "з будь-якого моменту";
-      ds.className = "ds"; ds.textContent = e.what + " " + e.when; li.append(nm, wh, ds); ul.append(li);
+      ds.className = "ds"; ds.textContent = e.what + " " + e.when;
+      const ad = document.createElement("button"); ad.type = "button"; ad.className = "btn"; ad.textContent = "Додати";
+      ad.onclick = () => fxPrefill(e.id, null); li.append(nm, wh, ds, ad); ul.append(li);
     }
     cl.append(ul);
   }
@@ -1551,12 +2100,14 @@ function renderTry(){
   strip.addEventListener("keydown", e => { if (e.key === "ArrowLeft") { step(-1); e.preventDefault(); } if (e.key === "ArrowRight") { step(1); e.preventDefault(); } });
 }
 function fxPrefill(type, at){
-  $("foldNew").open = true; $("fxBox").open = true; $("fxType").value = type; fxDurs(); fxShow();
-  stamp = Math.round(at * 10) / 10; $("general").checked = false; $("stampv").textContent = fmt(stamp);
-  vid.currentTime = stamp; vid.pause();
+  showTab("fx"); $("fxBox").hidden = false; $("fxBox").open = true; $("fxType").value = type; fxDurs(); fxShow();
+  $("fxBoxH").textContent = "Додати: " + (FX_NAME[type] || type);
+  if (at != null) vid.currentTime = Math.round(at * 10) / 10;
+  hold();
   const field = type === "checklist" ? $("fxItems") : FX_LIMIT[type] ? $("fxText") : $("fxColor");
   $("fxBox").scrollIntoView({ block: "nearest" }); field.focus();
-  setStatus("Напишіть свій текст і натисніть «Зберегти».");
+  $("fxStatus").textContent = FX_TRANS.includes(type) ? "Поставте відео біля склейки або оберіть її вгорі й натисніть «Додати ефект»."
+    : type === "checklist" || FX_LIMIT[type] ? "Напишіть свій текст і натисніть «Додати ефект»." : "Оберіть колір і тривалість і натисніть «Додати ефект».";
 }
 $("tryBtn").addEventListener("click", async () => {
   const btn = $("tryBtn"); if (!comments || !db) return;
@@ -1570,48 +2121,56 @@ $("tryBtn").addEventListener("click", async () => {
 });
 renderTry();
 
-$("form").addEventListener("submit", async e => {
-  e.preventDefault();
-  const text = $("text").value.trim();
-  const insUrl = $("insUrl").value.trim();
-  let insert = null;
-  if (insFile) {
-    if (!assets) { setStatus("Додавати файли може лише власник сторінки. Вставте посилання."); return; }
-  } else if (insUrl) {
-    let u = null; try { u = new URL(insUrl); } catch(_){}
-    if (!u || !/^https?:$/.test(u.protocol)) { setStatus("Посилання для вставки має починатися з http:// або https://"); return; }
-    insert = { url: u.href, mode: curMode() };
-    const pv = linkPreviews[linkKey(u.href)];
-    if (pv && pv.url === u.href && pv.status === "done" && /^[0-9a-f]{32}$/.test(pv.asset || "")) { insert.asset = pv.asset; insert.type = String(pv.type || ""); }
-    if (insert.mode !== "full") insert.box = { x: +box.x.toFixed(3), y: +box.y.toFixed(3), w: +box.w.toFixed(3), h: +box.h.toFixed(3) };
-  }
-  let effect = null;
-  if ($("fxBox").open) {
-    const r = fxRead();
-    if (!r.empty) {
-      if (r.warn) { setStatus(r.warn); return; }
-      if ($("general").checked) { setStatus("Перебивці чи переходу потрібен момент у відео: зніміть позначку «Загальний коментар»."); return; }
-      if (insert || insFile) { setStatus("Додайте вставку й перебивку чи перехід окремими коментарями."); return; }
-      effect = r.fx;
+async function saveEntry(kind){
+  const fx = kind === "fx", say = fx ? (m => { $("fxStatus").textContent = m; }) : setStatus, btn = fx ? $("fxSave") : $("save");
+  const text = (fx ? $("fxNote") : $("text")).value.trim();
+  const t = fx ? Math.round(vid.currentTime * 10) / 10 : ($("general").checked ? null : stamp);
+  let insert = null, effect = null;
+  if (fx) {
+    const insUrl = $("insUrl").value.trim();
+    if (insFile) {
+      if (!assets) { say("Додавати файли може лише власник сторінки. Вставте посилання."); return; }
+    } else if (insUrl) {
+      let u = null; try { u = new URL(insUrl); } catch(_){}
+      if (!u || !/^https?:$/.test(u.protocol)) { say("Посилання для вставки має починатися з http:// або https://"); return; }
+      insert = { url: u.href, mode: curMode() };
+      const pv = linkPreviews[linkKey(u.href)];
+      if (pv && pv.url === u.href && pv.status === "done" && /^[0-9a-f]{32}$/.test(pv.asset || "")) { insert.asset = pv.asset; insert.type = String(pv.type || ""); }
+      if (insert.mode !== "full") insert.box = { x: +box.x.toFixed(3), y: +box.y.toFixed(3), w: +box.w.toFixed(3), h: +box.h.toFixed(3) };
     }
+    if ($("fxBox").open) {
+      const r = fxRead();
+      if (!r.empty) {
+        if (r.warn) { say(r.warn); return; }
+        if (insert || insFile) { say("Додайте вставку й перебивку чи перехід окремо: спершу одне, потім інше."); return; }
+        effect = r.fx;
+      }
+    }
+    if (!insert && !insFile && !effect) { say($("fxBox").hidden ? "Додайте вставку або оберіть перебивку чи перехід у списку нижче (кнопка «Додати»)." : "Заповніть поля ефекту."); return; }
+  } else {
+    if (!text) { setStatus("Напишіть текст коментаря."); return; }
+    if (!$("general").checked && stamp == null) { setStatus("Спершу натисніть «Коментар у цей момент» або позначте загальний коментар."); return; }
   }
-  if (!text && !insert && !insFile && !effect) { setStatus("Напишіть текст коментаря або додайте вставку, перебивку чи перехід."); return; }
-  if (!$("general").checked && stamp == null) { setStatus("Спершу натисніть «Коментар у цей момент» або позначте загальний коментар."); return; }
-  if (!db) { setStatus("Сховище коментарів недоступне в цьому перегляді."); return; }
-  $("save").disabled = true; setStatus("Зберігаю…");
+  if (!db) { say("Сховище коментарів недоступне в цьому перегляді."); return; }
+  btn.disabled = true; say("Зберігаю…");
   try {
     if (insFile) {
-      setStatus("Завантажую файл…");
+      say("Завантажую файл…");
       const up = await assets.upload(insFile);
       insert = { url: "/_blob/" + up.id, asset: up.id, name: insFile.name.slice(0, 80), type: insFile.type, mode: curMode() };
       if (insert.mode !== "full") insert.box = { x: +box.x.toFixed(3), y: +box.y.toFixed(3), w: +box.w.toFixed(3), h: +box.h.toFixed(3) };
     }
-    await db.collection("review_comments").add({ t: $("general").checked ? null : stamp, text, ...(insert ? { insert } : {}), ...(effect ? { effect } : {}), status: "new", createdAt: new Date().toISOString(), by: me });
-    $("fxItems").value = ""; $("fxText").value = ""; $("fxText2").value = ""; $("fxBox").open = false; fxShow();
-    $("text").value = ""; $("insUrl").value = ""; clearFile(); $("insBox").open = false; resetBox(); stamp = null; $("stampv").textContent = "—"; $("general").checked = false; setStatus("Збережено.");
-  } catch(err) { setStatus("Не збережено: " + (err.code || err.message) + ". Спробуйте ще раз."); }
-  $("save").disabled = false;
-});
+    await db.collection("review_comments").add({ t, text, ...(insert ? { insert } : {}), ...(effect ? { effect } : {}), status: "new", createdAt: new Date().toISOString(), by: me });
+    if (fx) { $("fxItems").value = ""; $("fxText").value = ""; $("fxText2").value = ""; $("fxBox").open = false; $("fxBox").hidden = true; fxShow();
+              $("fxNote").value = ""; $("insUrl").value = ""; clearFile(); $("insBox").open = false; resetBox(); say("Додано на " + fmt(t) + ". Видно в списку коментарів."); }
+    else { $("text").value = ""; stamp = null; $("stampv").textContent = "—"; $("general").checked = false; setStatus("Збережено."); }
+  } catch(err) { say("Не збережено: " + (err.code || err.message) + ". Спробуйте ще раз."); }
+  btn.disabled = false;
+}
+$("form").addEventListener("submit", e => { e.preventDefault(); saveEntry("comment"); });
+$("fxSave").addEventListener("click", () => saveEntry("fx"));
+function fxAtLabel(){ const v = fmt(Math.round(vid.currentTime * 10) / 10); if ($("fxAt").textContent !== v) $("fxAt").textContent = v; }
+vid.addEventListener("timeupdate", fxAtLabel); vid.addEventListener("seeked", fxAtLabel);
 
 $("fixBtn").addEventListener("click", async () => {
   const btn = $("fixBtn"), msg = $("fixMsg");
@@ -1672,6 +2231,7 @@ $("finalBtn").addEventListener("click", async () => {
 });
 
 
+swRender();
 (async () => {
   const c = window.claude;
   if (!c || !c.use) { setStatus("Коментарі працюють лише всередині Claude."); updateFix(); return; }
@@ -1684,38 +2244,54 @@ $("finalBtn").addEventListener("click", async () => {
   db.collection("review_comments").onSnapshot(snap => {
     clearTimeout(timer);
     items = snap.docs.map(s => ({ id: s.id, ...s.data() }));
-    render();
+    render(); swRender();
   }, err => { clearTimeout(timer); setStatus("Не вдалося прочитати коментарі: " + err.code); });
-  db.doc("state/cuts").onSnapshot(s => { const d = s.exists ? s.data() : null; cutPoints = d && Array.isArray(d.points) ? d.points.map(Number).filter(x => x >= 0) : []; fxShow(); }, () => {});
+  db.doc("state/cuts").onSnapshot(s => { const d = s.exists ? s.data() : null; cutPoints = d && Array.isArray(d.points) ? d.points.map(Number).filter(x => x >= 0) : [];
+    cutRemoved = d && Array.isArray(d.removed) ? d.removed.filter(r => r && isFinite(+r.at) && isFinite(+r.start) && isFinite(+r.end)) : null; cutAudioUrl = d && typeof d.audio === "string" ? d.audio : ""; fxShow(); renderCuts(); }, () => {});
   db.doc("state/fx_preview").onSnapshot(s => { tryState = s.exists ? s.data() : null; renderTry(); }, () => {});
   db.collection("effect_previews").onSnapshot(snap => { tryItems = snap.docs.map(d => ({ ...(d.data() || {}), id: d.id })); renderTry(); }, () => {});
   db.collection("insert_previews").onSnapshot(snap => {
     linkPreviews = {}; snap.docs.forEach(d => { linkPreviews[d.id] = d.data(); });
     if (document.getElementById("insBox").open) askState();
   }, () => {});
+  db.collection("style_refs").onSnapshot(snap => { showRefState(snap.docs.map(d => d.data() || {})); }, () => {});
+  db.collection("versions").onSnapshot(snap => {
+    versions = {}; snap.docs.forEach(d => { const v = d.data() || {}; if (typeof v.url === "string" && v.url.startsWith("/_blob/")) versions[d.id] = v; });
+    versionsLoaded = true; keepVersion(); cmpUpdate();
+  }, () => {});
   db.doc("state/video").onSnapshot(s => {
     const v = s.exists ? s.data() : null;
-    if (v && typeof v.url === "string" && v.url.startsWith("/_blob/")) { curVersion = v.version || null; setVideo(v.url, "Версія " + (v.version || "?") + (v.note ? " · " + v.note : ""), typeof v.clean === "string" && v.clean.startsWith("/_blob/") ? v.clean : ""); setPvNote(); }
+    if (v && typeof v.url === "string" && v.url.startsWith("/_blob/")) { curVideo = v; keepVersion(); cmpUpdate(); curVersion = v.version || null; setVideo(v.url, "Версія " + (v.version || "?") + (v.note ? " · " + v.note : ""), typeof v.clean === "string" && v.clean.startsWith("/_blob/") ? v.clean : ""); setPvNote(); }
     updateFinal();
   }, () => {});
   db.doc("state/source").onSnapshot(s => {   // the cut without subtitles, before the first version: lets the person pick a style first
     const v = s.exists ? s.data() : null;
     if (v && typeof v.url === "string" && v.url.startsWith("/_blob/") && !curVersion) {
       setVideo(v.url, "", v.url); setPvNote();
-      $("lookBox").open = true; $("subBox").open = true;   // the style choice is the only task before the first version
-      const side = document.querySelector(".side"); if (side.firstElementChild !== $("lookCard")) side.prepend($("lookCard"));
     }
   }, () => {});
   db.doc("state/styles").onSnapshot(s => { const v = s.exists ? s.data() : null; libData = v && v.styles && typeof v.styles === "object" ? v.styles : null; libKey = ""; libNote(); }, () => {});
   db.doc("state/final").onSnapshot(s => { finalState = s.exists ? s.data() : null; updateFinal(); }, () => {});
-  db.doc("state/subtitles").onSnapshot(s => { const d = s.exists ? s.data() : null; subData = d && Array.isArray(d.segments) ? d.segments : null; pvKey = ""; setPvNote(); renderWords(); }, () => {});
+  db.doc("state/subtitles").onSnapshot(s => { const d = s.exists ? s.data() : null; subData = d && Array.isArray(d.segments) ? d.segments : null; pvKey = ""; setPvNote(); renderWords(); swRender(); }, () => {});
   db.collection("my_styles").onSnapshot(snap => { myStyles = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(m => m && typeof m.name === "string").sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))); renderMine(); sumLine(); }, () => {});
+  db.doc("state/style_approved").onSnapshot(s => {   // the style approved in chat: the only style on the page
+    const d = s.exists ? s.data() : null;
+    styleLock = d && (LIB_STYLES[d.preset] || d.preset === "custom") ? d : null;
+    styleNote();
+    if (styleLock) {
+      if (!lookTimer) { look.subtitle_preset = styleLock.preset;
+        if (!lookDoc && (ACCENTS[styleLock.accent] || isHex(styleLock.accent))) look.accent = styleLock.accent;   // the colour approved in chat, until the person changes it
+        showLook(); }
+    }
+    pvKey = ""; sumLine();
+  }, () => {});
   db.doc("state/look").onSnapshot(s => {
-    lookDoc = s.exists ? s.data() : null;
+    lookDoc = s.exists ? s.data() : null; styleNote();
     if (lookDoc && !lookTimer) { look = { ...LOOK_DEFAULT, ...lookVals({ ...LOOK_DEFAULT, ...lookDoc }) }; showLook(); }
+    swRender();
     const st = lookDoc && lookDoc.status;
     setLookCur(st);
-    if (!lookTimer) $("lookMsg").textContent = st === "new" ? "Зміни збережені. Натисніть «Виправ», щоб застосувати." : st === "sent" ? "Передано Claude разом із «Виправ»." : st === "done" && lookDoc.applied ? "Застосовано в поточній версії." : "";
+    if (!lookTimer) $("lookMsg").textContent = st === "new" ? "Зміни збережені. Натисніть «Застосувати правки», щоб застосувати." : st === "sent" ? "Передано Claude разом із «Застосувати правки»." : st === "done" && lookDoc.applied ? "Застосовано в поточній версії." : "";
     updateFix(); updateFinal();
   }, () => {});
   db.doc("state/pauses_list").onSnapshot(s => { const d = s.exists ? s.data() : null; pzList = d && Array.isArray(d.removed) && Array.isArray(d.kept) && typeof d.cuts_key === "string" ? d : null; pzFromDoc(); updateFix(); updateFinal(); }, () => {});

@@ -5,7 +5,7 @@
 **Input:** Google Drive link to each video file ("Anyone with the link"); see the Toolkit V1 section
 **Output:** finished MP4 attachment returned to the same chat
 **Out of scope:** standalone editor, timeline UI, preview dashboard and final-video storage in Google Drive
-**Exception — REEL AI STUDIO V2 (current main workflow):** the private review page «Перегляд ролика» (`.claude/skills/video-studio-v2/SKILL.md`) is the approved surface for watching versions, timestamped comments, «Виправ», subtitle look and inserts. It is not a standalone editor. When V2 applies, follow that file; this prompt's «chat only» wording describes the V1 fallback.
+**Exception — REEL AI STUDIO V2 (current main workflow):** the private review page «Перегляд ролика» (`.claude/skills/video-studio-v2/SKILL.md`) is the approved surface for watching versions, timestamped comments, «Застосувати правки», subtitle look and inserts. It is not a standalone editor. When V2 applies, follow that file; this prompt's «chat only» wording describes the V1 fallback.
 
 ## Role
 Build the system inside this GitHub repository. Inspect before editing and preserve reusable specifications. Claude is the conversational director; an asynchronous cloud backend performs analysis, editing and rendering. Claude itself is not the renderer.

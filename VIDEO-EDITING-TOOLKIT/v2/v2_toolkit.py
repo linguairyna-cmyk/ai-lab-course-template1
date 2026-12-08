@@ -805,14 +805,206 @@ def command_style_preview(args: argparse.Namespace) -> None:
     print(f"Style preview: {out} ({', '.join(f'{k}: {len(v)} blocks' for k, v in styles.items())})")
 
 
+PAGE_CLEAN_MAX_BYTES = 20 * 1024 * 1024
+
+
+def command_page_data(args: argparse.Namespace) -> None:
+    """Everything the review page needs for one version, in one run, so no part is forgotten.
+
+    Writes into --out-dir: clean.mp4 (the same cut without burned-in subtitles, 540x960, for the live preview only),
+    subtitles.json (state/subtitles), styles.json (state/styles), cuts.json (state/cuts), source-audio.m4a (the sound of
+    the source before any cut, mono 64 kbps, so «Що вирізано» can play a cut edge before it is given back) and
+    page-data.json, the list of what to upload and which page document each file goes to."""
+    out_dir = Path(args.out_dir).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    plan = vt.load_json(Path(args.plan).expanduser().resolve())
+    text_case = read_look(plan)["text_case"]
+    full = out_dir / "clean.full.mp4"
+    command_render(argparse.Namespace(
+        input=args.input, plan=args.plan, approval=args.approval, subtitles=args.subtitles, config=args.config,
+        output=str(full), transcript=args.transcript, loudnorm=args.loudnorm, safe_zone_report=None,
+        cover_approval=args.cover_approval, clean_preview=True, workspace=args.workspace, subtitle_fit_report=None,
+        subtitle_sheet=None, allow_subtitle_issues=False))
+    clean = out_dir / "clean.mp4"
+    for crf in (28, 32, 36):   # the page takes at most 20 MiB per asset
+        vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(full), "-vf", "scale=540:960",
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(clean)])
+        if clean.stat().st_size <= PAGE_CLEAN_MAX_BYTES:
+            break
+    else:
+        raise ToolkitError(f"Clean preview copy is still over 20 MiB ({clean.stat().st_size} bytes)")
+    full.unlink()
+    common = argparse.Namespace(subtitles=args.subtitles, plan=args.plan, transcript=args.transcript)
+    command_preview_data(argparse.Namespace(**vars(common), output=str(out_dir / "subtitles.json")))
+    command_style_preview(argparse.Namespace(**vars(common), text_case=text_case, scale=1.0,
+                                             output=str(out_dir / "styles.json")))
+    command_cut_points(argparse.Namespace(input=args.input, plan=args.plan, transcript=args.transcript, output=str(out_dir / "cuts.json")))
+    audio = out_dir / "source-audio.m4a"
+    vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(Path(args.input).expanduser().resolve()),
+            "-vn", "-ac", "1", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", str(audio)])
+    if audio.stat().st_size > PAGE_CLEAN_MAX_BYTES:
+        raise ToolkitError(f"Source audio copy is over 20 MiB ({audio.stat().st_size} bytes)")
+    manifest = {
+        "version": args.version,
+        "upload": {"file": str(clean), "then": "state/video.clean = /_blob/<asset id>, written together with url and version"},
+        "upload_audio": {"file": str(audio), "then": "state/cuts.audio = /_blob/<asset id>, added to cuts.json before writing it"},
+        "write": {"state/subtitles": str(out_dir / "subtitles.json"), "state/styles": str(out_dir / "styles.json"),
+                  "state/cuts": str(out_dir / "cuts.json")},
+    }
+    (out_dir / "page-data.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Page data for version {args.version}: {out_dir} (clean copy {clean.stat().st_size // 1024} KiB). "
+          "Upload clean.mp4 and source-audio.m4a, then write state/video {url, version, note, clean} and the three state docs "
+          "from page-data.json (state/cuts with audio)")
+
+
+def command_style_samples(args: argparse.Namespace) -> None:
+    """Short samples of the subtitle styles on the person's own video, for the style choice in chat.
+
+    Every style is rendered with the approved subtitles (same render lock) and the accent colour from the person's
+    design system, then cut to --length seconds from --at (reel timeline) at 540x960. Writes <style>.mp4, <style>.png
+    (one frame), sheet.png (all frames side by side, in the order of samples.json) and samples.json. Review aid for
+    the chat only, never a delivery; it stays in the gitignored job folder."""
+    out_dir = Path(args.out_dir).expanduser().resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    base = vt.load_json(Path(args.plan).expanduser().resolve())
+    styles = args.styles.split(",") if args.styles else list(look.library_styles.STYLES)
+    for st in styles:
+        if st not in look.PRESETS or st == "custom":
+            raise ToolkitError(f"Unknown subtitle style for samples: {st}")
+    try:
+        look.accent_colors(args.accent)
+    except ValueError as exc:
+        raise ToolkitError(str(exc)) from exc
+    done = []
+    for st in styles:
+        plan = json.loads(json.dumps(base))
+        for key in ("cover", "effects", "inserts", "sfx", "transitions"):   # the sample shows the subtitles only
+            plan.pop(key, None)
+        plan["look"] = {**(plan.get("look") or {}), "subtitle_preset": st, "accent": args.accent}
+        plan["look"].pop("custom", None)
+        tmp_plan = out_dir / f".{st}.plan.json"
+        tmp_plan.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+        full = out_dir / f".{st}.full.mp4"
+        command_render(argparse.Namespace(
+            input=args.input, plan=str(tmp_plan), approval=args.approval, subtitles=args.subtitles, config=None,
+            output=str(full), transcript=args.transcript, loudnorm=False, safe_zone_report=None, cover_approval=None,
+            clean_preview=False, workspace=args.workspace, subtitle_fit_report=None, subtitle_sheet=None,
+            allow_subtitle_issues=False))
+        clip, still = out_dir / f"{st}.mp4", out_dir / f"{st}.png"
+        vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{args.at:.3f}", "-i", str(full),
+                "-t", f"{args.length:.3f}", "-vf", "scale=540:960", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(clip)])
+        vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{args.at + args.length * 0.6:.3f}",
+                "-i", str(full), "-frames:v", "1", "-vf", "scale=540:960", str(still)])
+        full.unlink()
+        tmp_plan.unlink()
+        done.append({"style": st, "name": look.PRESETS[st], "video": str(clip), "frame": str(still)})
+    sheet = out_dir / "sheet.png"
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    for d in done:
+        cmd += ["-i", d["frame"]]
+    if len(done) > 1:
+        cmd += ["-filter_complex", "".join(f"[{i}:v]scale=360:640[v{i}];" for i in range(len(done)))
+                + "".join(f"[v{i}]" for i in range(len(done))) + f"hstack=inputs={len(done)}"]
+    cmd += ["-frames:v", "1", str(sheet)]
+    vt.run(cmd)
+    (out_dir / "samples.json").write_text(json.dumps({"accent": args.accent, "at": args.at, "length": args.length,
+                                                      "samples": done, "sheet": str(sheet)}, ensure_ascii=False, indent=2),
+                                          encoding="utf-8")
+    print(f"Style samples ({', '.join(d['style'] for d in done)}) in {out_dir}; sheet.png shows them left to right")
+
+
+STYLE_DEMO_NAMES = {"case": "Кейс", "type_script": "Друк і рукопис", "stack": "Стос", "label_explain": "Мітка й пояснення"}
+STYLE_DEMO_SUBS = {"version": 1, "language": "uk", "segments": [
+    {"start": 0.3, "end": 3.1, "parts": [{"text": "коли ти", "style": "normal"}, {"text": "вчиш роками", "style": "gold"},
+                                         {"text": "а говорити страшно", "style": "normal"}]},
+    {"start": 3.3, "end": 6.3, "parts": [{"text": "і все одно", "style": "normal"}, {"text": "без результату", "style": "script"},
+                                         {"text": "чому?", "style": "gold"}]}]}
+
+
+def command_style_demo(args: argparse.Namespace) -> None:
+    """The four ready subtitle styles in motion on one 2x2 sheet, with sample text and the given accent.
+
+    For the style question in chat, right after the subtitle text is approved: no video of the person is needed.
+    Drawn by the same code as the render (look.subtitle_preset_ass with library_styles); the text is a sample."""
+    vt.require_tool("ffmpeg")
+    out = Path(args.output).expanduser().resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        look.accent_colors(args.accent)
+    except ValueError as exc:
+        raise ToolkitError(str(exc)) from exc
+    missing = look.missing_fonts(look.library_styles.required_fonts())
+    if missing:
+        raise ToolkitError("Fonts for the ready styles are not installed: " + ", ".join(missing)
+                           + ". Run: bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh")
+    label_font = subprocess.run(["fc-match", "-f", "%{file}", "Inter:semibold"], capture_output=True, text=True).stdout.strip()
+    duration = 6.8
+    with tempfile.TemporaryDirectory() as tmp:
+        temp, tiles = Path(tmp), []
+        for i, st in enumerate(STYLE_DEMO_NAMES):
+            ass = look.subtitle_preset_ass(st, json.loads(json.dumps(STYLE_DEMO_SUBS)), None, {}, lambda t: t,
+                                           vt.ass_time, vt.ass_escape, accent=args.accent)
+            ass_path = temp / f"{st}.ass"
+            ass_path.write_text(ass, encoding="utf-8")
+            name = temp / f"{st}.txt"
+            name.write_text(STYLE_DEMO_NAMES[st], encoding="utf-8")
+            tile = temp / f"{st}.mp4"
+            label = (f",drawtext=textfile='{vt.ffmpeg_escape_path(name)}':fontfile='{vt.ffmpeg_escape_path(Path(label_font))}':"
+                     f"fontsize=24:fontcolor=white:x=16:y=16:box=1:boxcolor=black@0.45:boxborderw=10") if label_font else ""
+            vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                    f"gradients=s=1080x1920:c0=0x4a4d55:c1=0x1d1f24:x0=0:y0=0:x1=1080:y1=1920:d={duration}:r=30",
+                    "-vf", f"ass='{vt.ffmpeg_escape_path(ass_path)}',scale=414:736{label}",
+                    "-t", f"{duration}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p", str(tile)])
+            tiles.append(tile)
+        cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+        for t in tiles:
+            cmd += ["-i", str(t)]
+        cmd += ["-filter_complex", "[0:v][1:v][2:v][3:v]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0:fill=white,"
+                "pad=iw+12:ih+12:6:6:white[v]", "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+                "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)]
+        vt.run(cmd)
+    print(f"Style demo: {out} (Кейс, Друк і рукопис / Стос, Мітка й пояснення; accent {args.accent}; sample text)")
+
+
+CUT_REASONS = ("pause", "take", "mistake", "filler", "repeat")
+
+
+def removed_pieces(cuts: list[dict[str, Any]], transcript: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """What each cut removed, for the page's «Що вирізано»: where it sits in the reel, how long it was,
+    why (pause, take, mistake, filler, repeat) and the words that were in it, if any."""
+    merged = vt.merge_cuts([{"start": float(c["start"]), "end": float(c["end"]),
+                             "reason": str(c.get("reason") or "other")} for c in cuts if float(c["end"]) > float(c["start"])])
+    words = []
+    if transcript:
+        for seg in transcript.get("segments", []):
+            for w in seg.get("words") or []:
+                words.append((float(w["start"]), float(w["end"]), str(w.get("text", "")).strip()))
+    out, removed = [], 0.0
+    for c in merged:
+        start, end = c["start"], c["end"]
+        said = [t for a, b, t in words if t and start <= (a + b) / 2 < end]
+        reasons = [r if r in CUT_REASONS else "other" for r in c["reason"].split("+")]
+        out.append({"at": round(start - removed, 2), "start": round(start, 3), "end": round(end, 3),
+                    "length": round(end - start, 2), "reason": "+".join(dict.fromkeys(reasons)),
+                    **({"words": " ".join(said)[:200]} if said else {})})
+        removed += end - start
+    return out
+
+
 def command_cut_points(args: argparse.Namespace) -> None:
     """Cuts of the current version on the final timeline, for the page («Перебивки й переходи»)."""
     info = vt.probe_video(Path(args.input).expanduser().resolve())
     plan = vt.load_json(Path(args.plan).expanduser().resolve())
     timeline = vt.make_timeline(float(info["duration_seconds"]), plan.get("cuts", []), [])
     points = [round(c["at"], 2) for c in transitions.cut_points(timeline)]
-    Path(args.output).expanduser().resolve().write_text(json.dumps({"points": points}), encoding="utf-8")
-    print(f"Cut points: {len(points)} -> write them to the page as state/cuts")
+    transcript = vt.load_json(Path(args.transcript).expanduser().resolve()) if getattr(args, "transcript", None) else None
+    removed = removed_pieces(plan.get("cuts", []), transcript)
+    Path(args.output).expanduser().resolve().write_text(
+        json.dumps({"points": points, "removed": removed}, ensure_ascii=False), encoding="utf-8")
+    print(f"Cut points: {len(points)}; removed pieces: {len(removed)} "
+          f"({sum(r['length'] for r in removed):.2f} s) -> write them to the page as state/cuts")
 
 
 def _silences(source: Path, noise_db: float, min_silence: float) -> list[tuple[float, float]]:
@@ -1019,9 +1211,40 @@ def build_parser() -> argparse.ArgumentParser:
     ep.add_argument("--out-dir", required=True)
     ep.add_argument("--workspace", help="Job workspace with the person matte cache (for «Спліт»)")
     ep.set_defaults(func=command_effect_previews)
-    cp = sub.add_parser("cut-points", help="Cuts of the current version on the final timeline (for the page)")
+    sd = sub.add_parser("style-demo", help="The four ready subtitle styles in motion on one sheet, for the style question in chat")
+    sd.add_argument("--accent", default="gold", help="Accent colour from the person's design system: #RRGGBB (or gold/red/white)")
+    sd.add_argument("--output", required=True)
+    sd.set_defaults(func=command_style_demo)
+    ss = sub.add_parser("style-samples", help="Short samples of the subtitle styles on the person's video, for the style choice in chat")
+    ss.add_argument("--input", required=True)
+    ss.add_argument("--plan", required=True)
+    ss.add_argument("--approval", required=True)
+    ss.add_argument("--subtitles", required=True)
+    ss.add_argument("--transcript")
+    ss.add_argument("--accent", required=True, help="Accent colour from the person's design system: #RRGGBB (or gold/red/white)")
+    ss.add_argument("--styles", help="Comma-separated styles; default: the four library styles")
+    ss.add_argument("--at", type=float, default=0.0, help="Start of the sample on the reel timeline, seconds")
+    ss.add_argument("--length", type=float, default=5.0)
+    ss.add_argument("--workspace")
+    ss.add_argument("--out-dir", required=True)
+    ss.set_defaults(func=command_style_samples)
+    pd = sub.add_parser("page-data", help="Everything the review page needs for one version: clean copy, subtitles, styles, cuts")
+    pd.add_argument("--input", required=True)
+    pd.add_argument("--plan", required=True, help="edit plan of this version")
+    pd.add_argument("--approval", required=True)
+    pd.add_argument("--subtitles", required=True, help="approved subtitles (checked by the lock, not burned in)")
+    pd.add_argument("--transcript")
+    pd.add_argument("--config")
+    pd.add_argument("--loudnorm", action="store_true", help="same as the version's render, so the clean copy sounds the same")
+    pd.add_argument("--cover-approval")
+    pd.add_argument("--workspace")
+    pd.add_argument("--version", type=int, required=True)
+    pd.add_argument("--out-dir", required=True)
+    pd.set_defaults(func=command_page_data)
+    cp = sub.add_parser("cut-points",help="Cuts of the current version on the final timeline (for the page)")
     cp.add_argument("--input", required=True)
     cp.add_argument("--plan", required=True)
+    cp.add_argument("--transcript", help="word-timed transcript: the page then shows the words each cut removed")
     cp.add_argument("--output", required=True)
     cp.set_defaults(func=command_cut_points)
     pd = sub.add_parser("pause-data", help="Pauses of the current version for the page's «Паузи» block")

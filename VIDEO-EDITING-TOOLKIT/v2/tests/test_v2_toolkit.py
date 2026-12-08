@@ -424,6 +424,96 @@ class LibraryStyleTests(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, (style, r.stderr[-2000:]))
                 self.assertGreater(luma(out, 2.5), luma(out, 2.9) + 60, style)   # text in the block, gone after it
 
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg not installed")
+    def test_style_demo_shows_all_styles_in_motion(self):
+        if look.missing_fonts(look.library_styles.required_fonts()):
+            self.skipTest("library style fonts not installed (bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh)")
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "demo.mp4"
+            subprocess.run([sys.executable, str(Path(v2.__file__)), "style-demo", "--accent", "#7a3e5c", "--output", str(out)],
+                           check=True, capture_output=True)
+            probe = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height:format=duration",
+                                               "-of", "json", str(out)], check=True, capture_output=True, text=True).stdout)
+            self.assertGreater(probe["streams"][0]["width"], probe["streams"][0]["height"] / 2)
+            self.assertGreater(float(probe["format"]["duration"]), 5)
+
+    def test_style_samples_for_the_chat(self):
+        if look.missing_fonts(look.library_styles.required_fonts()):
+            self.skipTest("library style fonts not installed (bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh)")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            "color=c=0x303030:s=720x1280:r=30:d=6", "-f", "lavfi", "-i", "sine=duration=6", "-shortest",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "source.mp4")], check=True)
+            (t / "subs.json").write_text(json.dumps(LIB_SUBS, ensure_ascii=False), encoding="utf-8")
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "source.mp4"),
+                            "--subtitles", str(t / "subs.json"), "--approval", str(t / "approval.json"),
+                            "--confirm-user-approval"], check=True, capture_output=True)
+            (t / "plan.json").write_text(json.dumps({"version": 1, "fps": 30, "cuts": [], "zoom_events": [], "titles": [],
+                                                     "look": {"subtitle_preset": "editorial"}}), encoding="utf-8")
+            out = t / "samples"
+            r = subprocess.run([sys.executable, str(SCRIPT), "style-samples", "--input", str(t / "source.mp4"),
+                                "--plan", str(t / "plan.json"), "--approval", str(t / "approval.json"),
+                                "--subtitles", str(t / "subs.json"), "--accent", "#7A3E5C", "--styles", "case,stack",
+                                "--at", "0.5", "--length", "3", "--out-dir", str(out)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            data = json.loads((out / "samples.json").read_text(encoding="utf-8"))
+            self.assertEqual([d["style"] for d in data["samples"]], ["case", "stack"])
+            self.assertEqual(data["accent"], "#7A3E5C")
+            for st in ("case", "stack"):
+                info = v2.vt.probe_video(out / f"{st}.mp4")
+                self.assertEqual((info["video"]["width"], info["video"]["height"]), (540, 960))
+                self.assertAlmostEqual(float(info["duration_seconds"]), 3.0, delta=0.15)
+                self.assertTrue((out / f"{st}.png").exists())
+            self.assertTrue((out / "sheet.png").exists())
+            self.assertEqual(sorted(p.name for p in out.iterdir() if p.name.startswith(".")), [])
+            # a wrong subtitle file is refused by the same render lock
+            (t / "other.json").write_text(json.dumps({**LIB_SUBS, "segments": [{**LIB_SUBS["segments"][0], "parts": [{"text": "інший текст", "style": "normal"}]}] + LIB_SUBS["segments"][1:]}, ensure_ascii=False), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "style-samples", "--input", str(t / "source.mp4"),
+                                "--plan", str(t / "plan.json"), "--approval", str(t / "approval.json"),
+                                "--subtitles", str(t / "other.json"), "--accent", "#7A3E5C", "--out-dir", str(t / "x")],
+                               capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg not installed")
+    def test_page_data_gives_the_page_everything(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            "color=c=0x303030:s=720x1280:r=30:d=6", "-f", "lavfi", "-i", "sine=duration=6", "-shortest",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "source.mp4")], check=True)
+            (t / "subs.json").write_text(json.dumps(LIB_SUBS, ensure_ascii=False), encoding="utf-8")
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "source.mp4"),
+                            "--subtitles", str(t / "subs.json"), "--approval", str(t / "approval.json"),
+                            "--confirm-user-approval"], check=True, capture_output=True)
+            (t / "plan.json").write_text(json.dumps({"version": 1, "fps": 30, "cuts": [{"start": 2.85, "end": 2.95}],
+                                                     "zoom_events": [], "titles": []}), encoding="utf-8")
+            out = t / "page"
+            r = subprocess.run([sys.executable, str(SCRIPT), "page-data", "--input", str(t / "source.mp4"),
+                                "--plan", str(t / "plan.json"), "--approval", str(t / "approval.json"),
+                                "--subtitles", str(t / "subs.json"), "--version", "2", "--out-dir", str(out)],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-2000:])
+            for name in ("clean.mp4", "subtitles.json", "styles.json", "cuts.json", "page-data.json"):
+                self.assertTrue((out / name).exists(), name)
+            self.assertFalse((out / "clean.full.mp4").exists())
+            self.assertEqual(set(json.loads((out / "styles.json").read_text(encoding="utf-8"))["styles"]),
+                             set(look.library_styles.STYLES))
+            self.assertEqual(json.loads((out / "page-data.json").read_text(encoding="utf-8"))["version"], 2)
+            dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                        str(out / "source-audio.m4a")], capture_output=True, text=True).stdout)
+            self.assertAlmostEqual(dur, 6.0, delta=0.15)   # the source before the 0.1 s cut, so cut edges can be heard
+            info = v2.vt.probe_video(out / "clean.mp4")
+            self.assertEqual((info["video"]["width"], info["video"]["height"]), (540, 960))
+            self.assertTrue(info["has_audio"])
+            self.assertAlmostEqual(float(info["duration_seconds"]), 5.9, delta=0.15)
+            # no burned-in subtitles: the subtitle area stays as dark as the background while a subtitle is on
+            ymax = float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", "2.5", "-i", str(out / "clean.mp4"), "-frames:v", "1", "-vf",
+                 "signalstats,metadata=print:key=lavfi.signalstats.YMAX", "-f", "null", "-"],
+                capture_output=True, text=True).stderr.split("YMAX=")[1].split()[0])
+            self.assertLess(ymax, 90)
+
 
 class CoverPageTests(unittest.TestCase):
     TL = [{"start": 0.0, "end": 2.0}, {"start": 3.0, "end": 6.0}]
@@ -629,6 +719,19 @@ class TransitionTests(unittest.TestCase):
     def test_cut_points_skip_zoom_joins(self):
         self.assertEqual(v2.transitions.cut_points(self.TL),
                          [{"at": 4.0, "a_end": 4.0, "b_start": 6.0}, {"at": 7.0, "a_end": 9.0, "b_start": 11.0}])
+
+    def test_removed_pieces_for_the_page(self):
+        cuts = [{"start": 6.0, "end": 7.0, "reason": "take"}, {"start": 2.0, "end": 2.5, "reason": "pause"},
+                {"start": 2.4, "end": 2.8, "reason": "mistake"}, {"start": 9.0, "end": 9.2}]
+        transcript = {"segments": [{"words": [{"start": 6.1, "end": 6.4, "text": "і"}, {"start": 6.4, "end": 6.9, "text": "от"},
+                                              {"start": 7.1, "end": 7.5, "text": "далі"}]}]}
+        got = v2.removed_pieces(cuts, transcript)
+        self.assertEqual([g["reason"] for g in got], ["pause+mistake", "take", "other"])
+        self.assertEqual([g["at"] for g in got], [2.0, 5.2, 7.2])   # on the reel's own timeline
+        self.assertEqual([g["length"] for g in got], [0.8, 1.0, 0.2])
+        self.assertEqual(got[1]["words"], "і от")
+        self.assertNotIn("words", got[0])
+        self.assertEqual(v2.removed_pieces([], None), [])
 
     def test_snaps_to_nearest_cut_and_refuses(self):
         [tr] = self.check([{"type": "dissolve", "at": 4.2}])
