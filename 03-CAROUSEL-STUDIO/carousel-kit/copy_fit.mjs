@@ -16,13 +16,17 @@
 //     { "title": "...", "items": ["...", "..."] },
 //     { "quote": "...", "author": "..." },
 //     { "role": "cta", "title": "...", "body": "...", "action": "..." }
-//   ]
+//   ],
+//   "criteria": ["темна обкладинка", "мінімум тексту", "без фото"]   // необов'язково: ознаки готової каруселі від людини
 // }
 // role: cover (типово — перший слайд), cta, inner (решта). **слово** і *фраза* — як у Carousel Kit.
 //
 // Запуск:
 //   node 03-CAROUSEL-STUDIO/carousel-kit/copy_fit.mjs copy.json --tokens .user-profile/design-tokens.json [--json]
 // Код виходу: 0 — вміщається; 1 — є FAIL; 2 — помилка у вхідних файлах або середовищі.
+//
+// Окремо — «звучить як шаблон» (ua_tells.json): шаблонні фрази, «не X, а Y», «без X, без Y, без Z»,
+// «Чому? Бо…», невидимі символи. Лише WARN-підказки, не AI-детектор; тире «—» не рахується.
 //
 // Це оцінка «текст + повітря»: макет з картками, фото чи предметами забирає ще місце,
 // тому WARN «тісно» вже означає, що композиції майже нема де розгорнутися.
@@ -48,6 +52,38 @@ export const FIT = {
 };
 
 class InputError extends Error {}
+
+const TELLS_FILE = path.join(HERE, "ua_tells.json");
+
+// Усі текстові поля слайда одним списком (для пошуку шаблонних фраз).
+export function slideTexts(slide) {
+  return ["label", "title", "subtitle", "quote", "author", "action"].flatMap((k) => asList(slide[k]))
+    .concat(asList(slide.body), asList(slide.items))
+    .map((t) => String(t).replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*(.+?)\*/g, "$1"));
+}
+
+export function findTells(slides, tells) {
+  const phrases = (tells.phrases || []).map((p) => p.toLowerCase());
+  const patterns = (tells.patterns || []).map((p) => ({ ...p, re: new RegExp(p.regex, "iu") }));
+  const invisible = tells.invisible ? new RegExp(tells.invisible, "u") : null;
+  return slides.map((slide) => {
+    const issues = [];
+    for (const text of slideTexts(slide)) {
+      const low = text.toLowerCase();
+      const hits = phrases.filter((p) => low.includes(p));
+      // «давайте розберемо» всередині «давайте розберемося» — одне попередження, не два.
+      for (const p of hits.filter((p) => !hits.some((q) => q !== p && q.includes(p)))) {
+        issues.push({ level: "WARN", code: "tell_phrase", message: `Шаблонна фраза «${p}» — заміни своїми словами.` });
+      }
+      for (const p of patterns) {
+        const m = text.match(p.re);
+        if (m) issues.push({ level: "WARN", code: p.code, message: `${p.message} («${m[0].trim().slice(0, 60)}»)` });
+      }
+      if (invisible && invisible.test(text)) issues.push({ level: "WARN", code: "invisible_char", message: "Невидимий символ у тексті (нульова ширина чи м'який перенос) — прибери." });
+    }
+    return issues;
+  });
+}
 
 export function parseArgs(argv) {
   const args = { copy: null, tokens: null, json: false };
@@ -204,6 +240,13 @@ export function formatReport(report) {
   }
   for (const g of report.global) out.push("", `${g.level}: ${g.message}`);
   if (report.missing_fonts.length) out.push("", `WARN: шрифт не знайдено (${report.missing_fonts.join(", ")}) — виміряно на запасному, результат приблизний. Додай файл шрифту в tokens (fonts.*.file).`);
+  if (report.criteria?.length) {
+    out.push("", "Ознаки готової каруселі (від людини) — звір кожну перед показом макета:");
+    report.criteria.forEach((c, i) => out.push(`${i + 1}. ${c}`));
+  } else {
+    out.push("", "Ознак готової каруселі не вказано (поле criteria): спитай людину на брифі.");
+  }
+  out.push("", "«Звучить як шаблон» — локальний список (ua_tells.json), а не AI-детектор.");
   out.push("", "Це оцінка тексту без макета. Остаточну перевірку робить carousel_kit.mjs на готових слайдах.");
   return out.join("\n");
 }
@@ -241,13 +284,16 @@ export async function run({ copy: copyPath, tokens: tokensOverride }) {
   } finally {
     await browser.close();
   }
+  const tells = fs.existsSync(TELLS_FILE) ? readJson(TELLS_FILE) : {};
   const report = {
     title: copy.title || "",
+    criteria: asList(copy.criteria).map(String),
     zone: geo,
     body_size: tokens.type_scale?.body ?? 44,
     missing_fonts: measured.missing,
     ...evaluate(copy.slides, roles, measured.slides, geo),
   };
+  findTells(copy.slides, tells).forEach((list, i) => report.slides[i].issues.push(...list));
   report.status = statusOf(report);
   return report;
 }
