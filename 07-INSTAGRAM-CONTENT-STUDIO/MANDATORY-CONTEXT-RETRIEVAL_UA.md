@@ -46,7 +46,7 @@
 
 
 ### Навчання на правках
-Як частину **Previous Work** перевір `.user-profile/approved-examples/` (погоджені й відхилені приклади того самого типу) та `.user-profile/corrections-log.md` (повторювані правки й погоджені правила), для каруселей — `.user-profile/carousel-passport.md` (погоджені вподобання й відхилене). Порядок роботи — `07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md`. Якщо файлів ще немає — так і вкажи у звіті про джерела.
+Як частину **Previous Work** перевір `.user-profile/approved-examples/` (погоджені й відхилені приклади того самого типу) та `.user-profile/corrections-log.md` (повторювані правки й погоджені правила), для каруселей — `.user-profile/carousel-passport.md` (погоджені вподобання й відхилене). Перед цим забери нові правки зі сторінки контент-плану людини в журнал правок (розділ 2.1 того самого документа), якщо в `.user-profile/session-log.md` є посилання на неї. Порядок роботи — `07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md`. Якщо файлів ще немає — так і вкажи у звіті про джерела.
 
 ### D. Threads-specific source
 Для будь-якого завдання, яке стосується Threads (стратегія, дописи, серії, контент-план, аналіз або редагування), додатково обов'язково використовуй `07-INSTAGRAM-CONTENT-STUDIO/THREADS-SOURCE-AND-WORKFLOW_UA.md`.
