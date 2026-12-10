@@ -429,6 +429,63 @@ def subtitle_faces(source: Path, timeline: list[dict[str, float]], inserts: list
     return faces_for
 
 
+REVIEW_MAX = 36       # tiles on one review sheet
+REVIEW_MERGE = 0.25   # moments closer than this share one tile
+
+
+def review_moments(duration: float, kept: list[tuple[float, float]], inserts: list[dict[str, Any]],
+                   scenes: list[dict[str, Any]], trans: list[dict[str, Any]], titles: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Output-timeline moments where a reel most often goes visibly wrong: the start, every join after a cut,
+    every transition, insert, effect and title, and the end. One frame of each goes on the review sheet."""
+    raw: list[tuple[float, str]] = [(0.1, "початок")]
+    at = 0.0
+    for a, b in kept[:-1]:
+        at += b - a
+        raw.append((at + 0.12, "склейка"))
+    raw += [(float(tr["at"]), f"перехід {tr['type']}") for tr in trans]
+    raw += [((i["start"] + i["end"]) / 2, "вставка") for i in inserts]
+    raw += [((s["start"] + s["end"]) / 2, f"ефект {s['effect']}") for s in scenes]
+    raw += [((float(t["start"]) + float(t["end"])) / 2, "заголовок") for t in titles]
+    raw.append((duration - 0.3, "кінець"))
+    moments: list[dict[str, Any]] = []
+    for t, label in sorted((round(min(max(0.05, t), max(0.05, duration - 0.05)), 3), label) for t, label in raw):
+        if moments and t - moments[-1]["at"] < REVIEW_MERGE:
+            if label not in moments[-1]["what"]:
+                moments[-1]["what"].append(label)
+        else:
+            moments.append({"at": t, "what": [label]})
+    return moments
+
+
+def review_sheet(video: Path, moments: list[dict[str, Any]], out_png: Path, font: Path) -> dict[str, Any]:
+    """One frame of the finished reel per moment, labelled with time and what happens there, in a grid."""
+    shown = moments[:REVIEW_MAX]
+    if not shown:
+        raise ToolkitError("No moments for the review sheet")
+    cols, (tw, th) = 4, (360, 640)
+    with tempfile.TemporaryDirectory(prefix="review-sheet-") as tmp:
+        temp = Path(tmp)
+        for n, m in enumerate(shown, start=1):
+            vf = f"scale={tw}:{th}:force_original_aspect_ratio=decrease,pad={tw}:{th}:(ow-iw)/2:(oh-ih)/2:color=black"
+            if font.is_file():
+                label = temp / f"l{n:03d}.txt"
+                label.write_text(f"{n}  {m['at']:.2f} с\n" + " + ".join(m["what"]), encoding="utf-8")
+                vf += (f",drawbox=x=0:y=0:w=iw:h=58:color=black@0.7:t=fill,drawtext=fontfile='{vt.ffmpeg_escape_path(font)}':"
+                       f"textfile='{vt.ffmpeg_escape_path(label)}':fontsize=20:line_spacing=4:fontcolor=white:x=10:y=8")
+            vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{m['at']:.3f}", "-i", str(video),
+                    "-frames:v", "1", "-vf", vf, str(temp / f"t-{n:03d}.png")])
+        for n in range(len(shown) + 1, -(-len(shown) // cols) * cols + 1):  # fill the last row
+            vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                    f"color=c=0x202020:s={tw}x{th}", "-frames:v", "1", str(temp / f"t-{n:03d}.png")])
+        rows = -(-len(shown) // cols)
+        out_png.parent.mkdir(parents=True, exist_ok=True)
+        vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-framerate", "1", "-i", str(temp / "t-%03d.png"),
+                "-vf", f"tile={cols}x{rows}:padding=8:color=0x202020", "-frames:v", "1", "-update", "1", str(out_png)])
+    if not out_png.is_file():
+        raise ToolkitError("The review sheet was not written")
+    return {"file": str(out_png), "tiles": len(shown), "skipped": len(moments) - len(shown)}
+
+
 def command_render(args: argparse.Namespace) -> None:
     vt.require_tool("ffmpeg")
     source = Path(args.input).expanduser().resolve()
@@ -736,6 +793,13 @@ def command_render(args: argparse.Namespace) -> None:
             extra = f"; {sheet['skipped']} later subtitle(s) not on the sheet" if sheet["skipped"] else ""
             print(f"Subtitle sheet: {sheet['file']} ({sheet['tiles']} frame(s) of the rendered reel{extra}) — "
                   "send it with the version and look at it by eye: red = Instagram zones, orange = subtitle, green = face")
+    if getattr(args, "review_sheet", None):
+        kept = vt.remove_intervals(float(source_info["duration_seconds"]), cuts)
+        moments = review_moments(output_duration, kept, inserts, scenes, trans, titles)
+        sheet = review_sheet(output, moments, Path(args.review_sheet).expanduser().resolve(), font)
+        extra = f"; {sheet['skipped']} later moment(s) not on the sheet — look at them in the MP4" if sheet["skipped"] else ""
+        print(f"Review sheet: {sheet['file']} ({sheet['tiles']} frame(s): start, joins, transitions, inserts, effects, "
+              f"titles, end{extra}) — look at it yourself before sending the version")
     if style["word_styles"] and style["subtitle_preset"] in look.LIBRARY:
         print(f"WARNING: word styles ({len(style['word_styles'])}) are not drawn in library style {style['subtitle_preset']}; tell the person")
     elif style["word_styles"]:
@@ -1258,6 +1322,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--workspace", help="Job workspace with the person matte cache (default VIDEO-EDITING-TOOLKIT/job)")
     r.add_argument("--subtitle-fit-report", help="Write the measured subtitle fit (moves, sizes, face check) as JSON")
     r.add_argument("--subtitle-sheet", help="PNG: one frame of the rendered reel per subtitle with zones, subtitle and face boxes")
+    r.add_argument("--review-sheet", help="PNG: one frame of the rendered reel at the start, every join, transition, insert, "
+                   "effect, title and the end, for a check by eye before sending")
     r.add_argument("--allow-subtitle-issues", action="store_true",
                    help="Render although a subtitle still leaves the frame, a zone or the face; only after the person accepted it")
     r.add_argument("--clean-preview", action="store_true",

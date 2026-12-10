@@ -1351,3 +1351,38 @@ class WordCheckAudioTests(unittest.TestCase):
             self.assertEqual(v2.check_words(cuts, tr, quiet)["status"], "PASS")   # audio confirms the pause
             over = cuts + [{"start": 2.1, "end": 2.6, "reason": "pause"}]
             self.assertEqual(v2.check_words(over, tr, quiet)["clipped"][0]["word"], "two")
+
+
+class ReviewSheetTests(unittest.TestCase):
+    def test_moments_cover_joins_effects_and_merge_close_ones(self):
+        kept = [(0.0, 2.0), (3.0, 5.0), (6.0, 8.0)]            # joins at 2.0 and 4.0 of the output
+        moments = v2.review_moments(6.0, kept, [{"start": 1.0, "end": 1.6}], [{"start": 4.6, "end": 5.4, "effect": "split"}],
+                                    [{"at": 2.0, "type": "flash"}], [])
+        at = [m["at"] for m in moments]
+        self.assertEqual(at[0], 0.1)
+        self.assertEqual(moments[-1]["what"], ["кінець"])
+        joined = next(m for m in moments if abs(m["at"] - 2.0) < 0.2)
+        self.assertEqual(sorted(joined["what"]), ["перехід flash", "склейка"])   # one tile for the cut and its transition
+        self.assertTrue(any("ефект split" in m["what"] for m in moments))
+        self.assertTrue(any(abs(m["at"] - 4.12) < 0.01 for m in moments))
+        self.assertEqual(at, sorted(at))
+
+    def test_render_writes_review_sheet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=720x1280:r=30:d=4",
+                            "-f", "lavfi", "-i", "sine=duration=4", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                            "-c:a", "aac", str(t / "s.mp4")], check=True)
+            (t / "plan.json").write_text(json.dumps({"version": 1, "fps": 30, "cuts": [{"start": 1.5, "end": 2.0, "reason": "pause"}],
+                                                     "zoom_events": [], "titles": [{"start": 0.5, "end": 1.2, "text": "Hi"}]}))
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "s.mp4"), "--no-subtitles",
+                            "--approval", str(t / "approval.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            result = subprocess.run([sys.executable, str(SCRIPT), "render", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"),
+                                     "--approval", str(t / "approval.json"), "--review-sheet", str(t / "review.png"),
+                                     "--output", str(t / "o.mp4")], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+            self.assertIn("Review sheet:", result.stdout)
+            self.assertIn("4 frame(s)", result.stdout)   # start, title, join, end
+            dims = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0",
+                                   str(t / "review.png")], capture_output=True, text=True).stdout.strip()
+            self.assertEqual(dims, f"{4 * 360 + 3 * 8},640")
