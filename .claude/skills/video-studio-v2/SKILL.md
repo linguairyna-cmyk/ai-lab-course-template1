@@ -39,7 +39,7 @@ Minimize the person's Claude Usage by consolidating analysis, review feedback an
 The person does not know the page exists unless Claude says so. Mention it at three moments, each briefly, in Ukrainian:
 
 1. **Path announcement** — in the first message after the video is downloaded (or with the Editing Plan): «Працюємо в REEL AI STUDIO V2: субтитри й план погоджуємо тут, у чаті, а першу версію ролика я покажу на вашій приватній сторінці «Перегляд ролика» — посилання надішлю, щойно версія буде готова.» If the page cannot be used, say instead which path is used and why.
-2. **Before the first upload** — the consent question from «Consent» below.
+2. **Before the first upload** — the consent question from «Consent» below, unless the person gave a standing yes.
 3. **When the page is ready** — right after the upload and `state/video` are written, send the link and what to do there, for example:
    > ✅ Версія 1 готова. Відкрийте сторінку «Перегляд ролика»: <посилання>
    > Там можна: переглянути ролик; поставити на паузу й залишити коментар до цієї секунди; порівняти версії; змінити склейки й темп пауз; змінити виділені слова, колір і розмір субтитрів; додати вставку, перебивку чи перехід. Коли закінчите — натисніть «Застосувати правки». Готовий ролик надішлю сюди в чат після кнопки «Готово, надіслати ролик» (або напишіть «фінал»).
@@ -129,7 +129,7 @@ Resume in a new session (the person writes «продовж монтаж» with 
 
 Verified in the real host: one full «Застосувати правки» cycle; writing `job/state` and reading it back with matching hashes. Not yet verified: an actual resume in a new session, the «Готово, надіслати ролик» button, phone playback.
 
-Consent: the page is a private Artifact of the person's own account, but uploading their video to it is still an upload. Before the first upload ask once in chat («Завантажити робочу копію відео на вашу приватну сторінку перегляду?»), record the answer in `.user-profile/session-log.md` (never in Git), and do not ask again for later versions of the same job.
+Consent: the page is a private Artifact of the person's own account, but uploading their video to it is still an upload. First read `.user-profile/working-preferences.md`: if it records a standing yes for uploads to the review page («Перегляд ролика: завантажувати без запитання»), do not ask — upload right away and say it in the same line as the link. Otherwise, before the first upload ask once in chat («Завантажити робочу копію відео на вашу приватну сторінку перегляду?»), record the answer in `.user-profile/session-log.md` (never in Git), and do not ask again for later versions of the same job. When the person says not to ask any more, write the standing yes into `.user-profile/working-preferences.md`.
 
 ## Inserts: B-roll, memes and pictures from the person's links
 
