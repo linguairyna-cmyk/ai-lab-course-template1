@@ -5,6 +5,8 @@
 - Completed profile with open items in .user-profile/session-log.md → offer to continue them («що далі»).
 - A bare «контент» / «контент-план» request → the interactive content-plan route
   (07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md), first question about platforms, second about topics.
+- A marketing or sales request (offer, launch, sales copy, objections, competitors' sites…) → the matching
+  Marketing Skills from 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md, named to the user in one line.
 
 Read-only: checks only the submitted prompt and local profile files.
 No network calls, telemetry, writes, or external account access.
@@ -72,6 +74,77 @@ CONTENT_PLAN_RE = re.compile(
     r"(?:\s+на\s+(?:тиждень|місяць|два\s+тижні|2\s+тижні|наступний\s+тиждень))?"
     r"(?:\s+(?:з\s+текстами|будь\s+ласка))?$"
 )
+# Marketing Skills picked by plain words (stems, matched after normalize_greeting).
+# Mirrors the routing table in 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md.
+MARKETING_TRIGGERS: list[tuple[str, str, tuple[str, ...]]] = [
+    ("offers", "офер", ("офер", "оффер", "бонус", "гаранті", "тариф", "не купують", "не продається",
+                        "ціна курсу", "ціну курсу", "вартість курсу", "пакети курсу", "дожим", "продажі", "продажу",
+                        "продажів")),
+    ("launch", "запуск", ("запуск", "набір на", "набір у", "набору на", "старт продаж", "відкриття продаж",
+                          "лист очікування", "предзапуск", "передзапуск", "прогрів", "прогріва", "прогріт")),
+    ("copywriting", "тексти", ("продаючий", "продаюча", "продаючі", "продажний", "продажна", "продажні",
+                                         "опис курсу", "текст для лендінгу", "текст лендінгу", "текст сторінки",
+                                         "продажі", "продажу", "продажів")),
+    ("customer-research", "дослідження аудиторії", ("болі аудиторії", "біль аудиторії", "болі учнів", "заперечен",
+                                                     "дослідження аудиторії", "відгуки учнів", "портрет аудиторії",
+                                                     "портрет клієнта", "що хоче аудиторія", "чого хоче аудиторія")),
+    ("marketing-psychology", "психологія покупки", ("тригер", "дефіцит", "терміновіст", "соціальний доказ",
+                                                    "психологія продаж", "психологія покупки")),
+    ("copy-editing", "редагування тексту", ("відредагуй", "вичитай", "покращ текст", "покращи текст",
+                                            "скороти текст", "підредагуй")),
+]
+SITE_COMPETITOR_RE = re.compile(r"конкурент")
+INSTAGRAM_HINT_RE = re.compile(r"instagram|інстаграм|інста|reels|рілс|@\w|instagr\.am")
+# Any request to write content pulls in social + copywriting, plus the format studio when one is named.
+# Stems match at the start of a word with any ending: «пост», «поста», «пости» — but not «постійно».
+def _words(*stems: str) -> re.Pattern:
+    return re.compile(r"(?<!\w)(?:" + "|".join(stems) + r")")
+
+
+CONTENT_FORMATS: list[tuple[str, re.Pattern]] = [
+    ("carousel-studio", _words(r"карусел\w*", r"слайд\w*", r"carousel\w*")),
+    ("ig-story", _words(r"сторі\w*", r"сторис\w*", r"сторіс\w*", r"stor(?:y|ies)\b")),
+    ("ig-reel", _words(r"рілс\w*", r"рілз\w*", r"рил(?:с|з)\w*", r"ріл\b", r"reels?\b", r"сценар\w*",
+                       r"шортс\w*", r"shorts?\b", r"тікток\w*", r"tiktok\w*")),
+    ("ig-caption", _words(r"підпис\w*", r"caption\w*", r"хештег\w*", r"hashtag\w*")),
+    ("threads-studio", _words(r"тред\w*", r"threads?\b", r"ланцюж\w*")),
+    ("telegram-studio", _words(r"телеграм\w*", r"telegram\w*", r"тг\b", r"тг-канал\w*", r"закріп\w*")),
+    ("ig-dm", _words(r"бот\w*", r"чат-бот\w*", r"чатбот\w*", r"автоворон\w*", r"автовідпов\w*", r"manychat\w*",
+                     r"директ\w*", r"dm\b", r"особист\w* повідомл\w*")),
+]
+CONTENT_RE = _words(
+    r"пост(?:и|а|у|ом|і|ів|ам|ами|ах)?\b", r"допис\w*", r"текст\w*", r"контент\w*", r"прогрів\w*",
+    r"хук\w*", r"заголов\w*", r"розсил\w*", r"лист(?:и|а|ів|ом)?\b", r"біо\b", r"шапк\w*",
+    r"публікац\w*", r"анонс\w*", r"оголошен\w*", r"слоган\w*", r"опис\w*",
+    r"сторінк\w* в соц\w*", r"caption\w*", r"копірайт\w*", r"копі\b",
+)
+# Every writing request gets the full content set: audience evidence, angle, motivation, platform logic, draft.
+# offers / launch / competitor-profiling join only by keywords (MARKETING_TRIGGERS).
+CONTENT_SKILLS = [("customer-research", "болі й мова аудиторії"), ("content-strategy", "кут подачі"),
+                  ("marketing-psychology", "психологія аудиторії"), ("social", "соцмережі"), ("copywriting", "тексти")]
+NOT_CONTENT_RE = re.compile(r"монтаж|змонтуй|субтитр|skill|скіл|hook|репозитор|гілк|commit|коміт|"
+                            r"pull request|скрипт|тест(?!о)|файл|instagram-content")
+
+MARKETING_CONTEXT = (
+    "[AI LAB — MARKETING SKILLS]\n"
+    "The request matched these project-local Marketing Skills: {skills}.{formats}\n"
+    "Work through the /instagram-content coordinator (or the module already in use: /website-builder, "
+    "/app-builder, /carousel-studio, /threads-studio, /telegram-studio). Before answering, open "
+    "{paths} and follow them, together with 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md. "
+    "This is a hint from keywords: drop a skill the request clearly does not need, add one the routing table "
+    "calls for, and ignore this block if the request is not marketing work (e.g. editing the repository).\n"
+    "Start the answer with one short line in Ukrainian naming what is connected, e.g. «Підключаю: {labels}». "
+    "Brand, audience and product facts come only from .user-profile/ and approved PROJECTS/; never invent them.\n"
+    "{writing}"
+)
+WRITING_STEPS = (
+    "For this content: (1) before the brief, do 07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md "
+    "(profile, design system, approved previous work, corrections log, strategy) and the topic repetition check "
+    "(07-INSTAGRAM-CONTENT-STUDIO/TOPIC-REPETITION-CHECK_UA.md, python3 scripts/topic_check.py) before choosing "
+    "the angle; (2) before showing any text, run a final pass: copy-editing (.claude/skills/copy-editing/SKILL.md) "
+    "and ig-human (.claude/skills/ig-human/SKILL.md) to remove AI tells, keeping the approved voice. "
+    "End the «Підключаю» line with «; перед показом: вичитка й перевірка на ознаки ШІ».\n"
+)
 OPEN_STATUSES = {"відкрито", "в роботі", "очікує", "очікує погодження", "open", "in_progress", "waiting"}
 MAX_ITEMS = 3
 
@@ -105,6 +178,50 @@ def open_session_items(root: Path) -> list[str]:
                 items.append(f"- {area}: {step}"[:200] if area else f"- {step}"[:200])
     return items[:MAX_ITEMS]
 
+
+def content_request(text: str) -> bool:
+    if NOT_CONTENT_RE.search(text):
+        return False
+    return bool(CONTENT_RE.search(text)) or any(rx.search(text) for _, rx in CONTENT_FORMATS)
+
+
+def marketing_skills(prompt: str, content_plan: bool = False) -> list[tuple[str, str]]:
+    """(skill, Ukrainian label) pairs for the request, keyword skills first, then the content base set."""
+    text = normalize_greeting(prompt)
+    found = [(name, label) for name, label, stems in MARKETING_TRIGGERS if any(st in text for st in stems)]
+    if SITE_COMPETITOR_RE.search(text) and not INSTAGRAM_HINT_RE.search(text):
+        found.append(("competitor-profiling", "аналіз конкурентів за сайтами"))
+    base = []
+    if content_plan:
+        base = [pair for pair in CONTENT_SKILLS if pair[0] != "copywriting"]
+    elif content_request(text):
+        base = CONTENT_SKILLS
+        if any(n == "copy-editing" for n, _ in found):
+            base = [("social", "соцмережі")]  # editing an existing text: no new research or draft
+    for pair in base:
+        if pair[0] not in {n for n, _ in found}:
+            found.append(pair)
+    return found
+
+
+def content_formats(prompt: str) -> list[str]:
+    text = normalize_greeting(prompt)
+    return [name for name, rx in CONTENT_FORMATS if rx.search(text)]
+
+
+def marketing_context(prompt: str, content_plan: bool = False) -> str:
+    found = marketing_skills(prompt, content_plan)
+    if not found:
+        return ""
+    formats = [] if content_plan else content_formats(prompt)
+    return MARKETING_CONTEXT.format(
+        skills=", ".join(n for n, _ in found),
+        formats=(" Format studio named in the request: " + ", ".join(formats) + " (open its SKILL.md too)."
+                 if formats else ""),
+        paths=", ".join(f".claude/skills/{n}/SKILL.md" for n, _ in found),
+        labels=", ".join(f"{label} ({n})" for n, label in found),
+        writing=WRITING_STEPS if content_plan or content_request(normalize_greeting(prompt)) else "",
+    )
 
 def normalize_greeting(value: str) -> str:
     value = unicodedata.normalize("NFKC", value).casefold().strip()
@@ -141,9 +258,12 @@ def main() -> int:
     if not isinstance(prompt, str):
         return 0
     if CONTENT_PLAN_RE.match(normalize_greeting(prompt)):
-        emit(CONTENT_PLAN_CONTEXT)
+        emit(CONTENT_PLAN_CONTEXT + "\n" + marketing_context(prompt, content_plan=True))
         return 0
     if normalize_greeting(prompt) not in GREETINGS:
+        context = marketing_context(prompt)
+        if context:
+            emit(context)
         return 0
     try:
         root = resolve_project_root(payload)

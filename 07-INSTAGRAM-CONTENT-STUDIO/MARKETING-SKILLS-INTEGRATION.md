@@ -56,6 +56,29 @@ Do not load all nine skills for every request. Use the user's intent to choose t
 
 These are routing defaults, not mandatory chains. Skip any step whose work has already been completed or whose output is not needed. Do not re-research a topic when sufficient verified context already exists.
 
+## Automatic pick-up by keywords
+
+The `UserPromptSubmit` hook (`.claude/hooks/onboarding-trigger.py`, `MARKETING_TRIGGERS`) reads each request and, when it finds marketing or sales words, tells Claude which Marketing Skills to open:
+
+| Words in the request (examples) | Skill |
+|---|---|
+| офер, бонус, гарантія, тариф, ціна/вартість курсу, продажі, не купують | `offers` |
+| запуск, прогрів, набір на курс, старт/відкриття продажів, лист очікування | `launch` |
+| продаючий/продажний текст, опис курсу, текст лендінгу, продажі | `copywriting` |
+| будь-який запит про контент у будь-якій формі слова: пост/пости/поста, допис, текст/тексти, контент, сторі/сторіс/сторіз, рілс/ріл/сценарій/шортс, карусель/слайди, тред/ланцюжок, Telegram/тг/закріп, підпис/хештеги, бот/чат-бот/автоворонка/директ, хук, заголовок, анонс, оголошення, слоган, опис, розсилка, лист, біо/шапка | `customer-research` + `content-strategy` + `marketing-psychology` + `social` + `copywriting` (+ студія формату: `ig-story`, `ig-reel`, `carousel-studio`, `threads-studio`, `telegram-studio`, `ig-caption`, `ig-dm`) |
+| контент-план (маршрут інтерактивного контент-плану) | `customer-research` + `content-strategy` + `marketing-psychology` + `social` |
+| болі аудиторії, заперечення, відгуки учнів, портрет аудиторії | `customer-research` |
+| тригер, дефіцит, терміновість, соціальний доказ | `marketing-psychology` |
+| відредагуй, вичитай, покращ текст, скороти текст | `copy-editing` |
+| конкуренти без згадки Instagram / @username | `competitor-profiling` |
+
+- The answer starts with one line naming what is connected, e.g. «Підключаю: офер (offers), продажні тексти (copywriting)», so the person sees it.
+- It is a hint, not a lock: Claude drops a skill the request does not need and adds one the routing table above calls for.
+- Every writing request (content or content plan) also gets two fixed steps in the hint: first `MANDATORY-CONTEXT-RETRIEVAL_UA.md` and the topic repetition check before the angle; then, before any text is shown, a final pass with `copy-editing` and `ig-human` (AI tells out, approved voice kept). The «Підключаю» line ends with «; перед показом: вичитка й перевірка на ознаки ШІ».
+- Every content-writing request, even a plain «напиши пост», gets the full set `customer-research` + `content-strategy` + `marketing-psychology` + `social` + `copywriting`; `offers`, `launch` and `competitor-profiling` are added on top only by their keywords. Editing an existing text («вичитай», «відредагуй») gets `copy-editing` + `social` only. Words match from the start of a word with any ending («пост», «пости», but not «постійно»). Requests about video editing, subtitles, the repository, skills, tests or files are not treated as content.
+- Instagram competitors (links, @username) stay with `competitor-research`.
+- When you change the stems, update this table and `tests/test_onboarding_hook.py`.
+
 ## Practical workflow
 
 1. **Understand the request.** Read the current conversation, relevant project files and any supplied material. Do not ask the user to repeat known facts.

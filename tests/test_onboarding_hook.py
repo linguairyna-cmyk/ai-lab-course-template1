@@ -50,9 +50,12 @@ class OnboardingHookTest(unittest.TestCase):
                 self.assertInjects(run_hook(prompt, self.project))
 
     def test_non_greeting_is_ignored(self):
-        for prompt in ["привіт, зроби карусель", "меню", "напиши пост про планування", ""]:
+        for prompt in ["меню", "змонтуй відео", ""]:
             with self.subTest(prompt=prompt):
                 self.assertSilent(run_hook(prompt, self.project))
+        for prompt in ["привіт, зроби карусель", "напиши пост про планування"]:
+            with self.subTest(prompt=prompt):
+                self.assertNotIn("ONBOARDING", run_hook(prompt, self.project).stdout)
 
     def test_completed_profile_is_not_reonboarded(self):
         self.assertSilent(run_hook("привіт", self.project, status={"status": "completed"}))
@@ -94,7 +97,7 @@ class OnboardingHookTest(unittest.TestCase):
 
     def test_open_items_do_not_trigger_on_regular_requests(self):
         self.write_log(["| 2026-12-01 | Карусель | Текст погоджено | Зробити макет | x | відкрито |"])
-        self.assertSilent(run_hook("зроби пост", self.project, status={"status": "completed"}))
+        self.assertNotIn("WHAT'S NEXT", run_hook("зроби пост", self.project, status={"status": "completed"}).stdout)
 
     def test_bare_content_request_routes_to_content_plan_artifact(self):
         for status in (None, {"status": "completed"}):
@@ -111,12 +114,113 @@ class OnboardingHookTest(unittest.TestCase):
         for prompt in ["контент про вигорання для Threads", "напиши пост про планування",
                        "зроби карусель про помилки", "контент-стратегія"]:
             with self.subTest(prompt=prompt):
-                self.assertSilent(run_hook(prompt, self.project, status={"status": "completed"}))
+                result = run_hook(prompt, self.project, status={"status": "completed"})
+                self.assertNotIn("CONTENT-PLAN-ARTIFACT_UA.md", result.stdout)
 
     def test_context_keeps_stale_voice_file_rule(self):
         data = json.loads(run_hook("hello", self.project).stdout)
         self.assertIn("02-INSTAGRAM-AGENT/voice.md", data["hookSpecificOutput"]["additionalContext"])
 
+
+    def marketing(self, prompt, status=None):
+        result = run_hook(prompt, self.project, status=status)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        if not result.stdout.strip():
+            return None
+        return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+
+    def test_marketing_requests_pick_matching_skills(self):
+        cases = {
+            "допоможи з офером курсу": ["offers"],
+            "плануємо запуск набору на курс у січні": ["launch"],
+            "напиши продаючий опис курсу": ["copywriting", "customer-research", "content-strategy", "marketing-psychology", "social"],
+            "як збільшити продажі курсу": ["offers", "copywriting"],
+            "які заперечення в моєї аудиторії": ["customer-research"],
+            "порівняй ціни конкурентів на сайтах": ["competitor-profiling"],
+            "вичитай цей текст": ["copy-editing", "social"],
+            "напиши прогрів": ["launch", "customer-research", "content-strategy", "marketing-psychology", "social", "copywriting"],
+            "прогрів до курсу в сторіз": ["launch", "customer-research", "content-strategy", "marketing-psychology", "social", "copywriting"],
+        }
+        for status in (None, {"status": "completed"}):
+            for prompt, skills in cases.items():
+                with self.subTest(prompt=prompt, status=status):
+                    ctx = self.marketing(prompt, status)
+                    self.assertIsNotNone(ctx)
+                    self.assertIn("[AI LAB — MARKETING SKILLS]", ctx)
+                    self.assertIn("Skills: " + ", ".join(skills) + ".", ctx)
+                    for name in skills:
+                        self.assertIn(f".claude/skills/{name}/SKILL.md", ctx)
+                    self.assertIn("«Підключаю:", ctx)
+
+    def test_marketing_skills_exist(self):
+        root = HOOK.parent.parent.parent
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("hook", HOOK)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        for name in [n for n, _, _ in mod.MARKETING_TRIGGERS] + ["competitor-profiling"]:
+            with self.subTest(skill=name):
+                self.assertTrue((root / ".claude" / "skills" / name / "SKILL.md").is_file())
+
+    def test_instagram_competitors_and_plain_requests_stay_silent(self):
+        for prompt in ["проаналізуй конкурентів @abc в інстаграм", "змонтуй відео", "онови скіл carousel-studio",
+                       "чому тест каруселі падає", "меню", "постійно забуваю", "змонтуй рілс", "текст субтитрів"]:
+            with self.subTest(prompt=prompt):
+                self.assertIsNone(self.marketing(prompt, {"status": "completed"}))
+
+    def test_any_content_writing_pulls_social_and_copywriting(self):
+        cases = {
+            "напиши пост про вигорання": None,
+            "зроби сторіз на завтра": "ig-story",
+            "напиши сценарій рілс про помилки": "ig-reel",
+            "допис у телеграм про канікули": "telegram-studio",
+            "зроби карусель про помилки": "carousel-studio",
+            "тред про мотивацію": "threads-studio",
+            "напиши підпис до фото": "ig-caption",
+            "напиши текст": None,
+            "пости на тиждень": None,
+            "анонс вебінару": None,
+            "сторі про ранок": "ig-story",
+            "сторіс про ранок": "ig-story",
+            "ріл про помилки": "ig-reel",
+            "тексти для бота": "ig-dm",
+            "повідомлення для чат-бота": "ig-dm",
+            "тг допис про канікули": "telegram-studio",
+            "слайди про граматику": "carousel-studio",
+        }
+        for prompt, fmt in cases.items():
+            with self.subTest(prompt=prompt):
+                ctx = self.marketing(prompt, {"status": "completed"})
+                self.assertIsNotNone(ctx)
+                self.assertIn("Skills: customer-research, content-strategy, marketing-psychology, social, copywriting.", ctx)
+                if fmt:
+                    self.assertIn(f"Format studio named in the request: {fmt}", ctx)
+                else:
+                    self.assertNotIn("Format studio", ctx)
+
+    def test_content_plan_route_adds_strategy_skills(self):
+        ctx = self.marketing("контент-план", {"status": "completed"})
+        self.assertIn("CONTENT-PLAN-ARTIFACT_UA.md", ctx)
+        self.assertIn("Skills: customer-research, content-strategy, marketing-psychology, social.", ctx)
+
+    def test_plain_and_deep_writing_get_the_same_full_set(self):
+        for prompt in ["напиши глибокий пост про вигорання", "розкрий тему помилок у сторіс",
+                       "історія учня для рілс", "експертний допис у телеграм"]:
+            with self.subTest(prompt=prompt):
+                ctx = self.marketing(prompt, {"status": "completed"})
+                self.assertIn("Skills: customer-research, content-strategy, marketing-psychology, social, copywriting.", ctx)
+        self.assertIn("Skills: customer-research, content-strategy, marketing-psychology, social, copywriting.", self.marketing("напиши пост", {"status": "completed"}))
+
+    def test_writing_requests_get_context_and_final_pass(self):
+        for prompt in ["напиши пост", "контент-план", "зроби сторіз на завтра"]:
+            with self.subTest(prompt=prompt):
+                ctx = self.marketing(prompt, {"status": "completed"})
+                self.assertIn("MANDATORY-CONTEXT-RETRIEVAL_UA.md", ctx)
+                self.assertIn("topic_check.py", ctx)
+                self.assertIn(".claude/skills/ig-human/SKILL.md", ctx)
+                self.assertIn(".claude/skills/copy-editing/SKILL.md", ctx)
+        research = self.marketing("які заперечення в аудиторії", {"status": "completed"})
+        self.assertNotIn("ig-human", research)
 
 if __name__ == "__main__":
     unittest.main()

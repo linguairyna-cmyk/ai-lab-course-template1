@@ -99,11 +99,13 @@ class EnvCheckTests(unittest.TestCase):
             items = by_key(ec.run_checks(self.root))
         self.assertIn("лише в хмарній сесії", items["video"]["detail"])
         self.assertEqual(items["chrome"]["status"], "unknown")
+        self.assertIn("/chrome", items["chrome"]["detail"])
 
     def test_cloud_session_warns_about_chrome_and_models(self):
         items = by_key(ec.run_checks(self.root))
         self.assertEqual(items["chrome"]["status"], "warn")
         self.assertIn("телефоні", items["chrome"]["detail"])
+        self.assertNotIn("/chrome", items["chrome"]["detail"] + items["chrome"]["fix"])
         self.assertEqual(items["effects"]["status"], "warn")
         (self.root / "models").mkdir()
         (self.root / "models" / "modnet-abc.onnx").write_bytes(b"x")
