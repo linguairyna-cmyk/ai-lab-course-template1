@@ -1,5 +1,5 @@
 {
- "version": "2026-12-10-28473de",
+ "version": "2026-12-10-bf765b9",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "aa85bb7cdeae3ae6a725874eac9c1c6a3d17bbf7d5619a3ba415a4025b308ad8",
   ".claude/settings.json": "537167b32d88f1f835df6288f661c34c16536e8c12fa5db2706b57801173bdeb",
@@ -18,7 +18,7 @@
   ".claude/skills/competitor-profiling/SKILL.md": "e87f232eba6b6ed83363bedda12c47410b110d682a2cd64223e6847175f60902",
   ".claude/skills/competitor-profiling/references/templates.md": "710d78cb519012eb7e39f63643e22d7b9026c91c569262b44c45535c10717a91",
   ".claude/skills/competitor-profiling/references/tool-reference.md": "fda64910bc1b3a2bc7df21c15701220849b4b79a58a51f9d3ccae1b7311dbd79",
-  ".claude/skills/competitor-research/SKILL.md": "c03efd034a0428995510287e80fe60a297f2e81d8edda0de54cc64c2618c2654",
+  ".claude/skills/competitor-research/SKILL.md": "eb57283da9a5ada5bcd457b0b1b1b46e1847f28d12ceda3b60fa15a85a642a69",
   ".claude/skills/content-strategy/SKILL.md": "c82215ee975aa2f3462f1d66f430a1baf5423c7b8366a95902ae1b5bfc784aa8",
   ".claude/skills/content-strategy/references/content-distribution.md": "1861a1aab0627ab29c279000879a9889242da1ba85e677acdc759c66a6241778",
   ".claude/skills/content-strategy/references/headless-cms.md": "efc796ae9596d1efcb876683db2d9b7c10c83e76e1cb69e527097907d5b4fc3f",
@@ -233,7 +233,7 @@
   ".gitignore": "9ebce2e4399c5357f28e4f695ddb9ee5ec782183b60b83e4f948ca083801dc50",
   "00-START-HERE/AI-LAB-ACCEPTANCE-TESTS.md": "6c2c159b4a1e7c22de0864fe635355eb09b9eac3fa05982127b75055d1362ef0",
   "00-START-HERE/ASSET_INDEX.md": "8e9142a4d09975b6821ce94ab004f872fdb9b665c9e7bfb13cd57824ea556a7a",
-  "00-START-HERE/CLAUDE-IN-CHROME-SETUP_UA.md": "05f6281bf6dd541eeca5f48eec6ae9fde44d37be9dc2f310851ee76ec9f78df7",
+  "00-START-HERE/CLAUDE-IN-CHROME-SETUP_UA.md": "009a30ef8d469b1f3b9bc564433c8c4b9f2dbc4f7b597395e7a62f7708f3de8a",
   "00-START-HERE/CLOUD-ENVIRONMENT_UA.md": "7b988597f25dfcc5d4ac026accb91c59995be6a6e19c3aa4b4e385d80c9d1323",
   "00-START-HERE/FONT-LIBRARY_UA.md": "e611fb0aa6c8dbcd414694f0f2fdaaf664f9ec64d110001a4642d34d56d85b0a",
   "00-START-HERE/GLOSSARY_UA.md": "b2acb46f0786bf9ddc5c172d5405bd70cad4265cfa93c5fdea9eb4ec49ddda2b",
@@ -533,7 +533,7 @@
   "VIDEO-EDITING-TOOLKIT/v2/v2_toolkit.py": "f0ea7776ad94d89ce88b172f577b695cc24431d5abf6f23dc8361da8b4634759",
   "scripts/check_repo.py": "e78e8eb15b497a5dae4660f9fd24a1c7b767977d3b1cdf5b6b96521745a8f399",
   "scripts/cloud_prep.py": "1f14c3426234a30a1819805df4bcb9cde60f842de758474188d26cd64eb02135",
-  "scripts/env_check.py": "ccee6808b308fff927fb66c83caed78eeaac404e0e90ec78277226a3e36e5aea",
+  "scripts/env_check.py": "43f0acd4fa014bf2c4ea3e0a8043c260e7973a4fe4f0606ff0c65cd7d819e91d",
   "scripts/export-toolkit.sh": "94fd3954bb4b66d9aad0a82d025d0f72bda0c1ed2bb8eb666168df77211e831c",
   "scripts/memory.py": "f0c00a4db98d54f43a1d47ea25958ef63fb9846dc267b4a123af35672f4978d3",
   "scripts/prototype_check.mjs": "4dde13a7557acb89d469d1898ea6a66d281d442eea1748c2810525bcf750d3a1",
@@ -543,7 +543,7 @@
   "tests/prototype_check.test.mjs": "315250e9591eaed2ca3c6b9e8f8fb39273f4b0640a7d35d67699d1c734c65563",
   "tests/test_check_repo.py": "2643e5330e42de054608831c48758754583b02eff6b93385e2fa08e4dd238109",
   "tests/test_cloud_prep.py": "f03907f43d927f3480460711d114687175107ad024e875a2a1e10aabde5b1149",
-  "tests/test_env_check.py": "057e6e65bd99144cae10c32870894a5368d5eb6e56a5d7c8a3be89f594605dfc",
+  "tests/test_env_check.py": "57e26967519a2bc849230f516378abde70e4cdd3458d8ee38a29a8df43b986d2",
   "tests/test_memory.py": "768dc2892d337e6d17ecae2c856a369a4c08f7a79161ec3676a815e4d668ff1e",
   "tests/test_onboarding_hook.py": "62ce58f4c2a4599456373840ac6dcfa15dc70f0088401c52ff7a0829bf9138c9",
   "tests/test_routing.py": "8715095e5f9a62610a90bc60cc3490bfac17e77a1dbb022b6530b62752db2ae4",
@@ -638,6 +638,7 @@
    "1dbc5214ec85153eeea85eaef6569f02a9412aee4c232586d82b30d850cd872f",
    "7d8de250e2445320e35fd4dc2a005e69c0329b5c09c69ca20f0f9f20b8311928",
    "91ee8cc8fe0e46b359ed26ff8012dd0ef7996bf1cba9bbd087acb11f9087b708",
+   "c03efd034a0428995510287e80fe60a297f2e81d8edda0de54cc64c2618c2654",
    "ffca012fac4c91688e423c8d62e974c651ac65470bb2f8f00bf7ce35d48bba7b"
   ],
   ".claude/skills/content-strategy/SKILL.md": [
@@ -994,6 +995,7 @@
    "cca5c47190f28eda9038a6afb88985e7d99589a77da285b7a2bbcb3f27a9bc80"
   ],
   "00-START-HERE/CLAUDE-IN-CHROME-SETUP_UA.md": [
+   "05f6281bf6dd541eeca5f48eec6ae9fde44d37be9dc2f310851ee76ec9f78df7",
    "b65369d0e45def79dbdebe13a585e5402dbeebbcca943ef3fe0c6a515c2dd902"
   ],
   "00-START-HERE/INSTAGRAM-MCP-SETUP_UA.md": [
@@ -1935,7 +1937,8 @@
   ],
   "scripts/env_check.py": [
    "0a082c93954addb9ed5c87c93b3f4c062357fe835ac058008d5803e93191fc06",
-   "a928326055274e9e9c4557c59c684f986567da64c576ff5fb5905bd5df18f585"
+   "a928326055274e9e9c4557c59c684f986567da64c576ff5fb5905bd5df18f585",
+   "ccee6808b308fff927fb66c83caed78eeaac404e0e90ec78277226a3e36e5aea"
   ],
   "scripts/memory.py": [
    "a4a170193bbb927cf673c4798cb3fb125c84e51b2778667ad252ed3ead447f81"
@@ -1957,6 +1960,7 @@
    "6494fa2bf65682476412b0442376ffd2310808eb1a35fa3d4f791138ddf23432"
   ],
   "tests/test_env_check.py": [
+   "057e6e65bd99144cae10c32870894a5368d5eb6e56a5d7c8a3be89f594605dfc",
    "539e7e5267aeab24e1398fa2553c44cce8a0118c280bd424b96409b699c1ceba"
   ],
   "tests/test_memory.py": [
