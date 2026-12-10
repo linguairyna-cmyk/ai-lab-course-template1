@@ -1,5 +1,5 @@
 {
- "version": "2026-12-10-4aeb498",
+ "version": "2026-12-10-ee012ec",
  "files": {
   ".claude/hooks/onboarding-trigger.py": "aa85bb7cdeae3ae6a725874eac9c1c6a3d17bbf7d5619a3ba415a4025b308ad8",
   ".claude/settings.json": "537167b32d88f1f835df6288f661c34c16536e8c12fa5db2706b57801173bdeb",
@@ -496,7 +496,7 @@
   "VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh": "e50484b872fc3d7401ca54f240a89065e9fcf349bae590e06287ffc614397baa",
   "VIDEO-EDITING-TOOLKIT/scripts/take_selector.py": "151dcce68b97dadadc8fc3a424604d164212c6d6ab2b2ae9e667a40bedc2d391",
   "VIDEO-EDITING-TOOLKIT/scripts/video_language.py": "a36226ddfa7cb414dae4f31777411d89810ee5405cfdd1e6eb8d0df42e09a740",
-  "VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py": "074cc236bb03c2af912c99e98f50ded7dd2eb45bd2a45e10639a9180e2d67470",
+  "VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py": "67777306ce0b2544fab536ca1b56a24b7b10e6e4d47f8da6890228732ca1b261",
   "VIDEO-EDITING-TOOLKIT/scripts/voiceover_assembly.py": "b9abe393bc2949d644b4ae586de5bcf2ef9a75ee04b611e92bb758e354ea4213",
   "VIDEO-EDITING-TOOLKIT/tests/fixtures/fake-provider-search.json": "8ff6bf05d7bfe2fe9310dba8336ce3ce4a90e7156c78f3fe74ce726210df0a87",
   "VIDEO-EDITING-TOOLKIT/tests/smoke_render.sh": "966bd1996e1e57476f37019eac8c3184a859e3d1b53b9e837acffcef46355fda",
@@ -1764,6 +1764,7 @@
    "7f72fbf2837bd11307fdcea92ca70ebc53cc6da516ca6829ef3c1e95e953fcd3"
   ],
   "VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py": [
+   "074cc236bb03c2af912c99e98f50ded7dd2eb45bd2a45e10639a9180e2d67470",
    "0f7357b2d2328f22601caf104a259084b2a61f1a25326a80f36ffb4560650c37",
    "1d65774995aba406c281fb4344cc3ea769df9f8aeb4494ad09907e4127f41552",
    "1dd5a74716cadbfba4da37e58a45cece30ba3671d1208ae449be04dd1f4ea56a",

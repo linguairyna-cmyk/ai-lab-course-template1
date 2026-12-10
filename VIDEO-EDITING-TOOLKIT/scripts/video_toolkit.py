@@ -1055,7 +1055,7 @@ def black_tail_seconds(path: Path, duration: float) -> float:
     """Length of the black run that reaches the very end of the video (0 when the end is not black)."""
     window = min(duration, 3.0)
     result = run(["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{max(0.0, duration - window):.3f}", "-i", str(path),
-                  "-an", "-vf", "blackdetect=d=0.1:pic_th=0.98:pix_th=0.10", "-f", "null", "-"], capture=True)
+                  "-an", "-vf", "blackdetect=d=0.1:pic_th=0.98:pix_th=0.02", "-f", "null", "-"], capture=True)
     tail = 0.0
     for match in re.finditer(r"black_start:([\d.]+)\s+black_end:([\d.]+)", result.stderr or ""):
         start, end = float(match.group(1)), float(match.group(2))
