@@ -169,20 +169,62 @@ def check_video(root: Path) -> dict:
     venv = root / "VIDEO-EDITING-TOOLKIT" / ".venv"
     ffmpeg = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
     whisper = site_packages_have(venv, "faster_whisper") or module_available("faster_whisper")
+    prep = cloud_prep_status(root)
+    if prep == "running":
+        return item("video", title, "info", "Програми для монтажу встановлюються у фоні (~2–5 хв); тобі нічого не треба робити.",
+                    "Перед монтажем: python3 scripts/cloud_prep.py wait")
     if ffmpeg and whisper:
         return item("video", title, "ok", "FFmpeg і розпізнавання мовлення встановлені.")
+    if prep == "failed":
+        return item("video", title, "warn", "Фонова підготовка до монтажу не завершилась. Я повторю її перед першим монтажем.",
+                    "bash VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh")
     missing = [name for name, ok in (("FFmpeg", ffmpeg), ("розпізнавання мовлення", whisper)) if not ok]
     return item("video", title, "warn", f"Ще не встановлено: {', '.join(missing)}. Я встановлю це перед першим монтажем (~2–5 хв).",
                 "bash VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh")
 
 
-def check_effects() -> dict:
+def video_ready(root: Path) -> bool:
+    venv = root / "VIDEO-EDITING-TOOLKIT" / ".venv"
+    ffmpeg = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+    return ffmpeg and (site_packages_have(venv, "faster_whisper") or module_available("faster_whisper"))
+
+
+def cloud_prep_status(root: Path) -> str:
+    """Background setup started by scripts/cloud_prep.py at session start: running | done | failed | ''."""
+    gdir = git_dir(root)
+    state = read_json(gdir / "ai-lab-cloud-prep.json") if gdir else {}
+    if "exit" in state:
+        return "done" if state["exit"] == 0 else "failed"
+    if state.get("pid"):
+        try:
+            os.kill(int(state["pid"]), 0)
+            return "running"
+        except (OSError, ValueError):
+            return "failed"
+    return ""
+
+
+def check_cloud_environment(root: Path) -> dict | None:
+    """Optional: a separate "AI LAB" environment prepares the toolkit before the chat starts (00-START-HERE/CLOUD-ENVIRONMENT_UA.md).
+    Shown only in a cloud chat that started without that preparation, and only until it was offered once."""
+    if not is_cloud() or (video_ready(root) and not cloud_prep_status(root)):
+        return None
+    if read_json(root / ".user-profile" / "cloud-environment.json"):
+        return None  # already offered (accepted or declined): never nag
+    return item("cloud_env", "Окреме середовище «AI LAB» (необов'язково)", "info",
+                "Можна зробити так, щоб нові чати стартували вже з програмами для монтажу, без фонової підготовки.",
+                "00-START-HERE/CLOUD-ENVIRONMENT_UA.md")
+
+
+def check_effects(root: Path) -> dict:
     title = "Ефекти у відео (маска людини, перевірка обличчя)"
     cache = Path(os.environ.get("AI_LAB_MODEL_DIR") or Path.home() / ".cache" / "ai-lab-video" / "models").expanduser()
     matte = bool(glob.glob(str(cache / "modnet-*.onnx")))
     face = bool(glob.glob(str(cache / "yunet-*.onnx")))
     if matte and face:
         return item("effects", title, "ok", "Моделі для ефектів і перевірки обличчя завантажені.")
+    if cloud_prep_status(root) == "running":
+        return item("effects", title, "info", "Завантажуються у фоні разом із програмами для монтажу.")
     missing = [n for n, ok in (("маска людини", matte), ("перевірка обличчя", face)) if not ok]
     return item("effects", title, "warn" if is_cloud() else "info",
                 f"Ще не завантажено: {', '.join(missing)}. Завантажується разом із підготовкою до монтажу.",
@@ -219,8 +261,9 @@ def check_chrome() -> dict:
 
 def run_checks(root: Path, hook_mode: bool = False) -> list[dict]:
     gdir = git_dir(root)
-    return [check_session(), check_hooks(root, hook_mode, gdir), check_memory(root, gdir), check_profile(root),
-            check_video(root), check_effects(), check_previews(), check_chrome()]
+    items = [check_session(), check_hooks(root, hook_mode, gdir), check_memory(root, gdir), check_profile(root),
+             check_video(root), check_cloud_environment(root), check_effects(root), check_previews(), check_chrome()]
+    return [i for i in items if i]
 
 
 # ── output ────────────────────────────────────────────────────────────────────
@@ -244,7 +287,9 @@ def hook_context(items: list[dict]) -> str:
         "наприкінці один короткий рядок українською, що саме не працює й що зробити. Пункт ⚠️ згадуй лише тоді, "
         "коли запит людини від нього залежить, і до початку роботи. На «що працює в цій сесії» / «перевір середовище» "
         "запусти python3 scripts/env_check.py і покажи результат. Claude in Chrome визначай за своїм списком "
-        "інструментів (mcp__claude-in-chrome__*), а не за цим звітом. Не обіцяй того, що тут позначено як недоступне."
+        "інструментів (mcp__claude-in-chrome__*), а не за цим звітом. Не обіцяй того, що тут позначено як недоступне.\n"
+        "Пункт «Окреме середовище «AI LAB»» не згадуй на старті: запропонуй його один раз, коли людина вперше "
+        "береться за монтаж у такому чаті, за 00-START-HERE/CLOUD-ENVIRONMENT_UA.md (розділ «Для Claude»)."
     )
 
 

@@ -1296,3 +1296,37 @@ class PauseTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WordCheckTests(unittest.TestCase):
+    """«Жодне слово не вирізано» (check-words)."""
+    T = {"segments": [{"words": [
+        {"start": 0.0, "end": 0.4, "text": " Привіт"}, {"start": 0.5, "end": 0.9, "text": " друзі"},
+        {"start": 2.0, "end": 2.4, "text": " ееее"}, {"start": 3.0, "end": 3.5, "text": " сьогодні"}]}]}
+
+    def test_pause_cut_between_words_passes(self):
+        r = v2.check_words([{"start": 0.95, "end": 1.9, "reason": "pause"}], self.T)
+        self.assertEqual(r["status"], "PASS")
+        self.assertIn("0 слів вирізано випадково", v2.words_report(r))
+
+    def test_filler_cut_on_purpose_passes_and_is_listed(self):
+        r = v2.check_words([{"start": 1.95, "end": 2.45, "reason": "filler"}], self.T)
+        self.assertEqual(r["status"], "PASS")
+        self.assertEqual([w["word"] for w in r["dropped_on_purpose"]], ["ееее"])
+
+    def test_pause_cut_over_a_word_is_lost(self):
+        r = v2.check_words([{"start": 0.45, "end": 1.0, "reason": "pause"}], self.T)
+        self.assertEqual(r["status"], "FAIL")
+        self.assertEqual(r["lost"][0]["word"], "друзі")
+
+    def test_unlabelled_cut_over_a_word_is_lost(self):
+        self.assertEqual(v2.check_words([{"start": 2.9, "end": 3.6}], self.T)["lost"][0]["word"], "сьогодні")
+
+    def test_cut_edge_inside_a_word_clips_it(self):
+        r = v2.check_words([{"start": 3.2, "end": 3.8, "reason": "take"}], self.T)
+        self.assertEqual(r["status"], "FAIL")
+        self.assertEqual(r["clipped"][0]["word"], "сьогодні")
+        self.assertIn("ОБРІЗАНО", v2.words_report(r))
+
+    def test_small_overlap_within_tolerance_passes(self):
+        self.assertEqual(v2.check_words([{"start": 0.85, "end": 1.9, "reason": "pause"}], self.T)["status"], "PASS")

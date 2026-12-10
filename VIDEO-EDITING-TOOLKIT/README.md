@@ -148,10 +148,14 @@ V1 навмисно є простим монтажним інструменто�
 
    FAIL (код виходу 1): не рівно 4 колонки або інші назви колонок; збій нумерації; нечитабельний час; прогалина чи накладка між рядками; план не починається з 0:00 або не доходить до кінця ролика (тривалість після склейок); рядок довший за 6 с; порожня «Камера / ефект»; текст субтитрів у плані не збігається з погодженим (порівнюються слова, без розмітки ** і *). WARN: рядок довший за 4 с. Не перевіряється: доречність ефектів і чи збігаються золоті слова з наголосами голосу.
 
-8. Запусти рендер та перевір MP4:
+8. Перевір, що жодне слово не вирізано випадково (має бути 0; слова з дублів, помилок, «еее» й повторів, які прибрала людина, лише перелічуються):
+
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/v2/v2_toolkit.py check-words --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --transcript VIDEO-EDITING-TOOLKIT/job/transcript.json
+
+   Запусти рендер та перевір MP4 (`validate` також ловить чорний хвіст наприкінці, тишу замість звуку й тривалість, що не збігається з планом):
 
     VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py render --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --subtitles VIDEO-EDITING-TOOLKIT/job/approved_subtitles.json --approval VIDEO-EDITING-TOOLKIT/job/subtitle-approval.json --output VIDEO-EDITING-TOOLKIT/dist/final.mp4
-    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py validate --input VIDEO-EDITING-TOOLKIT/dist/final.mp4 --output VIDEO-EDITING-TOOLKIT/dist/qc-report.json
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py validate --input VIDEO-EDITING-TOOLKIT/dist/final.mp4 --output VIDEO-EDITING-TOOLKIT/dist/qc-report.json --expected-duration <тривалість після склейок>
 
    Для погодженого варіанта без субтитрів пропусти параметр --subtitles під час рендера. Не доставляй відео, якщо технічна перевірка не пройшла. Ручний перегляд MP4 також обов'язковий: автоматичний PASS не доводить естетичну якість, точність усіх таймкодів або відсутність візуальних артефактів.
 

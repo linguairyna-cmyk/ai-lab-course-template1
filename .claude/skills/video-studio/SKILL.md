@@ -147,7 +147,7 @@ REEL AI STUDIO — чат-агент із невидимим для корист
 Непорушне:
 - **Лише в хмарній сесії Claude Code** (Anthropic-hosted). Ніколи не проси людину запускати FFmpeg, Python чи моделі на своєму Mac. Приватні відео — не в GitHub Actions, не в Git; усе — в ігнорованій `VIDEO-EDITING-TOOLKIT/job/`.
 - На свіжій сесії — `bash VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh`; не кажи, що середовище готове, доки setup і перевірки не пройшли. Блокер — називай точно.
-- Порядок: `fetch-drive` → `inspect` / `transcribe` (з `--glossary`, якщо є) → [Take Selector] → [Mistake Finder] → повна чернетка в чаті → погодження → `approve --confirm-user-approval` → `suggest-cuts` (лише пропозиція) → `edit-plan.json` → `check-graphic-plan` → `render` → `validate` → `contact-sheet` → MP4 у цей чат.
+- Порядок: `fetch-drive` → `inspect` / `transcribe` (з `--glossary`, якщо є) → [Take Selector] → [Mistake Finder] → повна чернетка в чаті → погодження → `approve --confirm-user-approval` → `suggest-cuts` (лише пропозиція) → `edit-plan.json` → `check-graphic-plan` → `v2_toolkit.py check-words` (0 слів вирізано випадково) → `render` → `validate --expected-duration <тривалість після склейок>` (також ловить чорний хвіст і тишу замість звуку) → `contact-sheet` → MP4 у цей чат.
 - Take Selector, Mistake Finder і `suggest-cuts` — лише пропозиції; дублі, запинки й склейки обирає людина. Склейки — між фразами, не всередині (`references/editing-rules.md`).
 - **Голос ніколи не пришвидшується** — лише якщо людина сама прямо про це попросила.
 - Технічний PASS — не гарантія якості: подивись MP4 і `contact-sheet` сам. Чого не перевіряла — NOT RUN.
