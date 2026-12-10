@@ -27,6 +27,9 @@ from video_toolkit import ToolkitError  # noqa: E402
 SENTENCE_END = (".", "!", "?", "…")
 MIN_WORDS = 4
 WINNER_MARGIN = 3.0
+# «Перемагає останній дубль»: the latest take is proposed unless it scores clearly lower (by this many points)
+# or does not end a sentence (likely cut off). Still only a proposal: the person chooses.
+LAST_TAKE_TOLERANCE = 12.0
 # Possible self-correction markers. Matched as whole tokens / token sequences, never substrings.
 REPAIR_MARKERS = {
     "en": ["sorry", "actually", "rather", "i mean", "let me start again", "start again"],
@@ -226,24 +229,35 @@ def analyse_transcript(transcript: dict[str, Any], *, min_similarity: float = 0.
             })
         ranked = sorted(takes, key=lambda item: item["score"], reverse=True)
         margin = ranked[0]["score"] - ranked[1]["score"]
-        clear_winner = margin >= WINNER_MARGIN
         for rank, item in enumerate(ranked, start=1):
             item["rank"] = rank
-            if not clear_winner:
+        last = takes[-1]   # takes are in time order: «перемагає останній дубль»
+        if (ranked[0]["score"] - last["score"] < LAST_TAKE_TOLERANCE
+                and "no_sentence_ending_punctuation" not in last["flags"]):
+            winner, basis = last, "last_take"
+        elif margin >= WINNER_MARGIN:
+            winner, basis = ranked[0], "score"
+        else:
+            winner, basis = None, None
+        for item in takes:
+            if winner is None:
                 item["proposed_action"] = "compare"
             else:
-                item["proposed_action"] = "keep_candidate" if rank == 1 else "remove_candidate"
+                item["proposed_action"] = "keep_candidate" if item is winner else "remove_candidate"
         groups.append({
             "group_id": f"TAKE-GROUP-{number:03d}",
             "match_similarity": raw["similarity"],
             "confidence": "HIGH" if raw["similarity"] >= 0.9 else ("MEDIUM" if raw["similarity"] >= 0.84 else "LOW"),
-            "recommended_take_id": ranked[0]["take_id"] if clear_winner else None,
-            "selection_status": "SUGGESTED_WINNER" if clear_winner else "NO_CLEAR_WINNER",
+            "recommended_take_id": winner["take_id"] if winner else None,
+            "selection_status": "SUGGESTED_WINNER" if winner else "NO_CLEAR_WINNER",
+            "selection_basis": basis,
             "selection_margin": round(margin, 1),
             "takes": takes,
             "review_note": (
-                "A heuristic recommendation only. Listen to every take before approving."
-                if clear_winner else
+                "The last take is proposed (the latest attempt usually wins). Listen to every take before approving."
+                if basis == "last_take" else
+                "The last take looks clearly weaker or cut off, so the best-scoring take is proposed. Listen to every take."
+                if basis == "score" else
                 "Scores are too close for a reliable automatic recommendation. Compare manually."
             ),
         })
@@ -307,8 +321,13 @@ def report_markdown(analysis: dict[str, Any]) -> str:
     if not analysis["groups"]:
         lines += ["", "Повторних дублів не знайдено. Усе одно переглянь відео, якщо пам'ятаєш, що перезаписувала фразу."]
     for group in analysis["groups"]:
-        status = (f"пропозиція — {group['recommended_take_id']}" if group["recommended_take_id"]
-                  else "чіткого переможця немає, порівняй вручну")
+        if group.get("selection_basis") == "last_take":
+            status = f"пропозиція — останній дубль {group['recommended_take_id']}"
+        elif group["recommended_take_id"]:
+            status = (f"пропозиція — {group['recommended_take_id']} (останній дубль помітно слабший "
+                      "або обірваний — прослухай)")
+        else:
+            status = "чіткого переможця немає, порівняй вручну"
         lines += [
             "",
             f"## {group['group_id']} — схожість {group['match_similarity']:.2f} ({group['confidence']}); {status}",

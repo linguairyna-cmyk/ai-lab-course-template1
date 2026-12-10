@@ -4,6 +4,18 @@ set -euo pipefail
 # Run only inside a supported Claude Code cloud session; never on the user's Mac.
 TOOLKIT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
+# AI LAB starts this setup in the background at the start of a cloud chat (scripts/cloud_prep.py).
+# A manual run waits for that one instead of running twice at once, and stops if it already succeeded.
+CLOUD_PREP="$TOOLKIT_DIR/../scripts/cloud_prep.py"
+if [ -z "${AI_LAB_PREP_CHILD:-}" ] && [ -f "$CLOUD_PREP" ]; then
+  python3 "$CLOUD_PREP" wait || true
+  if [ "$(python3 "$CLOUD_PREP" status --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status",""))' 2>/dev/null)" = "done" ] \
+     && [ -z "${AI_LAB_FORCE_SETUP:-}" ]; then
+    printf 'Video Editing Toolkit is already prepared in the background (AI_LAB_FORCE_SETUP=1 to run again).\n'
+    exit 0
+  fi
+fi
+
 if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
   if command -v apt-get >/dev/null 2>&1; then
     if command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=""; fi
@@ -51,6 +63,10 @@ fc-cache -f "$FONT_DIR" || true
 # AI LAB font library for subtitles, covers and carousels (OFL, і ї є ґ checked, SHA-256 pinned).
 python3 "$TOOLKIT_DIR/fonts/font_library.py" install --all \
   || echo "WARNING: some library fonts were not installed; the others still work (see the list above)." >&2
+
+# REEL AI STUDIO V2 subtitle fonts (Inter, PT Serif, Great Vibes): the V2 render refuses a style whose font is missing.
+bash "$TOOLKIT_DIR/v2/setup_fonts.sh" \
+  || echo "WARNING: V2 subtitle fonts not (fully) installed; retry: bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh" >&2
 
 # MODNet weights (Apache-2.0), pinned URL + SHA-256, cached in ~/.cache/ai-lab-video/models.
 "$TOOLKIT_DIR/.venv/bin/python" "$TOOLKIT_DIR/scripts/motion_effects.py" matte-setup >/dev/null \

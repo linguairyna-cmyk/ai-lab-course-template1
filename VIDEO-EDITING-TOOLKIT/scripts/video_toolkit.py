@@ -1046,11 +1046,42 @@ def check_cover_for_render(plan: dict[str, Any], args: argparse.Namespace, subti
     return {"image": image, "duration": duration}
 
 
+BLACK_TAIL_SECONDS = 0.5      # a black run reaching the end longer than this is a black tail
+SILENT_AUDIO_DB = -50.0       # peak below this: the audio track is there but carries no voice
+DURATION_TOLERANCE = 0.25     # seconds between the file and the duration the plan expects
+
+
+def black_tail_seconds(path: Path, duration: float) -> float:
+    """Length of the black run that reaches the very end of the video (0 when the end is not black)."""
+    window = min(duration, 3.0)
+    result = run(["ffmpeg", "-hide_banner", "-nostats", "-ss", f"{max(0.0, duration - window):.3f}", "-i", str(path),
+                  "-an", "-vf", "blackdetect=d=0.1:pic_th=0.98:pix_th=0.10", "-f", "null", "-"], capture=True)
+    tail = 0.0
+    for match in re.finditer(r"black_start:([\d.]+)\s+black_end:([\d.]+)", result.stderr or ""):
+        start, end = float(match.group(1)), float(match.group(2))
+        if end >= window - 0.15:
+            tail = max(tail, end - start)
+    return round(tail, 2)
+
+
+def audio_peak_db(path: Path) -> float | None:
+    result = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-vn", "-af", "volumedetect",
+                  "-f", "null", "-"], capture=True)
+    match = re.search(r"max_volume:\s*(-?[\d.]+|-inf) dB", result.stderr or "")
+    if not match:
+        return None
+    return float("-inf") if match.group(1) == "-inf" else float(match.group(1))
+
+
 def command_validate(args: argparse.Namespace) -> None:
     path = Path(args.input).expanduser().resolve()
     info = probe_video(path)
     video = info["video"]
     audio = info["audio"]
+    duration = float(info["duration_seconds"])
+    tail = black_tail_seconds(path, duration) if duration > 0 else 0.0
+    peak = audio_peak_db(path) if audio is not None else None
+    expected = getattr(args, "expected_duration", None)
     checks = {
         "video_stream_present": True,
         "audio_stream_present": audio is not None,
@@ -1060,7 +1091,11 @@ def command_validate(args: argparse.Namespace) -> None:
         "aac_audio": audio is not None and audio.get("codec_name") == "aac",
         "positive_duration": info["duration_seconds"] > 0,
         "file_nonempty": path.stat().st_size > 0,
+        "no_black_tail": tail <= BLACK_TAIL_SECONDS,
+        "audio_not_silent": peak is not None and peak > SILENT_AUDIO_DB,
     }
+    if expected is not None:
+        checks["duration_matches_plan"] = abs(duration - float(expected)) <= DURATION_TOLERANCE
     report = {
         "file": str(path),
         "duration_seconds": info["duration_seconds"],
@@ -1077,6 +1112,9 @@ def command_validate(args: argparse.Namespace) -> None:
             "sample_rate": audio.get("sample_rate"),
             "channels": audio.get("channels"),
         },
+        "black_tail_seconds": tail,
+        "audio_peak_db": None if peak is None or peak == float("-inf") else peak,
+        **({"expected_duration_seconds": float(expected)} if expected is not None else {}),
         "checks": checks,
         "status": "PASS" if all(checks.values()) else "FAIL",
     }
@@ -1928,6 +1966,8 @@ def build_parser() -> argparse.ArgumentParser:
     validate = sub.add_parser("validate", help="Validate final MP4 streams and format")
     validate.add_argument("--input", required=True)
     validate.add_argument("--output")
+    validate.add_argument("--expected-duration", type=float,
+                          help="Seconds the approved plan gives (render prints «duration after cuts»); checked ±0.25 s")
     validate.set_defaults(func=command_validate)
 
     queries = sub.add_parser("meme-queries", help="Deterministic EN/UK search ideas for a reaction/emotion (no network)")

@@ -63,7 +63,7 @@ Why this split: `suggest-cuts` already lists single filler words and immediate r
 
 Score = 70 × mean word probability (0.5 when absent) − fillers (5 each, max 18) − repeated words (8 each, max 16) − self-correction markers (4 each, max 12) + 4 for sentence-ending punctuation. It is a transparent heuristic, not an AI judgement of delivery.
 
-A take is proposed as `keep_candidate` (others `remove_candidate`) only when its score is at least 3 points above the next one; otherwise the group is `NO_CLEAR_WINNER` and every take is `compare`.
+**Last take wins (default proposal).** The latest take in the group is proposed as `keep_candidate` (others `remove_candidate`, `selection_basis: last_take`) unless it scores at least 12 points below the best take or does not end a sentence (likely cut off). Then the best-scoring take is proposed if it is at least 3 points above the next one (`selection_basis: score`); otherwise the group is `NO_CLEAR_WINNER` and every take is `compare`. Either way it is only a proposal: the person listens and chooses.
 
 Similarity confidence: HIGH (0.90+), MEDIUM (0.84–0.899), LOW (below 0.84). Engineering thresholds, not calibrated probabilities.
 

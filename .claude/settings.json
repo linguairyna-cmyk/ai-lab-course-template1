@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/memory.py\" sync --hook session-start --with-env-check",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/cloud_prep.py\" start >/dev/null 2>&1; python3 \"$CLAUDE_PROJECT_DIR/scripts/memory.py\" sync --hook session-start --with-env-check",
             "timeout": 90
           }
         ]

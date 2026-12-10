@@ -76,15 +76,36 @@ class TakeDetectionTests(unittest.TestCase):
             ts.analyse_transcript({"segments": [{"start": 0, "end": 2, "text": "No word times"}]})
         self.assertTrue(issubclass(ts.TakeSelectorError, vt.ToolkitError))
 
-    def test_close_scores_do_not_force_a_winner(self):
+    def test_close_scores_propose_the_last_take(self):
         result = ts.analyse_transcript(make_transcript([
             ("This is a complete sentence for the video", 0.90),
             ("This is a complete sentence for the video", 0.90),
         ]))
         group = result["groups"][0]
-        self.assertEqual(group["selection_status"], "NO_CLEAR_WINNER")
-        self.assertIsNone(group["recommended_take_id"])
-        self.assertEqual({t["proposed_action"] for t in group["takes"]}, {"compare"})
+        self.assertEqual(group["selection_status"], "SUGGESTED_WINNER")
+        self.assertEqual(group["selection_basis"], "last_take")
+        self.assertEqual(group["recommended_take_id"], "G1-T2")
+
+    def test_last_take_wins_even_when_slightly_weaker(self):
+        group = ts.analyse_transcript(make_transcript([
+            ("This is a complete sentence for the video", 0.95),
+            ("This is a complete sentence for the video", 0.85),
+        ]))["groups"][0]
+        self.assertEqual(group["recommended_take_id"], "G1-T2")
+        self.assertEqual(group["selection_basis"], "last_take")
+
+    def test_clearly_weaker_last_take_falls_back_to_score(self):
+        group = ts.analyse_transcript(make_transcript([
+            ("This is a complete sentence for the video", 0.95),
+            ("This is a complete sentence for the video", 0.55),
+        ]))["groups"][0]
+        self.assertEqual(group["recommended_take_id"], "G1-T1")
+        self.assertEqual(group["selection_basis"], "score")
+        report = ts.report_markdown(ts.analyse_transcript(make_transcript([
+            ("This is a complete sentence for the video", 0.95),
+            ("This is a complete sentence for the video", 0.55),
+        ])))
+        self.assertIn("останній дубль помітно слабший", report)
 
     def test_analysis_never_creates_approved_cuts(self):
         result = ts.analyse_transcript(make_transcript([

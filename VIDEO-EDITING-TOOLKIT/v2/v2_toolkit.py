@@ -456,6 +456,8 @@ def command_render(args: argparse.Namespace) -> None:
                                + ". Run: bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh")
 
     cuts, zoom_events = plan.get("cuts", []), plan.get("zoom_events", [])
+    if transcript:   # «жодне слово не вирізано»: shown before the render; check-words is the gate
+        print(words_report(check_words(cuts, transcript)))
     if style["smooth_zoom"]:
         timeline = vt.make_timeline(float(source_info["duration_seconds"]), cuts, [])
         to_out = _clamped_out(cuts)
@@ -993,6 +995,61 @@ def removed_pieces(cuts: list[dict[str, Any]], transcript: dict[str, Any] | None
     return out
 
 
+INTENTIONAL_CUTS = {"take", "mistake", "filler", "repeat"}   # the person chose to drop these words
+WORD_TOLERANCE = 0.08   # seconds: speech-recognition word edges are not exact
+
+
+def check_words(cuts: list[dict[str, Any]], transcript: dict[str, Any]) -> dict[str, Any]:
+    """«Жодне слово не вирізано»: every spoken word either stays whole or sits in a cut the person chose
+    (take, mistake, filler, repeat). A word inside a pause or unlabelled cut is lost; a cut edge inside
+    a word clips it. Both are FAIL: the reel must show 0."""
+    merged = vt.merge_cuts([{"start": float(c["start"]), "end": float(c["end"]), "reason": str(c.get("reason") or "other")}
+                            for c in cuts if float(c["end"]) > float(c["start"])])
+    lost, clipped, dropped = [], [], []
+    for seg in transcript.get("segments", []):
+        for w in seg.get("words") or []:
+            a, b, text = float(w["start"]), float(w["end"]), str(w.get("text", "")).strip()
+            if not text or b <= a:
+                continue
+            for c in merged:
+                overlap = min(b, c["end"]) - max(a, c["start"])
+                if overlap <= WORD_TOLERANCE:
+                    continue
+                item = {"word": text, "start": round(a, 2), "end": round(b, 2), "cut": [round(c["start"], 2), round(c["end"], 2)],
+                        "reason": c["reason"]}
+                if overlap >= (b - a) - WORD_TOLERANCE:
+                    (dropped if set(c["reason"].split("+")) <= INTENTIONAL_CUTS else lost).append(item)
+                else:
+                    clipped.append(item)
+                break
+    return {"lost": lost, "clipped": clipped, "dropped_on_purpose": dropped,
+            "status": "PASS" if not lost and not clipped else "FAIL"}
+
+
+def words_report(result: dict[str, Any]) -> str:
+    bad = len(result["lost"]) + len(result["clipped"])
+    lines = [f"Перевірка слів: {bad} слів вирізано випадково ({'PASS' if not bad else 'FAIL'}); "
+             f"навмисно прибрано (дублі, помилки, «еее», повтори): {len(result['dropped_on_purpose'])}."]
+    for w in result["lost"]:
+        lines.append(f"- ВТРАЧЕНО «{w['word']}» {w['start']:.2f}–{w['end']:.2f} с: склейка {w['cut'][0]:.2f}–{w['cut'][1]:.2f} ({w['reason']})")
+    for w in result["clipped"]:
+        lines.append(f"- ОБРІЗАНО «{w['word']}» {w['start']:.2f}–{w['end']:.2f} с: край склейки {w['cut'][0]:.2f}–{w['cut'][1]:.2f} всередині слова")
+    if bad:
+        lines.append("Пересунь склейку в паузу або познач її причину (take / mistake / filler / repeat), якщо людина сама вирішила прибрати ці слова.")
+    return "\n".join(lines)
+
+
+def command_check_words(args: argparse.Namespace) -> None:
+    plan = vt.load_json(Path(args.plan).expanduser().resolve())
+    transcript = vt.load_json(Path(args.transcript).expanduser().resolve())
+    result = check_words(plan.get("cuts", []), transcript)
+    if args.output:
+        vt.write_json(Path(args.output).expanduser().resolve(), result)
+    print(words_report(result))
+    if result["status"] == "FAIL":
+        raise SystemExit(1)
+
+
 def command_cut_points(args: argparse.Namespace) -> None:
     """Cuts of the current version on the final timeline, for the page («Перебивки й переходи»)."""
     info = vt.probe_video(Path(args.input).expanduser().resolve())
@@ -1241,6 +1298,11 @@ def build_parser() -> argparse.ArgumentParser:
     pd.add_argument("--version", type=int, required=True)
     pd.add_argument("--out-dir", required=True)
     pd.set_defaults(func=command_page_data)
+    cw = sub.add_parser("check-words", help="«Жодне слово не вирізано»: no spoken word lost or clipped by a cut (run before every render)")
+    cw.add_argument("--plan", required=True)
+    cw.add_argument("--transcript", required=True, help="word-timed transcript of the source")
+    cw.add_argument("--output", help="JSON result")
+    cw.set_defaults(func=command_check_words)
     cp = sub.add_parser("cut-points",help="Cuts of the current version on the final timeline (for the page)")
     cp.add_argument("--input", required=True)
     cp.add_argument("--plan", required=True)
