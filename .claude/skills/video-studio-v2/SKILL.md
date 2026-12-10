@@ -325,6 +325,13 @@ The review page has no cover block. Right after the final MP4 is in chat, offer 
 - Keep technical implementation details out of the person's normal editing experience.
 - Do not sacrifice subtitle approval, visual quality, audio quality or technical QC merely to reduce Usage.
 
+## First version quality and fast review rounds
+
+- **The first version already avoids the most common review fixes:** pauses between phrases of about 0.3 s at most; no doubled sounds or words and no clipped syllables at cuts; no kept piece without voice between two cuts (a few such frames look like a «doubled frame» to the person); captions and plates never cover the face; on-screen words appear in sync with the voice, each on its own word, never ahead of it. Personal accents (light flashes on cuts, demo tiles, own colours) come from the person's approved profile and style, not from these defaults.
+- **Automatic check before every render (seconds):** the audio level around every cut (remove voiceless slivers, clipped word starts and ends, doubled syllables), the pauses, `check-words`, and whether captions overlap the face on frames that carry captions (face detection on sample frames). Fix every finding before rendering, not after the person finds it.
+- **Draft cut before effects:** when a review round changes cuts or pauses, first put a plain version with the approved subtitles only (no graphics) on the review page so the person approves the rhythm; render the full graphics once, after that. The subtitle approval lock applies unchanged.
+- **Re-render only the changed part:** when an edit is local and does not shift the timing of the rest of the reel, re-render only from the nearest cut before it to the nearest cut after it and splice that piece into the previous version; check both seams (picture and sound) like any cut. A full render is needed only when cuts, timing or subtitles shift later in the reel, and for the final version.
+
 ## Rendering and reuse
 
 - Reuse the existing FFmpeg editing toolkit only through its documented, stable interfaces; V1 stays the fallback and must keep working unchanged.
