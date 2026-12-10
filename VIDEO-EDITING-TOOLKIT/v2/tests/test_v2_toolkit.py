@@ -1330,3 +1330,24 @@ class WordCheckTests(unittest.TestCase):
 
     def test_small_overlap_within_tolerance_passes(self):
         self.assertEqual(v2.check_words([{"start": 0.85, "end": 1.9, "reason": "pause"}], self.T)["status"], "PASS")
+
+
+@unittest.skipUnless(HAS_FFMPEG, "ffmpeg is required")
+class WordCheckAudioTests(unittest.TestCase):
+    """check-words with the source audio: recognition stretches word edges over pauses, the audio decides."""
+
+    def test_pause_cut_inside_a_stretched_word_edge_passes_with_audio(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "speech.wav"
+            # sound 0–1 s, silence 1–2 s, sound 2–3 s (stand-ins for two words)
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            "sine=f=300:d=3,volume='if(between(t,1,2),0,1)':eval=frame", str(src)], check=True)
+            # recognition says the 2nd word starts at 1.5 s (0.5 s too early, over the silence)
+            tr = {"segments": [{"words": [{"start": 0.0, "end": 1.0, "text": "one"},
+                                          {"start": 1.5, "end": 3.0, "text": "two"}]}]}
+            cuts = [{"start": 1.15, "end": 1.85, "reason": "pause"}]
+            self.assertEqual(v2.check_words(cuts, tr)["status"], "FAIL")          # text alone: false alarm
+            quiet = v2._silences(src, -40, 0.1)
+            self.assertEqual(v2.check_words(cuts, tr, quiet)["status"], "PASS")   # audio confirms the pause
+            over = cuts + [{"start": 2.1, "end": 2.6, "reason": "pause"}]
+            self.assertEqual(v2.check_words(over, tr, quiet)["clipped"][0]["word"], "two")

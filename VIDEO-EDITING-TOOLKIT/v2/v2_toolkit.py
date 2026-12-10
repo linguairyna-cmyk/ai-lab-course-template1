@@ -457,7 +457,11 @@ def command_render(args: argparse.Namespace) -> None:
 
     cuts, zoom_events = plan.get("cuts", []), plan.get("zoom_events", [])
     if transcript:   # «жодне слово не вирізано»: shown before the render; check-words is the gate
-        print(words_report(check_words(cuts, transcript)))
+        try:
+            quiet = _silences(source, vt.resolve_noise_db("auto", source)[0], 0.1)
+        except ToolkitError:
+            quiet = None
+        print(words_report(check_words(cuts, transcript, quiet)))
     if style["smooth_zoom"]:
         timeline = vt.make_timeline(float(source_info["duration_seconds"]), cuts, [])
         to_out = _clamped_out(cuts)
@@ -999,10 +1003,23 @@ INTENTIONAL_CUTS = {"take", "mistake", "filler", "repeat"}   # the person chose 
 WORD_TOLERANCE = 0.08   # seconds: speech-recognition word edges are not exact
 
 
-def check_words(cuts: list[dict[str, Any]], transcript: dict[str, Any]) -> dict[str, Any]:
+def _sound(a: float, b: float, silences: list[tuple[float, float]]) -> float:
+    """Seconds of [a, b] that are NOT silence (speech recognition stretches word edges over pauses)."""
+    if b <= a:
+        return 0.0
+    quiet = sum(max(0.0, min(b, e) - max(a, s)) for s, e in silences)
+    return max(0.0, (b - a) - quiet)
+
+
+def check_words(cuts: list[dict[str, Any]], transcript: dict[str, Any],
+                silences: list[tuple[float, float]] | None = None) -> dict[str, Any]:
     """«Жодне слово не вирізано»: every spoken word either stays whole or sits in a cut the person chose
     (take, mistake, filler, repeat). A word inside a pause or unlabelled cut is lost; a cut edge inside
-    a word clips it. Both are FAIL: the reel must show 0."""
+    a word clips it. Both are FAIL: the reel must show 0.
+
+    With `silences` (from the source audio) only the part of a word that has sound counts: a cut counts
+    as touching a word only when the text AND the audio say so (word edges from recognition are loose)."""
+    silences = sorted(silences or [])
     merged = vt.merge_cuts([{"start": float(c["start"]), "end": float(c["end"]), "reason": str(c.get("reason") or "other")}
                             for c in cuts if float(c["end"]) > float(c["start"])])
     lost, clipped, dropped = [], [], []
@@ -1011,18 +1028,21 @@ def check_words(cuts: list[dict[str, Any]], transcript: dict[str, Any]) -> dict[
             a, b, text = float(w["start"]), float(w["end"]), str(w.get("text", "")).strip()
             if not text or b <= a:
                 continue
+            word_sound = _sound(a, b, silences)
+            if word_sound <= WORD_TOLERANCE:   # the recognised word sits in silence: nothing audible to lose
+                continue
             for c in merged:
-                overlap = min(b, c["end"]) - max(a, c["start"])
+                overlap = _sound(max(a, c["start"]), min(b, c["end"]), silences)
                 if overlap <= WORD_TOLERANCE:
                     continue
                 item = {"word": text, "start": round(a, 2), "end": round(b, 2), "cut": [round(c["start"], 2), round(c["end"], 2)],
                         "reason": c["reason"]}
-                if overlap >= (b - a) - WORD_TOLERANCE:
+                if overlap >= word_sound - WORD_TOLERANCE:
                     (dropped if set(c["reason"].split("+")) <= INTENTIONAL_CUTS else lost).append(item)
                 else:
                     clipped.append(item)
                 break
-    return {"lost": lost, "clipped": clipped, "dropped_on_purpose": dropped,
+    return {"lost": lost, "clipped": clipped, "dropped_on_purpose": dropped, "audio_checked": bool(silences),
             "status": "PASS" if not lost and not clipped else "FAIL"}
 
 
@@ -1030,6 +1050,8 @@ def words_report(result: dict[str, Any]) -> str:
     bad = len(result["lost"]) + len(result["clipped"])
     lines = [f"Перевірка слів: {bad} слів вирізано випадково ({'PASS' if not bad else 'FAIL'}); "
              f"навмисно прибрано (дублі, помилки, «еее», повтори): {len(result['dropped_on_purpose'])}."]
+    if not result.get("audio_checked"):
+        lines.append("Звук не перевірявся (немає --input): межі слів із розпізнавання неточні, тож можливі хибні «ОБРІЗАНО».")
     for w in result["lost"]:
         lines.append(f"- ВТРАЧЕНО «{w['word']}» {w['start']:.2f}–{w['end']:.2f} с: склейка {w['cut'][0]:.2f}–{w['cut'][1]:.2f} ({w['reason']})")
     for w in result["clipped"]:
@@ -1042,7 +1064,12 @@ def words_report(result: dict[str, Any]) -> str:
 def command_check_words(args: argparse.Namespace) -> None:
     plan = vt.load_json(Path(args.plan).expanduser().resolve())
     transcript = vt.load_json(Path(args.transcript).expanduser().resolve())
-    result = check_words(plan.get("cuts", []), transcript)
+    silences = None
+    if args.input:
+        source = Path(args.input).expanduser().resolve()
+        noise_db, _ = vt.resolve_noise_db(args.noise_db, source)
+        silences = _silences(source, noise_db, 0.1)
+    result = check_words(plan.get("cuts", []), transcript, silences)
     if args.output:
         vt.write_json(Path(args.output).expanduser().resolve(), result)
     print(words_report(result))
@@ -1301,6 +1328,8 @@ def build_parser() -> argparse.ArgumentParser:
     cw = sub.add_parser("check-words", help="«Жодне слово не вирізано»: no spoken word lost or clipped by a cut (run before every render)")
     cw.add_argument("--plan", required=True)
     cw.add_argument("--transcript", required=True, help="word-timed transcript of the source")
+    cw.add_argument("--input", help="source video: only the audible part of a word counts (recommended)")
+    cw.add_argument("--noise-db", default="auto", help="Silence threshold in dB, or 'auto' (default)")
     cw.add_argument("--output", help="JSON result")
     cw.set_defaults(func=command_check_words)
     cp = sub.add_parser("cut-points",help="Cuts of the current version on the final timeline (for the page)")

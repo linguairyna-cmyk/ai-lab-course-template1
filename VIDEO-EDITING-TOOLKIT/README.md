@@ -150,7 +150,7 @@ V1 навмисно є простим монтажним інструменто�
 
 8. Перевір, що жодне слово не вирізано випадково (має бути 0; слова з дублів, помилок, «еее» й повторів, які прибрала людина, лише перелічуються):
 
-    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/v2/v2_toolkit.py check-words --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --transcript VIDEO-EDITING-TOOLKIT/job/transcript.json
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/v2/v2_toolkit.py check-words --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --transcript VIDEO-EDITING-TOOLKIT/job/transcript.json
 
    Запусти рендер та перевір MP4 (`validate` також ловить чорний хвіст наприкінці, тишу замість звуку й тривалість, що не збігається з планом):
 
