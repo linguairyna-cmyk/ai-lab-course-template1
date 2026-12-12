@@ -411,6 +411,94 @@ class RefCopyTests(unittest.TestCase):
             self.assertIn(name, cmds)
 
 
+class RhythmTests(unittest.TestCase):
+    """Cuts and rhythm of a reference, and the same rhythm as zoom steps on the person's video."""
+
+    @staticmethod
+    def scene(seed, head_x=36):
+        np = v2.refedit.np
+        r = np.random.default_rng(seed)
+        f = np.zeros((128, 72, 3), np.float32) + r.integers(40, 200, 3)
+        for _ in range(25):
+            x, y, w = r.integers(0, 72), r.integers(0, 128), r.integers(4, 20)
+            f[y:y + w, x:x + w] = r.integers(0, 255, 3)
+        f[40:80, head_x - 12:head_x + 12] = (230, 190, 160)
+        return f
+
+    @staticmethod
+    def zoomed(f, z):
+        np = v2.refedit.np
+        h, w, _ = f.shape
+        ys = ((h - h / z) / 2 + (np.arange(h) + 0.5) / z - 0.5).round().astype(int)
+        xs = ((w - w / z) / 2 + (np.arange(w) + 0.5) / z - 0.5).round().astype(int)
+        return f[np.ix_(ys, xs)]
+
+    def test_cuts_are_found_and_sorted(self):
+        np = v2.refedit.np
+        rng = np.random.default_rng(0)
+        a, b = self.scene(1), self.scene(2)
+        parts = [(a, 30), (self.zoomed(a, 1.2), 20), (b, 30), (self.scene(2, head_x=44), 20)]
+        frames = [p + rng.normal(0, 2, p.shape) for p, n in parts for _ in range(n)]
+        frames = np.clip(np.stack(frames), 0, 255).astype(np.uint8)
+        times = np.arange(len(frames)) / 30
+        cuts = v2.refedit.detect_cuts(frames, times)["cuts"]
+        self.assertEqual([c["frame"] for c in cuts], [30, 50, 80])
+        self.assertEqual([c["kind"] for c in cuts], ["zoom", "shot", "jump"])
+        self.assertAlmostEqual(cuts[0]["zoom"], 1.2, delta=0.05)
+        still = np.clip(np.stack([a + rng.normal(0, 2, a.shape) for _ in range(60)]), 0, 255).astype(np.uint8)
+        self.assertEqual(v2.refedit.detect_cuts(still, np.arange(60) / 30)["cuts"], [])
+
+    WORDS = {"segments": [{"words": [{"start": 0.1, "end": 0.5, "text": "раз"}, {"start": 0.55, "end": 0.9, "text": "два."}]},
+                          {"words": [{"start": 1.4, "end": 1.8, "text": "три"}, {"start": 1.85, "end": 2.2, "text": "чотири"}]}]}
+
+    def test_cut_ties_to_speech(self):
+        words = v2.refedit.words_of(self.WORDS)
+        tie = v2.refedit.tie
+        self.assertEqual(tie(1.2, words)["tie"], "phrase_end")
+        self.assertEqual(tie(1.2, words)["before_word_ms"], 200)
+        self.assertEqual(tie(0.3, words)["tie"], "inside_word")
+        self.assertEqual(tie(1.82, words)["tie"], "between_words")
+        self.assertEqual(tie(9.0, words)["tie"], "no_speech")
+
+    def test_rhythm_plan_is_zoom_steps_between_words(self):
+        words, t = [], 0.2
+        for s in range(10):
+            ws = []
+            for w in range(3):
+                ws.append({"start": round(t, 2), "end": round(t + 0.25, 2), "text": f"с{s}{w}" + ("." if w == 2 else "")})
+                t += 0.32
+            words.append({"words": ws}); t += 0.4
+        cut_list = [{"t": 1.0, "kind": "zoom", "zoom": 1.15}, {"t": 2.0, "kind": "jump"}, {"t": 3.0, "kind": "shot"}]
+        rhythm = {"ties": {"phrase_end": 3}, "before_next_word_ms": 100, "shot_length": {"median": 1.4},
+                  "by_section": {"hook": {"median": 1.0}, "body": {"median": 1.4}, "end": {"median": 1.4}},
+                  "zoom_steps": [1.15], "cut_list": cut_list}
+        res = v2.refedit.plan_rhythm(rhythm, {"segments": words}, 14.0, [{"start": 5.0, "end": 5.3}])
+        flat = v2.refedit.words_of({"segments": words})
+        self.assertGreater(len(res["changes"]), 4)
+        level = 1.0
+        for c in res["changes"]:
+            if c.get("from_plan"):
+                continue
+            self.assertFalse(any(w["start"] < c["src"] < w["end"] for w in flat), c)   # never inside a word
+            self.assertNotEqual(c["zoom"], level, c)                                    # every change is visible
+            level = c["zoom"]
+        self.assertTrue(any(c.get("from_plan") for c in res["changes"]))               # the person's cut counts
+        for z in res["zoom_events"]:
+            self.assertTrue(1.0 < z["zoom"] <= 1.25 and z["end"] > z["start"], z)
+        self.assertEqual(res["zoom_step"], 1.15)
+
+    def test_compare_rhythms(self):
+        r = {"cuts_per_10s": 5.0, "by_section": {"hook": {"median": 1.0}, "body": {"median": 2.0}, "end": None}}
+        self.assertEqual(v2.refedit.compare(r, r)["verdict"], "close")
+        slow = {"cuts_per_10s": 2.0, "by_section": {"hook": {"median": 3.0}, "body": {"median": 4.0}, "end": None}}
+        self.assertEqual(v2.refedit.compare(r, slow)["verdict"], "differs")
+
+    def test_rhythm_commands_are_offered(self):
+        cmds = next(a for a in v2.build_parser()._actions if isinstance(a, argparse._SubParsersAction)).choices
+        for name in ("ref-rhythm", "rhythm-plan", "rhythm-compare"):
+            self.assertIn(name, cmds)
+
+
 class LibraryStyleTests(unittest.TestCase):
     lib = look.library_styles
 

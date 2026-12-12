@@ -56,25 +56,29 @@ _espec.loader.exec_module(effects)  # type: ignore[union-attr]
 _tspec = importlib.util.spec_from_file_location("reel_transitions", HERE / "transitions.py")
 transitions = importlib.util.module_from_spec(_tspec)
 _tspec.loader.exec_module(transitions)  # type: ignore[union-attr]
-class _LazyRefText:
-    """ref_text needs numpy; load it only when a ref-* command runs."""
 
-    _mod = None
 
-    def __getattr__(self, name):
-        if _LazyRefText._mod is None:
+class _Lazy:
+    """A module that needs numpy (ref-* and rhythm-* commands): loaded only when such a command runs."""
+
+    def __init__(self, name: str, file: str):
+        self._name, self._file, self._mod = name, file, None
+
+    def __getattr__(self, attr):
+        if self._mod is None:
             try:
-                spec = importlib.util.spec_from_file_location("reel_ref_text", HERE / "ref_text.py")
+                spec = importlib.util.spec_from_file_location(self._name, HERE / self._file)
                 mod = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(mod)  # type: ignore[union-attr]
             except ImportError as exc:
-                raise SystemExit("ref-look/ref-motion/ref-compare need numpy: run "
+                raise SystemExit("ref-*/rhythm-* commands need numpy: run "
                                  "bash VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh") from exc
-            _LazyRefText._mod = mod
-        return getattr(_LazyRefText._mod, name)
+            self._mod = mod
+        return getattr(self._mod, attr)
 
 
-reftext = _LazyRefText()
+reftext = _Lazy("reel_ref_text", "ref_text.py")
+refedit = _Lazy("reel_ref_edit", "ref_edit.py")
 _fspec = importlib.util.spec_from_file_location("reel_subtitle_fit", HERE / "subtitle_fit.py")
 subfit = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(subfit)  # type: ignore[union-attr]
@@ -1443,6 +1447,25 @@ def build_parser() -> argparse.ArgumentParser:
     rc.add_argument("--frames", type=int, default=8)
     rc.add_argument("--out-dir", required=True)
     rc.set_defaults(func=command_ref_compare)
+    rr = sub.add_parser("ref-rhythm", help="Cuts and rhythm of a reference: kind of every cut, tie to the speech, shot lengths")
+    rr.add_argument("--input", required=True, help="reference video (gitignored job/refs/)")
+    rr.add_argument("--transcript", help="word-timed transcript of the reference (video_toolkit.py transcribe): ties cuts to speech")
+    rr.add_argument("--start", type=float, default=0.0)
+    rr.add_argument("--duration", type=float, help="seconds to analyse (default: to the end)")
+    rr.add_argument("--out-dir", required=True)
+    rr.set_defaults(func=command_ref_rhythm)
+    rp = sub.add_parser("rhythm-plan", help="The reference rhythm on the person's video: change points as zoom steps (draft)")
+    rp.add_argument("--rhythm", required=True, help="rhythm.json from ref-rhythm")
+    rp.add_argument("--input", required=True, help="the person's source video")
+    rp.add_argument("--transcript", required=True, help="the person's word-timed transcript (source seconds)")
+    rp.add_argument("--plan", help="the person's edit plan: its cuts are kept; writes plan-with-rhythm.json")
+    rp.add_argument("--out-dir", required=True)
+    rp.set_defaults(func=command_rhythm_plan)
+    rq = sub.add_parser("rhythm-compare", help="Rhythm of the reference vs the person's rendered reel (two rhythm.json)")
+    rq.add_argument("--ref", required=True)
+    rq.add_argument("--sample", required=True)
+    rq.add_argument("--output", required=True)
+    rq.set_defaults(func=command_rhythm_compare)
     pd = sub.add_parser("page-data", help="Everything the review page needs for one version: clean copy, subtitles, styles, cuts")
     pd.add_argument("--input", required=True)
     pd.add_argument("--plan", required=True, help="edit plan of this version")
@@ -1734,6 +1757,97 @@ def command_ref_compare(args: argparse.Namespace) -> None:
         print(f"Note: {res['note']} (lines {res['lines']})")
     print(f"Wrote {out / 'compare.json'}, compare.png (row 1 reference, row 2 sample)")
 
+
+
+def _cut_sheet(src: Path, cuts: list[dict[str, Any]], fps: float, out: Path, limit: int = 24) -> None:
+    """Frame before and after every cut, side by side, one row per cut (up to `limit`)."""
+    from PIL import Image, ImageDraw
+    rows = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for k, c in enumerate(cuts[:limit]):
+            pair = []
+            for j, t in enumerate((c["t"] - 0.6 / fps, c["t"] + 0.6 / fps)):
+                png = Path(tmp) / f"{k}-{j}.png"
+                vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{max(0.0, t):.3f}", "-i", str(src),
+                        "-frames:v", "1", "-vf", "scale=180:-2", str(png)])
+                pair.append(Image.open(png).convert("RGB"))
+            rows.append((c, pair))
+    if not rows:
+        return
+    w, h = rows[0][1][0].size
+    sheet = Image.new("RGB", (w * 2 + 150, (h + 8) * len(rows) + 8), "white")
+    d = ImageDraw.Draw(sheet)
+    for k, (c, pair) in enumerate(rows):
+        y = 8 + k * (h + 8)
+        sheet.paste(pair[0], (0, y)); sheet.paste(pair[1], (w + 4, y))
+        d.text((w * 2 + 12, y + 6), f"#{k + 1}  {c['t']:.2f} s\n{c['kind']}" + (f" x{c['zoom']}" if c["kind"] == "zoom" else "")
+               + (f"\n{c.get('tie', '')}" if c.get("tie") else ""), fill="black")
+    sheet.save(out)
+
+
+def command_ref_rhythm(args: argparse.Namespace) -> None:
+    """Cuts and rhythm of a reference: rhythm.json, rhythm.md (Ukrainian table for chat) and cuts.png."""
+    src = Path(args.input).expanduser().resolve()
+    out = Path(args.out_dir).expanduser().resolve(); out.mkdir(parents=True, exist_ok=True)
+    tr = vt.load_json(Path(args.transcript).expanduser().resolve()) if args.transcript else None
+    try:
+        r = refedit.analyze(src, tr, args.start, args.duration)
+    except refedit.RefError as exc:
+        raise ToolkitError(str(exc)) from exc
+    (out / "rhythm.json").write_text(json.dumps(r, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "rhythm.md").write_text(refedit.report_md(r, src.name), encoding="utf-8")
+    _cut_sheet(src, r["cut_list"], r["fps"], out / "cuts.png")
+    print(f"{r['cuts']} cuts ({r['cuts_per_10s']} per 10 s), median shot {(r['shot_length'] or {}).get('median')} s, "
+          f"kinds {r['kinds']}, ties {r.get('ties') or '—'}, soft changes {len(r['soft'])}")
+    print(f"Wrote {out / 'rhythm.json'}, rhythm.md, cuts.png")
+
+
+def command_rhythm_plan(args: argparse.Namespace) -> None:
+    """The reference rhythm on the person's video: change points as zoom steps (a draft for the plan)."""
+    rhythm = vt.load_json(Path(args.rhythm).expanduser().resolve())
+    tr = vt.load_json(Path(args.transcript).expanduser().resolve())
+    src = Path(args.input).expanduser().resolve()
+    duration = float(vt.probe_video(src)["duration_seconds"])
+    plan = vt.load_json(Path(args.plan).expanduser().resolve()) if args.plan else None
+    try:
+        res = refedit.plan_rhythm(rhythm, tr, duration, (plan or {}).get("cuts", []))
+    except refedit.RefError as exc:
+        raise ToolkitError(str(exc)) from exc
+    out = Path(args.out_dir).expanduser().resolve(); out.mkdir(parents=True, exist_ok=True)
+    (out / "rhythm-plan.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+    lines = ["| # | Час у ролику | Прив'язка | Наближення | У референсі |", "|---|---|---|---|---|"]
+    for k, c in enumerate(res["changes"], 1):
+        if c.get("from_plan"):
+            lines.append(f"| {k} | {c['out']:.2f} | твоя склейка з плану | ×{c['zoom']:.2f} (без змін) | — |")
+            continue
+        lines.append(f"| {k} | {c['out']:.2f} | {refedit.TIE_UA.get(c['tie'], c['tie'])} | ×{c['zoom']:.2f} | "
+                     f"{refedit.KIND_UA.get(c['ref_kind'], c['ref_kind'])}"
+                     + (" — місце для вставки" if c["ref_kind"] == "shot" else "") + " |")
+    names = {"hook": "перші 3 с", "body": "середина", "end": "останні 3 с"}
+    lines += ["", "Довжина плану (медіана), референс → твій ролик: "
+              + "; ".join(f"{names[k]} {v[0] if v[0] is not None else '—'} → {v[1] if v[1] is not None else '—'} с"
+                          for k, v in res["achieved"].items())]
+    if any(v[0] and v[1] and abs(v[1] - v[0]) / v[0] > 0.25 for v in res["achieved"].values()):
+        lines.append("Ритм відрізняється: зміни стоять лише там, де дозволяє твоє мовлення (за правилом референсу "
+                     f"— {refedit.TIE_UA.get(res['main_tie'], res['main_tie'])}), не посеред слова.")
+    (out / "rhythm-plan.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if plan is not None:
+        merged = {**plan, "zoom_events": res["zoom_events"]}
+        if res["zoom_style"] == "cut":
+            merged.setdefault("look", {})["smooth_zoom"] = False
+        (out / "plan-with-rhythm.json").write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"{len(res['changes'])} changes over {res['out_duration']} s, {len(res['zoom_events'])} zoom events; "
+          f"main tie {res['main_tie']}; reference shot changes kept as insert places: {len(res['inserts_hint'])}")
+    print(f"Wrote {out / 'rhythm-plan.json'}, rhythm-plan.md" + (", plan-with-rhythm.json" if plan is not None else "")
+          + " (a draft: show it in chat and get it approved)")
+
+
+def command_rhythm_compare(args: argparse.Namespace) -> None:
+    ref = vt.load_json(Path(args.ref).expanduser().resolve())
+    sample = vt.load_json(Path(args.sample).expanduser().resolve())
+    res = refedit.compare(ref, sample)
+    Path(args.output).expanduser().resolve().write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(res, ensure_ascii=False))
 
 def main() -> int:
     args = build_parser().parse_args()
