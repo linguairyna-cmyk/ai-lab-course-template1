@@ -56,9 +56,25 @@ _espec.loader.exec_module(effects)  # type: ignore[union-attr]
 _tspec = importlib.util.spec_from_file_location("reel_transitions", HERE / "transitions.py")
 transitions = importlib.util.module_from_spec(_tspec)
 _tspec.loader.exec_module(transitions)  # type: ignore[union-attr]
-_rspec = importlib.util.spec_from_file_location("reel_ref_text", HERE / "ref_text.py")
-reftext = importlib.util.module_from_spec(_rspec)
-_rspec.loader.exec_module(reftext)  # type: ignore[union-attr]
+class _LazyRefText:
+    """ref_text needs numpy; load it only when a ref-* command runs."""
+
+    _mod = None
+
+    def __getattr__(self, name):
+        if _LazyRefText._mod is None:
+            try:
+                spec = importlib.util.spec_from_file_location("reel_ref_text", HERE / "ref_text.py")
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)  # type: ignore[union-attr]
+            except ImportError as exc:
+                raise SystemExit("ref-look/ref-motion/ref-compare need numpy: run "
+                                 "bash VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh") from exc
+            _LazyRefText._mod = mod
+        return getattr(_LazyRefText._mod, name)
+
+
+reftext = _LazyRefText()
 _fspec = importlib.util.spec_from_file_location("reel_subtitle_fit", HERE / "subtitle_fit.py")
 subfit = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(subfit)  # type: ignore[union-attr]
@@ -1578,9 +1594,14 @@ def command_ref_look(args: argparse.Namespace) -> None:
                 tmp = Path(tempfile.mkdtemp(prefix="cal-"))
                 custom["size_px"] = reftext.calibrate_size(custom["family"], args.text,
                                                            m["line_height_px"] * k, tmp)
+                if m.get("outline_px") and custom["plate"] == "none":
+                    ol = reftext.calibrate_outline(custom["family"], int(custom["size_px"]), args.text, m["text_color"],
+                                                   m.get("outline_color", "#000000"), m["outline_px"], tmp)
+                    custom["outline_px"] = round(min(30, ol * k), 1)
+                    report["outline_calibrated_px"] = ol
                 shutil.rmtree(tmp, ignore_errors=True)
             except reftext.RefError as exc:
-                report["notes"] = [f"size not calibrated: {exc}"]
+                report["notes"] = [f"size or outline not calibrated: {exc}"]
             # sheet: the reference line, then the best fonts at the same height
             line = reftext._crop(fill)
             rows_img = [reftext.Image.fromarray((~line).astype("uint8") * 255).convert("RGB")]
@@ -1623,6 +1644,7 @@ def _track_stretch(src: Path, start: float, duration: float, box: list[float], e
     if len(spans) > 1 and lk.get("lines", 1) == 1:
         tr = reftext.track(stack, empty, steady_i, fps, fill, spans)
         tr.pop("_steady_mask", None)
+    tr["lines"] = lk.get("lines", 1)
     return tr, stack, steady_i
 
 
@@ -1642,15 +1664,8 @@ def command_ref_motion(args: argparse.Namespace) -> None:
     k = 1920 / info["height"]
     curve: dict[str, Any] = {"unit": summ["unit"], "timing": args.timing, "enter": summ["enter"], "exit": summ["exit"],
                              "text_height": round(min(600, max(8, summ["text_height_px"] * k)), 1)}
-    if summ["unit"] == "word" and tr.get("words"):
-        w0 = tr["words"][0]["curve"]
-        first = next((i for i, f in enumerate(w0) if f.get("o", 0) > 0.03), 0)
-        steady = next((i for i in range(first, len(w0)) if w0[i].get("o", 0) >= 0.97
-                       and abs(w0[i].get("dy", 0)) < 0.03 and abs(w0[i].get("s", 1) - 1) < 0.03), len(w0) - 1)
-        seg = [f for f in w0[first: steady + 1] if "dx" in f]
-        if seg:
-            t0 = seg[0]["t"]
-            curve["word_enter"] = [{**f, "t": f["t"] - t0} for f in seg]
+    if summ["unit"] == "word":
+        curve["word_enter"] = summ["word_enter"]
         curve["stagger_ms"] = summ["stagger"]["appear_ms"] if summ["stagger"] else None
     try:
         motion = look.motion.motion_style({"curve": curve, "note": f"{src.name} {args.start:.2f}–{args.start + args.duration:.2f} s"})
@@ -1673,7 +1688,7 @@ def command_ref_compare(args: argparse.Namespace) -> None:
     compare.png: row 1 the reference, row 2 the sample, the same moments from the start of each stretch."""
     out = Path(args.out_dir).expanduser().resolve(); out.mkdir(parents=True, exist_ok=True)
     res: dict[str, Any] = {}
-    curves = {}
+    curves, raw = {}, {}
     try:
         for side in ("ref", "sample"):
             src = Path(getattr(args, side)).expanduser().resolve()
@@ -1681,14 +1696,21 @@ def command_ref_compare(args: argparse.Namespace) -> None:
                                             _box_arg(getattr(args, f"{side}_box")), getattr(args, f"{side}_empty_at"),
                                             getattr(args, f"{side}_steady_at"))
             curves[side] = reftext.summarize(tr, steady_i)
+            raw[side] = tr
     except reftext.RefError as exc:
         raise ToolkitError(str(exc)) from exc
-    res["enter"] = reftext.curve_distance(curves["ref"]["enter"], curves["sample"]["enter"])
-    res["exit"] = reftext.curve_distance(curves["ref"]["exit"], curves["sample"]["exit"])
+    res["frames"] = reftext.compare_tracks(raw["ref"]["group"], raw["sample"]["group"], raw["ref"]["fps"])
+    res["enter_ms"] = [reftext.length_ms(curves["ref"]["enter"]), reftext.length_ms(curves["sample"]["enter"])]
+    res["exit_ms"] = [reftext.length_ms(curves["ref"]["exit"]), reftext.length_ms(curves["sample"]["exit"])]
     res["unit"] = [curves["ref"]["unit"], curves["sample"]["unit"]]
-    worst = max(res["enter"]["o"], res["enter"]["s"], res["enter"]["dx"], res["enter"]["dy"],
-                res["exit"]["o"], res["exit"]["s"], res["exit"]["dx"], res["exit"]["dy"])
-    res["verdict"] = "close" if worst <= 0.08 and res["unit"][0] == res["unit"][1] else "differs"
+    res["lines"] = [raw["ref"].get("lines", 1), raw["sample"].get("lines", 1)]
+    if res["lines"][0] != res["lines"][1]:
+        res["note"] = ("different number of lines: offsets and word timing are not comparable; "
+                       "compare with a text that fits the same number of lines, or judge the sheet by eye")
+    f = res["frames"]
+    geo = [v for v in (f["dx"], f["dy"], f["s"]) if v is not None]
+    res["verdict"] = ("close" if f["o"] <= 0.08 and (max(geo) if geo else 0) <= 0.08 and abs(f["time_shift_ms"]) <= 1000 / raw["ref"]["fps"] + 1
+                      and res["unit"][0] == res["unit"][1] else "differs")
     (out / "compare.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
     rows = []
     for side in ("ref", "sample"):
@@ -1702,12 +1724,14 @@ def command_ref_compare(args: argparse.Namespace) -> None:
                 f"pad=304:ih+4:2:2:white,tile={args.frames}x1", "-frames:v", "1", str(png)])
         rows.append(png)
     vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(rows[0]), "-i", str(rows[1]), "-filter_complex",
-            "[0:v][1:v]scale2ref=iw:ih*main_h/main_h[a][b];[a][b]vstack" if False else
             "[1:v][0:v]scale2ref[b][a];[a][b]vstack", "-frames:v", "1", str(out / "compare.png")])
     for r in rows:
         r.unlink(missing_ok=True)
-    print(f"Enter: opacity {res['enter']['o']}, offset {res['enter']['dx']}/{res['enter']['dy']}, scale {res['enter']['s']}, "
-          f"turn {res['enter']['r']}; exit: opacity {res['exit']['o']}, scale {res['exit']['s']}; unit {res['unit']} — {res['verdict']}")
+    print(f"Per frame (mean difference): opacity {f['o']}, offset {f['dx']}/{f['dy']} text heights, scale {f['s']}, "
+          f"turn {f['r']}°; time shift {f['time_shift_ms']} ms; enter {res['enter_ms']} ms, exit {res['exit_ms']} ms; "
+          f"unit {res['unit']} — {res['verdict']}")
+    if res.get("note"):
+        print(f"Note: {res['note']} (lines {res['lines']})")
     print(f"Wrote {out / 'compare.json'}, compare.png (row 1 reference, row 2 sample)")
 
 

@@ -1,7 +1,7 @@
 """REEL AI STUDIO V2 — subtitle motion: how the «Свій вигляд» (custom) subtitles appear, move and leave.
 
-A motion is a small set of parameters, filled by hand or from a reference measured with `text-motion`
-(motion_probe.py) and checked by eye on the frames:
+A motion is either a small set of preset parameters (below, filled by hand) or a measured keyframe curve
+(`curve`, from `v2_toolkit.py ref-motion`, see curve_style):
 
     unit       group | word | letter      what appears at once: the whole subtitle, each word when it is
                                           spoken, or the letters of each word one by one (typewriter)
@@ -169,13 +169,14 @@ def segment_events(m: dict[str, Any], s_out: float, e_out: float, word_starts: l
 
     if slide_in:
         dx, dy = _slide_vector(m["enter"], m["distance"])
-        n = max(1, round(enter_ms / 1000 * fps))
-        for k in range(n):
-            p = ease(m["ease"], k / n)
-            a = s_out + k * frame
-            b = min(main_a, s_out + (k + 1) * frame) if k < n - 1 else main_a
-            dialogue(a, b, f"\\pos({round(x + dx * (1 - p))},{round(y + dy * (1 - p))})" + alpha_tag(min(1.0, 0.15 + k / n)),
+        steps = frame_steps(s_out, main_a, fps)
+        for a, b, ft in steps:
+            q = (ft - s_out) / max(1e-6, main_a - s_out)
+            p = ease(m["ease"], q)
+            dialogue(a, b, f"\\pos({round(x + dx * (1 - p))},{round(y + dy * (1 - p))})" + alpha_tag(min(1.0, 0.15 + q)),
                      round((a - s_out) * 1000))
+        if steps:
+            main_a = steps[-1][1]
     # the steady part: fade / pop handled with libass transforms relative to its own start
     main_ms = max(1, round((main_b - main_a) * 1000))
     tags = []
@@ -193,12 +194,10 @@ def segment_events(m: dict[str, Any], s_out: float, e_out: float, word_starts: l
     dialogue(main_a, main_b, "".join(tags), round((main_a - s_out) * 1000))
     if slide_out:
         dx, dy = _slide_vector(m["exit"], m["distance"])
-        n = max(1, round(exit_ms / 1000 * fps))
-        for k in range(n):
-            p = ease(m["ease"] if m["ease"] != "overshoot" else "out", (k + 1) / n)
-            a = main_b + k * frame
-            b = min(e_out, main_b + (k + 1) * frame) if k < n - 1 else e_out
-            dialogue(a, b, f"\\pos({round(x - dx * p)},{round(y - dy * p)})" + alpha_tag(1 - (k + 1) / (n + 1)),
+        for a, b, ft in frame_steps(main_b, e_out, fps):
+            q = min(1.0, (ft - main_b + 1 / fps) / max(1e-6, e_out - main_b))
+            p = ease(m["ease"] if m["ease"] != "overshoot" else "out", q)
+            dialogue(a, b, f"\\pos({round(x - dx * p)},{round(y - dy * p)})" + alpha_tag(1 - q * 0.9),
                      round((a - s_out) * 1000))
     return lines
 
@@ -320,6 +319,21 @@ def length(curve: list[dict[str, float]]) -> float:
     return curve[-1]["t"] if curve else 0.0
 
 
+def frame_steps(a: float, b: float, fps: int) -> list[tuple[float, float, float]]:
+    """One (start, end, frame_time) per video frame shown in [a, b): boundaries halfway between frames, so the
+    centisecond times of ASS never move a step onto the neighbouring frame."""
+    if b <= a:
+        return []
+    import math as _m
+    n0, n1 = _m.ceil(a * fps - 1e-6), _m.ceil(b * fps - 1e-6)
+    out = []
+    for n in range(n0, n1):
+        lo = a if n == n0 else (n - 0.5) / fps
+        hi = b if n == n1 - 1 else (n + 0.5) / fps
+        out.append((lo, hi, n / fps))
+    return out
+
+
 def frame_tags(k: dict[str, float], x: float, y: float, th: float, soft0: float = 0.0,
                centre: tuple[float, float] = (0.0, 0.0)) -> str:
     """Tags of one frame: the element is turned and scaled around its own centre (offset `centre` from \\pos)."""
@@ -329,7 +343,7 @@ def frame_tags(k: dict[str, float], x: float, y: float, th: float, soft0: float 
     rx = s * (cx * math.cos(th_rad) + cy * math.sin(th_rad))
     ry = s * (-cx * math.sin(th_rad) + cy * math.cos(th_rad))
     px, py = x + cx - rx + k["dx"] * th, y + cy - ry + k["dy"] * th
-    blur = max(0.0, (k["soft"] - soft0)) * 12
+    blur = max(0.0, (k["soft"] - soft0) - 0.1) * 12 if k["o"] >= 0.5 else 0.0   # soft edges of faint frames are noise
     tags = f"\\pos({px:.1f},{py:.1f})\\fscx{s * 100:.1f}\\fscy{s * 100:.1f}" + alpha_tag(k["o"])
     if abs(r) > 0.05:
         tags += f"\\frz{-r:.2f}"
@@ -357,16 +371,17 @@ def curve_events(cv: dict[str, Any], s_out: float, e_out: float, word_times: lis
 
     exit_len = min(length(cv["exit"]) / 1000, max(0.0, (e_out - s_out) * 0.5))
     main_b = e_out - exit_len
+    if exit_len > 0:   # the leave starts on a frame boundary
+        main_b = (math.floor(main_b * fps + 0.5) - 0.5) / fps
+        main_b = min(e_out, max(s_out, main_b))
     n_words = len(word_times)
     hidden = {i: "\\alpha&HFF&" for i in range(n_words)}
     if cv["unit"] == "group":
         enter_len = min(length(cv["enter"]) / 1000, max(0.0, main_b - s_out))
-        steps = round(enter_len * fps)
-        for k in range(steps):
-            a = s_out + k * frame
-            b = s_out + (k + 1) * frame if k < steps - 1 else s_out + enter_len
-            dialogue(a, b, frame_tags(at(cv["enter"], (k * frame) * 1000), x, y, th, soft0), body({}, round((a - s_out) * 1000)))
-        main_a = s_out + enter_len
+        steps = frame_steps(s_out, s_out + enter_len, fps)
+        for a, b, ft in steps:
+            dialogue(a, b, frame_tags(at(cv["enter"], (ft - s_out) * 1000), x, y, th, soft0), body({}, round((a - s_out) * 1000)))
+        main_a = steps[-1][1] if steps else s_out
         dialogue(main_a, main_b, f"\\pos({x:.1f},{y:.1f})", body({}, round((main_a - s_out) * 1000)))
     else:
         wc = cv["word_enter"] or cv["enter"]
@@ -387,16 +402,12 @@ def curve_events(cv: dict[str, Any], s_out: float, e_out: float, word_times: lis
         dialogue(s_out, main_b, f"\\pos({x:.1f},{y:.1f})", body(extra, 0))
         for i, t in enumerate(starts):
             end = min(main_b, t + wlen)
-            steps = round((end - t) * fps)
             only = {j: tag for j, tag in hidden.items() if j != i}
-            for k in range(steps):
-                a = t + k * frame
-                b = t + (k + 1) * frame if k < steps - 1 else end
-                dialogue(a, b, frame_tags(at(wc, k * frame * 1000), x, y, th, soft0, word_centres[i]),
+            for a, b, ft in frame_steps(t, end, fps):
+                dialogue(a, b, frame_tags(at(wc, (ft - t) * 1000), x, y, th, soft0, word_centres[i]),
                          body(only, round((a - s_out) * 1000)))
-    steps = round(exit_len * fps)
-    for k in range(steps):
-        a = main_b + k * frame
-        b = main_b + (k + 1) * frame if k < steps - 1 else e_out
-        dialogue(a, b, frame_tags(at(cv["exit"], (k + 1) * frame * 1000), x, y, th, soft0), body({}, round((a - s_out) * 1000)))
+    for a, b, ft in frame_steps(main_b, e_out, fps):
+        # keyframe 0 of the exit is the last still frame: the first frame after main_b shows keyframe time 1 frame
+        t_exit = (ft - main_b) * 1000 + 500 / fps if exit_len > 0 else 0
+        dialogue(a, b, frame_tags(at(cv["exit"], t_exit), x, y, th, soft0), body({}, round((a - s_out) * 1000)))
     return lines
