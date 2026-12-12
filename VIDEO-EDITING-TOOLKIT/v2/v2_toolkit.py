@@ -56,6 +56,9 @@ _espec.loader.exec_module(effects)  # type: ignore[union-attr]
 _tspec = importlib.util.spec_from_file_location("reel_transitions", HERE / "transitions.py")
 transitions = importlib.util.module_from_spec(_tspec)
 _tspec.loader.exec_module(transitions)  # type: ignore[union-attr]
+_rspec = importlib.util.spec_from_file_location("reel_ref_text", HERE / "ref_text.py")
+reftext = importlib.util.module_from_spec(_rspec)
+_rspec.loader.exec_module(reftext)  # type: ignore[union-attr]
 _fspec = importlib.util.spec_from_file_location("reel_subtitle_fit", HERE / "subtitle_fit.py")
 subfit = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(subfit)  # type: ignore[union-attr]
@@ -939,9 +942,19 @@ def command_style_samples(args: argparse.Namespace) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     base = vt.load_json(Path(args.plan).expanduser().resolve())
     styles = args.styles.split(",") if args.styles else list(look.library_styles.STYLES)
+    custom = None
+    if getattr(args, "custom", None):
+        custom = vt.load_json(Path(args.custom).expanduser().resolve())
+    elif (base.get("look") or {}).get("custom"):
+        custom = base["look"]["custom"]
     for st in styles:
-        if st not in look.PRESETS or st == "custom":
-            raise ToolkitError(f"Unknown subtitle style for samples: {st}")
+        if st not in look.PRESETS or (st == "custom" and not custom):
+            raise ToolkitError(f"Unknown subtitle style for samples: {st}" + (" (custom needs --custom or look.custom in the plan)" if st == "custom" else ""))
+    if custom:
+        try:
+            custom = look.custom_style(custom)
+        except ValueError as exc:
+            raise ToolkitError(str(exc)) from exc
     try:
         look.accent_colors(args.accent)
     except ValueError as exc:
@@ -953,6 +966,8 @@ def command_style_samples(args: argparse.Namespace) -> None:
             plan.pop(key, None)
         plan["look"] = {**(plan.get("look") or {}), "subtitle_preset": st, "accent": args.accent}
         plan["look"].pop("custom", None)
+        if st == "custom":
+            plan["look"]["custom"] = custom
         tmp_plan = out_dir / f".{st}.plan.json"
         tmp_plan.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
         full = out_dir / f".{st}.full.mp4"
@@ -1376,8 +1391,42 @@ def build_parser() -> argparse.ArgumentParser:
     ss.add_argument("--at", type=float, default=0.0, help="Start of the sample on the reel timeline, seconds")
     ss.add_argument("--length", type=float, default=5.0)
     ss.add_argument("--workspace")
+    ss.add_argument("--custom", help="JSON file with a custom look (e.g. from ref-look/ref-motion) for the style custom")
     ss.add_argument("--out-dir", required=True)
     ss.set_defaults(func=command_style_samples)
+    rl = sub.add_parser("ref-look", help="Measure the subtitle look of a reference frame and find the font: a custom look")
+    rl.add_argument("--input", required=True, help="reference video (gitignored job/refs/)")
+    rl.add_argument("--at", type=float, required=True, help="a moment the subtitle is fully visible and still")
+    rl.add_argument("--box", required=True, help="x,y,w,h fractions of the frame around the subtitle block (small margin)")
+    rl.add_argument("--empty-at", type=float, help="a moment with no subtitle in that box (better plate and shadow)")
+    rl.add_argument("--text", help="the first line exactly as written in the reference: only to compare font shapes")
+    rl.add_argument("--fonts", default="all", help="library | all | comma-separated Google Fonts families")
+    rl.add_argument("--font-file", action="append", default=[], help="the person's own font file (licensed); repeatable")
+    rl.add_argument("--out-dir", required=True)
+    rl.set_defaults(func=command_ref_look)
+    rm = sub.add_parser("ref-motion", help="Measure how the reference subtitle appears, moves and leaves: a keyframe curve")
+    rm.add_argument("--input", required=True)
+    rm.add_argument("--start", type=float, required=True, help="start of the stretch: a little before the text appears")
+    rm.add_argument("--duration", type=float, required=True)
+    rm.add_argument("--box", required=True, help="x,y,w,h fractions: the whole area the text moves in")
+    rm.add_argument("--empty-at", type=float, help="moment with no text in the box (default: the start)")
+    rm.add_argument("--steady-at", type=float, required=True, help="moment the text is fully in place (after the entrance)")
+    rm.add_argument("--timing", choices=("speech", "fixed"), default="speech",
+                    help="word unit: words appear when spoken (speech) or with the reference intervals (fixed)")
+    rm.add_argument("--look", help="custom look JSON from ref-look: the curve is added to it")
+    rm.add_argument("--out-dir", required=True)
+    rm.set_defaults(func=command_ref_motion)
+    rc = sub.add_parser("ref-compare", help="Same stretch of the reference and of the person's sample: curves and frames side by side")
+    for side in ("ref", "sample"):
+        rc.add_argument(f"--{side}", required=True)
+        rc.add_argument(f"--{side}-start", type=float, required=True)
+        rc.add_argument(f"--{side}-box", required=True)
+        rc.add_argument(f"--{side}-empty-at", type=float)
+        rc.add_argument(f"--{side}-steady-at", type=float, required=True)
+    rc.add_argument("--duration", type=float, required=True)
+    rc.add_argument("--frames", type=int, default=8)
+    rc.add_argument("--out-dir", required=True)
+    rc.set_defaults(func=command_ref_compare)
     pd = sub.add_parser("page-data", help="Everything the review page needs for one version: clean copy, subtitles, styles, cuts")
     pd.add_argument("--input", required=True)
     pd.add_argument("--plan", required=True, help="edit plan of this version")
@@ -1429,6 +1478,237 @@ def build_parser() -> argparse.ArgumentParser:
     se.add_argument("--output", required=True)
     se.set_defaults(func=command_suggest_effects)
     return parser
+
+
+# ---------------------------------------------------------------- copy the subtitle look and motion of a reference
+
+def _box_arg(text: str) -> list[float]:
+    try:
+        vals = [float(v) for v in text.split(",")]
+    except ValueError as exc:
+        raise ToolkitError("box must be x,y,w,h fractions, e.g. 0.1,0.6,0.8,0.15") from exc
+    if len(vals) != 4:
+        raise ToolkitError("box must be x,y,w,h fractions, e.g. 0.1,0.6,0.8,0.15")
+    return vals
+
+
+def _outer_ring(src: Path, t: float, box: list[float]) -> Any:
+    """Pixels of a thin band just outside the box (or as close as the frame allows)."""
+    x, y, w, h = box
+    pad = 0.02
+    big = [max(0.0, x - pad), max(0.0, y - pad), min(1 - max(0.0, x - pad), w + 2 * pad), min(1 - max(0.0, y - pad), h + 2 * pad)]
+    arr = reftext.frame_at(src, t, big)
+    ring = arr.copy()
+    hh, ww = arr.shape[:2]
+    band = max(2, int(min(hh, ww) * 0.08))
+    return reftext.np.concatenate([arr[:band].reshape(-1, 3), arr[-band:].reshape(-1, 3),
+                                   arr[:, :band].reshape(-1, 3), arr[:, -band:].reshape(-1, 3)])
+
+
+def command_ref_look(args: argparse.Namespace) -> None:
+    """Look of the reference subtitle on the 1080x1920 canvas: colours, outline, shadow, plate, size, place and font.
+
+    Writes look.json (a custom look for look.custom), report.json (all measurements and the font ranking),
+    crop.png (the measured block) and fonts.png (the reference line above the best fonts drawn the same size)."""
+    src = Path(args.input).expanduser().resolve()
+    out = Path(args.out_dir).expanduser().resolve(); out.mkdir(parents=True, exist_ok=True)
+    box = _box_arg(args.box)
+    try:
+        info = reftext.probe(src)
+        img = reftext.frame_at(src, args.at, box)
+        empty = reftext.frame_at(src, args.empty_at, box) if args.empty_at is not None else None
+        outer_img, outer_empty = _outer_ring(src, args.at, box), None
+        if args.empty_at is not None:
+            outer_empty = _outer_ring(src, args.empty_at, box)
+        moving = outer_empty is not None and float(abs(outer_img.astype("float32") - outer_empty.astype("float32")).mean()) > 10
+        m = reftext.measure_look(img, empty, outer_img, moving)
+        if moving:
+            m.setdefault("notes", []).append("the picture behind the subtitle moves: plate and shadow measured without the empty frame")
+    except reftext.RefError as exc:
+        raise ToolkitError(str(exc)) from exc
+    masks = m.pop("_masks")
+    k = 1920 / info["height"]            # reference pixels -> reel canvas pixels (height-based, 9:16 reel)
+    bx = reftext.box_px(box, info["width"], info["height"])
+    custom: dict[str, Any] = {"color": m["text_color"], "align": m.get("align", "center"),
+                              "plate": "line" if m["plate"] else "none"}
+    if m["plate"]:
+        custom["plate_color"] = m["plate_color"]
+        custom["plate_opacity"] = max(0.2, m.get("plate_opacity_estimate", 1.0))
+    else:
+        custom["outline_px"] = round(min(30, m["outline_px"] * k), 1)
+        if m.get("outline_color"):
+            custom["outline_color"] = m["outline_color"]
+        sx, sy = m["shadow_offset_px"]
+        if sx or sy:
+            custom["shadow_x"], custom["shadow_y"] = round(sx * k, 1), round(sy * k, 1)
+            custom["shadow_color"] = m.get("shadow_color") or m.get("outline_color", "#000000")
+            if m.get("shadow_alpha") is not None:
+                custom["shadow_alpha"] = m["shadow_alpha"]
+    blk = m.get("block_px")
+    if blk:
+        cx = (bx[0] + (blk["left"] + blk["right"]) / 2) / info["width"]
+        cy = (bx[1] + (blk["top"] + blk["bottom"]) / 2) / info["height"]
+        if custom["align"] == "left":
+            cx = (bx[0] + blk["left"]) / info["width"]
+        custom["center"] = [round(min(0.99, max(0.01, cx)), 4), round(min(0.99, max(0.01, cy)), 4)]
+    report: dict[str, Any] = {"measured": m, "scale_to_reel": round(k, 3), "fonts": []}
+    reftext.Image.fromarray(img).save(out / "crop.png")
+    if args.text:
+        fill = masks["fill"]
+        if blk and m["lines"] > 1:     # first line only
+            rows = fill.any(1).nonzero()[0]
+            first_end = next((int(r) for r, nxt in zip(rows, rows[1:]) if nxt - r > 2), int(rows[-1]))
+            fill = fill[: first_end + 1]
+        families = None if args.fonts in ("all", "library") else [f.strip() for f in args.fonts.split(",")]
+        cands = reftext.candidates(google=args.fonts != "library", families=families,
+                                   own=[Path(f).expanduser().resolve() for f in args.font_file])
+        if m.get("outline_px"):
+            # the soft edge pixels of the letters blend into the outline colour: give them back to the letters
+            fill = reftext._shift_any(fill) & masks["text"] if hasattr(masks["text"], "shape") else fill
+        ranked = reftext.match_font(fill, args.text, cands)
+        report["fonts"] = [{k2: v for k2, v in r.items()} for r in ranked]
+        if ranked:
+            best = ranked[0]
+            weight = best["weight"] or 400
+            if best["source"] == "google" or best["source"] == "own":
+                subprocess.run(["fc-cache", "-f", str(Path(best["file"]).parent)], capture_output=True, check=False)
+            custom["family"] = best.get("name") or best["family"]
+            custom["weight"] = int(weight)
+            try:
+                tmp = Path(tempfile.mkdtemp(prefix="cal-"))
+                custom["size_px"] = reftext.calibrate_size(custom["family"], args.text,
+                                                           m["line_height_px"] * k, tmp)
+                shutil.rmtree(tmp, ignore_errors=True)
+            except reftext.RefError as exc:
+                report["notes"] = [f"size not calibrated: {exc}"]
+            # sheet: the reference line, then the best fonts at the same height
+            line = reftext._crop(fill)
+            rows_img = [reftext.Image.fromarray((~line).astype("uint8") * 255).convert("RGB")]
+            for r in ranked[:3]:
+                g = reftext._glyph_mask(args.text, r)
+                rows_img.append(reftext.Image.fromarray((~g).astype("uint8") * 255).convert("RGB"))
+            hh = 90
+            rows_img = [im.resize((max(1, round(im.width * hh / im.height)), hh)) for im in rows_img]
+            sheet = reftext.Image.new("RGB", (max(im.width for im in rows_img) + 20, (hh + 12) * len(rows_img) + 10), "white")
+            for i, im in enumerate(rows_img):
+                sheet.paste(im, (10, 10 + i * (hh + 12)))
+            sheet.save(out / "fonts.png")
+    else:
+        report["notes"] = report.get("notes", []) + ["no --text: font not matched; give the first line to match the font"]
+    try:
+        custom = look.custom_style(custom)
+    except ValueError as exc:
+        raise ToolkitError(f"measured look is out of range: {exc}") from exc
+    (out / "look.json").write_text(json.dumps(custom, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    best = report["fonts"][0] if report["fonts"] else None
+    print(f"Look: text {custom['color']}, " + (f"plate {custom.get('plate_color')}" if custom["plate"] == "line"
+          else f"outline {custom.get('outline_px', 0)} px {custom.get('outline_color', '')}")
+          + (f", shadow {custom.get('shadow_x')},{custom.get('shadow_y')}" if custom.get("shadow_x") is not None else "")
+          + f", {m['lines']} line(s), align {custom['align']}"
+          + (f", font {custom.get('family')} (score {best['score']}), size {custom.get('size_px')}" if best else ""))
+    print(f"Wrote {out / 'look.json'}, report.json, crop.png" + (", fonts.png" if best else "") + " — check crop.png and fonts.png by eye")
+
+
+def _track_stretch(src: Path, start: float, duration: float, box: list[float], empty_at: float | None,
+                   steady_at: float) -> tuple[dict[str, Any], Any, int]:
+    stack, fps, _ = reftext.frames(src, start, duration, box)
+    empty = reftext.frame_at(src, empty_at, box) if empty_at is not None else stack[0]
+    steady_i = max(0, min(len(stack) - 1, round((steady_at - start) * fps)))
+    lk = reftext.measure_look(stack[steady_i], empty)
+    fill = [int(lk["text_color"][i:i + 2], 16) for i in (1, 3, 5)]
+    tr = reftext.track(stack, empty, steady_i, fps, fill)
+    mask = tr.pop("_steady_mask")
+    spans = reftext.word_spans(mask, tr["text_height_px"])
+    if len(spans) > 1 and lk.get("lines", 1) == 1:
+        tr = reftext.track(stack, empty, steady_i, fps, fill, spans)
+        tr.pop("_steady_mask", None)
+    return tr, stack, steady_i
+
+
+def command_ref_motion(args: argparse.Namespace) -> None:
+    """Keyframe curve of the reference subtitle: whole text and every word, enter and exit.
+
+    Writes motion.json ({"curve": ...} for look.custom.motion), track.json (every frame) and, with --look,
+    look-with-motion.json (the custom look with this motion, ready for style-samples --custom)."""
+    src = Path(args.input).expanduser().resolve()
+    out = Path(args.out_dir).expanduser().resolve(); out.mkdir(parents=True, exist_ok=True)
+    try:
+        info = reftext.probe(src)
+        tr, _, steady_i = _track_stretch(src, args.start, args.duration, _box_arg(args.box), args.empty_at, args.steady_at)
+    except reftext.RefError as exc:
+        raise ToolkitError(str(exc)) from exc
+    summ = reftext.summarize(tr, steady_i)
+    k = 1920 / info["height"]
+    curve: dict[str, Any] = {"unit": summ["unit"], "timing": args.timing, "enter": summ["enter"], "exit": summ["exit"],
+                             "text_height": round(min(600, max(8, summ["text_height_px"] * k)), 1)}
+    if summ["unit"] == "word" and tr.get("words"):
+        w0 = tr["words"][0]["curve"]
+        first = next((i for i, f in enumerate(w0) if f.get("o", 0) > 0.03), 0)
+        steady = next((i for i in range(first, len(w0)) if w0[i].get("o", 0) >= 0.97
+                       and abs(w0[i].get("dy", 0)) < 0.03 and abs(w0[i].get("s", 1) - 1) < 0.03), len(w0) - 1)
+        seg = [f for f in w0[first: steady + 1] if "dx" in f]
+        if seg:
+            t0 = seg[0]["t"]
+            curve["word_enter"] = [{**f, "t": f["t"] - t0} for f in seg]
+        curve["stagger_ms"] = summ["stagger"]["appear_ms"] if summ["stagger"] else None
+    try:
+        motion = look.motion.motion_style({"curve": curve, "note": f"{src.name} {args.start:.2f}–{args.start + args.duration:.2f} s"})
+    except ValueError as exc:
+        raise ToolkitError(f"measured motion is out of range: {exc}") from exc
+    (out / "motion.json").write_text(json.dumps(motion, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "track.json").write_text(json.dumps(tr, ensure_ascii=False), encoding="utf-8")
+    if args.look:
+        lk = vt.load_json(Path(args.look).expanduser().resolve())
+        lk["motion"] = motion
+        (out / "look-with-motion.json").write_text(json.dumps(look.custom_style(lk), ensure_ascii=False, indent=2), encoding="utf-8")
+    print(look.motion.describe(motion))
+    print(f"Wrote {out / 'motion.json'}" + (", look-with-motion.json" if args.look else "") + ", track.json")
+
+
+def command_ref_compare(args: argparse.Namespace) -> None:
+    """Reference vs the person's sample over the same stretch: curve difference numbers and a frame sheet.
+
+    compare.json: mean differences of opacity, offset (text heights), scale and rotation for enter and exit;
+    compare.png: row 1 the reference, row 2 the sample, the same moments from the start of each stretch."""
+    out = Path(args.out_dir).expanduser().resolve(); out.mkdir(parents=True, exist_ok=True)
+    res: dict[str, Any] = {}
+    curves = {}
+    try:
+        for side in ("ref", "sample"):
+            src = Path(getattr(args, side)).expanduser().resolve()
+            tr, _, steady_i = _track_stretch(src, getattr(args, f"{side}_start"), args.duration,
+                                            _box_arg(getattr(args, f"{side}_box")), getattr(args, f"{side}_empty_at"),
+                                            getattr(args, f"{side}_steady_at"))
+            curves[side] = reftext.summarize(tr, steady_i)
+    except reftext.RefError as exc:
+        raise ToolkitError(str(exc)) from exc
+    res["enter"] = reftext.curve_distance(curves["ref"]["enter"], curves["sample"]["enter"])
+    res["exit"] = reftext.curve_distance(curves["ref"]["exit"], curves["sample"]["exit"])
+    res["unit"] = [curves["ref"]["unit"], curves["sample"]["unit"]]
+    worst = max(res["enter"]["o"], res["enter"]["s"], res["enter"]["dx"], res["enter"]["dy"],
+                res["exit"]["o"], res["exit"]["s"], res["exit"]["dx"], res["exit"]["dy"])
+    res["verdict"] = "close" if worst <= 0.08 and res["unit"][0] == res["unit"][1] else "differs"
+    (out / "compare.json").write_text(json.dumps(res, ensure_ascii=False, indent=2), encoding="utf-8")
+    rows = []
+    for side in ("ref", "sample"):
+        src = Path(getattr(args, side)).expanduser().resolve()
+        info = reftext.probe(src)
+        x, y, w, h = reftext.box_px(_box_arg(getattr(args, f"{side}_box")), info["width"], info["height"])
+        png = out / f".{side}-row.png"
+        vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{getattr(args, side + '_start'):.3f}",
+                "-t", f"{args.duration:.3f}", "-i", str(src), "-vf",
+                f"crop={w}:{h}:{x}:{y},fps={args.frames}/{args.duration:.3f},scale=300:-2,"
+                f"pad=304:ih+4:2:2:white,tile={args.frames}x1", "-frames:v", "1", str(png)])
+        rows.append(png)
+    vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(rows[0]), "-i", str(rows[1]), "-filter_complex",
+            "[0:v][1:v]scale2ref=iw:ih*main_h/main_h[a][b];[a][b]vstack" if False else
+            "[1:v][0:v]scale2ref[b][a];[a][b]vstack", "-frames:v", "1", str(out / "compare.png")])
+    for r in rows:
+        r.unlink(missing_ok=True)
+    print(f"Enter: opacity {res['enter']['o']}, offset {res['enter']['dx']}/{res['enter']['dy']}, scale {res['enter']['s']}, "
+          f"turn {res['enter']['r']}; exit: opacity {res['exit']['o']}, scale {res['exit']['s']}; unit {res['unit']} — {res['verdict']}")
+    print(f"Wrote {out / 'compare.json'}, compare.png (row 1 reference, row 2 sample)")
 
 
 def main() -> int:

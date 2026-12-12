@@ -209,12 +209,24 @@ WORD_SIZES = (1.0, 1.3, 1.6)
 WORD_KEY = re.compile(r"^(\d{1,4}):(\d{1,3})$")
 
 
+FAMILY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._'-]{0,59}$")
+# exact look copied from a reference (ref-look): optional numbers that override the simple settings
+EXACT = {"size_px": (10, 400), "outline_px": (0, 30), "shadow_x": (-40, 40), "shadow_y": (-40, 40),
+         "shadow_alpha": (0, 1), "spacing": (-10, 40), "plate_padding": (0, 60)}
+
+
 def custom_style(raw: dict[str, Any] | None) -> dict[str, Any]:
     """Validated settings of the page's «Свій вигляд» constructor (unknown keys ignored)."""
     c = {**CUSTOM_DEFAULT, **(raw or {})}
+    family = c.get("family")
+    if family is not None and not FAMILY.match(str(family)):
+        raise ValueError("custom.family must be a font family name (letters, digits, spaces)")
     if c["font"] not in CUSTOM_FONTS:
         raise ValueError(f"custom.font must be one of {', '.join(CUSTOM_FONTS)}")
-    if int(c["weight"]) not in (300, 600, 900):
+    if family is not None:
+        if int(c["weight"]) not in range(100, 1000, 100):
+            raise ValueError("custom.weight must be 100..900 in steps of 100")
+    elif int(c["weight"]) not in (300, 600, 900):
         raise ValueError("custom.weight must be 300, 600 or 900")
     for key in ("color", "plate_color"):
         if not HEX_COLOR.match(str(c[key])):
@@ -235,10 +247,52 @@ def custom_style(raw: dict[str, Any] | None) -> dict[str, Any]:
            "outline": int(c["outline"]), "shadow": bool(c["shadow"]), "plate": c["plate"],
            "plate_color": str(c["plate_color"]).upper(), "plate_opacity": round(float(c["plate_opacity"]), 2),
            "position": c["position"], "align": c["align"], "highlight": bool(c["highlight"])}
+    if family is not None:
+        out["family"] = str(family)
+    for key, (lo, hi) in EXACT.items():
+        if c.get(key) is not None:
+            v = float(c[key])
+            if not lo <= v <= hi:
+                raise ValueError(f"custom.{key} must be between {lo} and {hi}")
+            out[key] = round(v, 2)
+    for key in ("outline_color", "shadow_color"):
+        if c.get(key) is not None:
+            if not HEX_COLOR.match(str(c[key])):
+                raise ValueError(f"custom.{key} must be #RRGGBB")
+            out[key] = str(c[key]).upper()
+    if c.get("center") is not None:
+        cx, cy = (float(v) for v in c["center"])
+        if not (0 < cx < 1 and 0 < cy < 1):
+            raise ValueError("custom.center must be [x, y] fractions of the frame")
+        out["center"] = [round(cx, 4), round(cy, 4)]
     mo = motion.motion_style(c.get("motion"))
     if mo:
         out["motion"] = mo
     return out
+
+
+def font_name(c: dict[str, Any]) -> str:
+    return c["family"] if c.get("family") else CUSTOM_FONTS[c["font"]][c["weight"]]
+
+
+def font_path(c: dict[str, Any]) -> str | None:
+    """The font file libass uses for this look (found by its full name; for measuring word widths)."""
+    import subprocess
+    name = font_name(c)
+    try:
+        out = subprocess.run(["fc-list", "-f", "%{file}|%{fullname}|%{family}\n"], capture_output=True, text=True,
+                             check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    for line in out.splitlines():
+        file, full, fam = (line.split("|") + ["", ""])[:3]
+        if name in full.split(",") or name == full:
+            return file
+    for line in out.splitlines():
+        file, full, fam = (line.split("|") + ["", ""])[:3]
+        if name in fam.split(","):
+            return file
+    return None
 
 
 def word_styles(raw: dict[str, Any] | None) -> dict[tuple[int, int], dict[str, Any]]:
@@ -302,22 +356,50 @@ def _custom_ass(subtitles: dict[str, Any], transcript: dict[str, Any] | None, co
                 to_out: Callable[[float], float], ass_time: Callable[[float], str], esc: Callable[[str], str],
                 colours: dict[str, str], c: dict[str, Any], words: dict[tuple[int, int], dict[str, Any]],
                 fps: int = 30) -> str:
-    font = CUSTOM_FONTS[c["font"]][c["weight"]]
-    base = CUSTOM_BASE * font_scale(c["font"])
+    font = font_name(c)
+    base = c.get("size_px") or CUSTOM_BASE * font_scale(c["font"])
     acc, text_col = ass_color(colours["hex"]), ass_color(c["color"])
     bold = 1 if (c["font"] == "serif" and c["weight"] == 900) else 0
+    if c.get("family"):
+        bold = 0             # the full font name (e.g. "Rubik ExtraBold") already picks the weight
     align = {("low", "center"): 2, ("low", "left"): 1, ("middle", "center"): 5, ("middle", "left"): 4,
              ("high", "center"): 8, ("high", "left"): 7}[(c["position"], c["align"])]
+    if c.get("center"):
+        align = 4 if c["align"] == "left" else 5
     margin_v = {"low": int(config.get("subtitles", {}).get("margin_v", 500)), "middle": 0, "high": 300}[c["position"]]
     if c["plate"] == "line":
         alpha = round((1 - c["plate_opacity"]) * 255)
         box = ass_color(c["plate_color"], alpha)
-        style = f"Style: C,{font},{round(base)},{text_col},{text_col},{box},{box},{bold},0,3,12,0,{align},{SIDE},{SIDE},{margin_v},1"
+        pad = c.get("plate_padding", 12)
+        style = f"Style: C,{font},{round(base)},{text_col},{text_col},{box},{box},{bold},0,3,{pad},0,{align},{SIDE},{SIDE},{margin_v},1"
     else:
-        outline = {0: 0, 1: 2.5, 2: 5}[c["outline"]]
+        outline = c["outline_px"] if c.get("outline_px") is not None else {0: 0, 1: 2.5, 2: 5}[c["outline"]]
         shadow = 2 if c["shadow"] else 0
-        style = f"Style: C,{font},{round(base)},{text_col},{text_col},&H00141414,&H8C000000,{bold},0,1,{outline},{shadow},{align},{SIDE},{SIDE},{margin_v},1"
+        ol_col = ass_color(c["outline_color"]) if c.get("outline_color") else "&H00141414"
+        sh_col = (ass_color(c["shadow_color"], round((1 - c.get("shadow_alpha", 0.55)) * 255)) if c.get("shadow_color")
+                  else "&H8C000000")
+        style = f"Style: C,{font},{round(base)},{text_col},{text_col},{ol_col},{sh_col},{bold},0,1,{outline},{shadow},{align},{SIDE},{SIDE},{margin_v},1"
     lines = _ass_header([style])
+    # exact shadow offset and letter spacing go on every text run (also after {\r})
+    lead = ""
+    if c.get("shadow_x") is not None or c.get("shadow_y") is not None:
+        lead += f"\\xshad{c.get('shadow_x', 0)}\\yshad{c.get('shadow_y', 0)}"
+    if c.get("spacing"):
+        lead += f"\\fsp{c['spacing']}"
+    centre = (c["center"][0] * W if c["align"] != "left" else SIDE, c["center"][1] * H) if c.get("center") else None
+
+    def finish(ass_lines: list[str]) -> str:
+        out = []
+        for ln in ass_lines:
+            if ln.startswith("Dialogue:"):
+                head, text = ln.split(",,0,0,0,,", 1)
+                if centre and "\\pos(" not in text:
+                    text = f"{{\\pos({centre[0]:.1f},{centre[1]:.1f})}}" + text
+                if lead:
+                    text = "{" + lead + "}" + text.replace("{\\r}", "{\\r" + lead + "}")
+                ln = head + ",,0,0,0,," + text
+            out.append(ln)
+        return "\n".join(out) + "\n"
 
     def word(tok: dict[str, Any], key: tuple[int, int], current: bool) -> str:
         ws = words.get(key)
@@ -346,10 +428,10 @@ def _custom_ass(subtitles: dict[str, Any], transcript: dict[str, Any] | None, co
         m = dict(c["motion"])
         if c["highlight"] and m["after"] == "none":
             m["after"] = "karaoke"
-        pos = motion.anchor(c["position"], c["align"], margin_v, SIDE, W, H)
+        pos = centre or motion.anchor(c["position"], c["align"], margin_v, SIDE, W, H)
         reset = f"\\fn{font}\\fs{round(base)}\\c{text_col}\\b{bold}\\i0"
 
-        def moving_word(tok: dict[str, Any], key: tuple[int, int], a: int, b: int, w: int) -> str:
+        def moving_word(tok: dict[str, Any], key: tuple[int, int], a: int, b: int, w: int, extra: str = "") -> str:
             # explicit full state instead of {\\r}: \\r would also undo the subtitle's own pop or slide tags
             ws = words.get(key)
             st = tok["style"]
@@ -368,7 +450,8 @@ def _custom_ass(subtitles: dict[str, Any], transcript: dict[str, Any] | None, co
                 colour = acc if ws["color"] == "accent" else text_col if ws["color"] == "text" else ass_color(ws["color"])
             tags.append(f"\\c{colour}")
             tags.append(_word_override(ws, base, acc, text_col))
-            tags.append(motion.token_tags(m, a, b, w, st in EMPHASIS, acc, colour))
+            tags.append(motion.token_tags(m if not m.get("curve") else {**m, "unit": "group"}, a, b, w, st in EMPHASIS, acc, colour))
+            tags.append(extra)
             text = tok["text"].upper() if (ws and ws.get("upper")) or (st == "gold" and c["accent_mode"] == "caps") else tok["text"]
             if m["unit"] == "letter":
                 return "{" + "".join(tags) + "}" + motion.letters(m, text, a, b, w, esc)
@@ -383,10 +466,26 @@ def _custom_ass(subtitles: dict[str, Any], transcript: dict[str, Any] | None, co
             rel = [round((t - s_out) * 1000) for t in starts]
             ends = rel[1:] + [round((e_out - s_out) * 1000)]
 
+            if m.get("curve"):
+                cv = m["curve"]
+                th = cv["text_height"] or base * 0.72
+                breaks, word_centres = _layout([t["text"] for t in toks], c, base, th, (c["align"] == "left"))
+
+                def cbody(extra: dict[int, str], w: int, toks=toks, n=n, rel=rel, ends=ends, breaks=breaks) -> str:
+                    parts = []
+                    for i, t in enumerate(toks):
+                        if i:
+                            parts.append("\\N" if i in breaks else " ")
+                        parts.append(moving_word(t, (n, i), rel[i], ends[i], w, extra.get(i, "")))
+                    return "".join(parts)
+                anchor_pos = pos if c.get("center") else (pos[0], _centre_y(c, margin_v, len(breaks) + 1, th))
+                lines += motion.curve_events(cv, s_out, e_out, starts, cbody, anchor_pos, word_centres, th, fps, ass_time)
+                continue
+
             def body(w: int, toks=toks, n=n, rel=rel, ends=ends) -> str:
                 return " ".join(moving_word(t, (n, i), rel[i], ends[i], w) for i, t in enumerate(toks))
             lines += motion.segment_events(m, s_out, e_out, starts, body, pos, fps, ass_time)
-        return "\n".join(lines) + "\n"
+        return finish(lines)
 
     for seg in word_timings(subtitles, transcript):
         toks, n = seg["tokens"], seg["n"]
@@ -406,7 +505,57 @@ def _custom_ass(subtitles: dict[str, Any], transcript: dict[str, Any] | None, co
             body = " ".join(word(t, (n, j), j == i) for j, t in enumerate(toks))
             fade = "{\\fad(80,0)}" if i == 0 else ""
             lines.append(f"Dialogue: 0,{ass_time(a)},{ass_time(b)},C,,0,0,0,,{fade}{body}")
-    return "\n".join(lines) + "\n"
+    return finish(lines)
+
+
+def _centre_y(c: dict[str, Any], margin_v: int, n_lines: int, th: float) -> float:
+    """Centre of the text block for the simple positions (the curve path draws around the block centre)."""
+    block = n_lines * th * 1.45
+    return {"low": H - margin_v - block / 2, "middle": H / 2, "high": margin_v + block / 2}[c["position"]]
+
+
+def _layout(words: list[str], c: dict[str, Any], size: float, th: float, left: bool) -> tuple[set[int], list[tuple[float, float]]]:
+    """Line breaks (word indexes that start a new line) and every word's centre relative to the block anchor
+    (centre, or left-middle for left alignment), measured with the same font file libass uses."""
+    from PIL import ImageFont
+    path = font_path(c)
+    widths: list[float]
+    space: float
+    line_h = th * 1.45
+    try:
+        if not path:
+            raise OSError
+        probe_font = ImageFont.truetype(path, 100)
+        asc, desc = probe_font.getmetrics()
+        pil = ImageFont.truetype(path, max(1, round(size * 100 / max(1, asc + desc))))
+        widths = [pil.getlength(w) for w in words]
+        space = pil.getlength(" ")
+        line_h = size
+    except OSError:
+        widths = [len(w) * size * 0.55 for w in words]
+        space = size * 0.3
+    if c.get("spacing"):
+        widths = [w + c["spacing"] * len(t) for w, t in zip(widths, words)]
+    limit = W - 2 * SIDE
+    lines: list[list[int]] = [[]]
+    cur = 0.0
+    for i, w in enumerate(widths):
+        need = w if not lines[-1] else cur + space + w
+        if lines[-1] and need > limit:
+            lines.append([i]); cur = w
+        else:
+            lines[-1].append(i); cur = need
+    breaks = {ln[0] for ln in lines[1:]}
+    centres: list[tuple[float, float]] = [(0.0, 0.0)] * len(words)
+    n = len(lines)
+    for li, ln in enumerate(lines):
+        total = sum(widths[i] for i in ln) + space * (len(ln) - 1)
+        x = 0.0 if left else -total / 2
+        y = (li - (n - 1) / 2) * line_h
+        for i in ln:
+            centres[i] = (x + widths[i] / 2, y)
+            x += widths[i] + space
+    return breaks, centres
 
 
 def subtitle_preset_ass(preset: str, subtitles: dict[str, Any], transcript: dict[str, Any] | None,
@@ -625,7 +774,7 @@ def required_fonts(preset: str, custom: dict[str, Any] | None = None,
                 need.add(CUSTOM_FONTS[ws["font"]][900 if ws.get("bold") else 600])
         if preset == "custom":
             c = custom_style(custom)
-            need |= {CUSTOM_FONTS[c["font"]][c["weight"]], "Great Vibes"}
+            need |= {font_name(c), "Great Vibes"}
             if c["accent_mode"] == "serif":
                 need.add("PT Serif")
         if preset in DESIGNER:
