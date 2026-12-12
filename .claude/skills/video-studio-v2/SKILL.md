@@ -61,13 +61,12 @@ The subtitle text and the style are approved in **chat**. The review page has no
 
 ## Subtitle style from a reference
 
-The person can send a screenshot of subtitles they like in chat (the page has no subtitle controls). Then:
-1. Set `status: working`. Download the picture with the Artifact tool, keep it in the gitignored job folder, and look at it.
-2. Describe in chat, in Ukrainian, what you take: the nearest font of the AI LAB library (Ukrainian letters), text and accent colour, weight, outline or shadow, plate, place in frame, number of lines, what is emphasised; and what will differ (a font that is not in the library, letter-by-letter, bouncing or 3D animation: name the nearest ready motion instead). Never claim an exact copy.
-3. Show it in chat on the person's video (`style-samples` with the custom look) before it goes into the reel.
-4. It goes into the reel only with the person's yes in chat. Offer once to save it as their style (`my_styles`). The reference itself never goes into the reel or into Git.
+The person can copy the subtitles of any reference **exactly**: look (font, size, colours, outline, shadow, plate, place) and motion (appearance, offset, scale, turn, word by word, exit). Never the other creator's words or music: the subtitle text always comes from the person's approved transcript. Fonts only legal ones: the AI LAB library, Google Fonts (OFL) or the person's own licensed font file; a paid or brand font without the person's file gets the nearest legal one, named as a substitute.
 
-A screenshot shows no motion. When the person wants the subtitle **animation** too, ask for a short video of the reference (Drive link or screen recording, same intake rules as references) and run step 4a «Анімація субтитрів» of `.claude/skills/video-studio/references/style-from-references.md`: every frame of 2–3 short stretches, then appearance, timing, motion, stacking, emphasis and exit, matched to the nearest of the four ready styles with an honest list of what will differ. The renderer only has the motion of the four ready styles; never promise the reference animation itself.
+1. Set `status: working`. Get the reference as a video (Drive link or screen recording, same intake rules as references; Instagram only as a screen recording). A screenshot gives the look only, no motion: then measure the look from it the same way (`ref-look` takes a frame of any video; for a picture, turn it into a one-second video with FFmpeg in the job folder).
+2. Measure and match with `ref-look`, `ref-motion` and check with `ref-compare`, as in step 4a of `.claude/skills/video-studio/references/style-from-references.md` (commands, files, limits). Look at `fonts.png` and the frames yourself before you show anything.
+3. Show it on the person's video (`style-samples --styles custom --custom <look-with-motion.json>`, only after the subtitle text approval) next to the reference frames (`compare.png`), with the measured numbers in words and an honest list of what will differ (gradients or textures inside letters, handwriting reveal, text behind the person, rounded plate corners, per-letter curves, 3D turns; accuracy about one frame and 1–2 px).
+4. It goes into the reel only with the person's yes in chat: `look.subtitle_preset: custom` and `look.custom` = the approved JSON; the reference fonts and colours replace the design system for these subtitles only after that yes. Offer once to save it as their style (`my_styles`). The reference itself, its frames and measurements stay in the gitignored `job/refs/` and never go into the reel or into Git.
 
 ## REEL AI STUDIO review page (primary review surface)
 

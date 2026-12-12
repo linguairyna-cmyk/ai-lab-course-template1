@@ -300,6 +300,117 @@ LIB_SUBS = {"version": 1, "language": "uk", "segments": [
                                          {"text": "і це нормально", "style": "normal"}]}]}
 
 
+class RefCopyTests(unittest.TestCase):
+    """Exact copy of a reference subtitle: measured look, keyframe motion and the comparison."""
+
+    SUBS = {"segments": [{"start": 0.5, "end": 2.0, "parts": [{"text": "Вчись щодня", "style": "normal"}]}]}
+
+    def ass(self, custom, subs=None):
+        return look.subtitle_preset_ass("custom", subs or self.SUBS, None, {}, lambda t: t, v2.vt.ass_time,
+                                        v2.vt.ass_escape, custom=custom, fps=30)
+
+    def test_exact_look_values_reach_the_style(self):
+        c = {"family": "DejaVu Sans Bold", "weight": 700, "color": "#FFD400", "size_px": 96, "outline_px": 6,
+             "outline_color": "#000000", "shadow_x": 4, "shadow_y": 4, "shadow_alpha": 0.5, "spacing": 2,
+             "center": [0.5, 0.7]}
+        ass = self.ass(c)
+        style = [l for l in ass.splitlines() if l.startswith("Style:")][0].split(",")
+        self.assertEqual(style[1], "DejaVu Sans Bold")    # the full name picks the weight
+        self.assertEqual(style[2], "96")
+        self.assertEqual(style[7], "0")                   # Bold field off with a full name
+        self.assertEqual(style[10], "6.0")                # outline px
+        self.assertIn("\\xshad4", ass)
+        self.assertIn("\\yshad4", ass)
+        self.assertIn("\\fsp2", ass)
+        self.assertIn("\\pos(540", ass)                    # centre of the reference block
+        for bad in ({"family": "Rubik; drop"}, {"family": "Rubik", "weight": 850}, {"size_px": 5},
+                    {"outline_px": 31}, {"center": [1.2, 0.5]}, {"outline_color": "black"}):
+            with self.assertRaises(ValueError, msg=bad):
+                look.custom_style(bad)
+
+    def test_motion_validation(self):
+        self.assertIsNone(look.motion.motion_style(None))
+        m = look.motion.motion_style({"unit": "word", "enter": "pop"})
+        self.assertEqual(m["enter"], "pop")
+        for bad in ({"unit": "line"}, {"unit": "word", "enter": "slide_up"}, {"enter_ms": 5000},
+                    {"curve": {"unit": "letter"}}, {"curve": {"enter": [{"t": 50}, {"t": 10}]}},
+                    {"curve": {"enter": [{"t": 0, "o": 2}]}}, {"curve": {"text_height": 2}}):
+            with self.assertRaises(ValueError, msg=bad):
+                look.motion.motion_style(bad)
+        cv = look.motion.motion_style({"curve": {"enter": [{"t": 0, "o": 0, "dy": 0.5}, {"t": 100, "o": 1}]}})["curve"]
+        self.assertEqual(cv["enter"][0]["s"], 1.0)        # missing keys take their defaults
+        mid = look.motion.at(cv["enter"], 50)
+        self.assertAlmostEqual(mid["o"], 0.5)
+        self.assertAlmostEqual(mid["dy"], 0.25)
+
+    def test_frame_steps_cover_every_frame_once(self):
+        steps = look.motion.frame_steps(0.5, 0.7, 30)
+        self.assertEqual([round(ft * 30) for _, _, ft in steps], [15, 16, 17, 18, 19, 20])
+        self.assertAlmostEqual(steps[0][0], 0.5)
+        self.assertAlmostEqual(steps[-1][1], 0.7)
+        for (_, b, _), (a, _, _) in zip(steps, steps[1:]):
+            self.assertAlmostEqual(a, b)                  # no gaps, no overlaps
+        self.assertEqual(look.motion.frame_steps(1.0, 1.0, 30), [])
+
+    def test_group_curve_draws_one_event_per_frame(self):
+        curve = {"unit": "group", "enter": [{"t": 0, "o": 0, "s": 0.6, "dy": 0.8}, {"t": 200, "o": 1, "s": 1, "dy": 0}],
+                 "exit": [{"t": 0, "o": 1}, {"t": 100, "o": 0}], "text_height": 70}
+        ass = self.ass({"family": "DejaVu Sans Bold", "center": [0.5, 0.7], "motion": {"curve": curve}})
+        lines = [l for l in ass.splitlines() if l.startswith("Dialogue:")]
+        self.assertGreaterEqual(len(lines), 6 + 1 + 3)   # 6 enter frames, the still text, ~3 exit frames
+        self.assertIn("\\fscx60.0", lines[0])             # starts small
+        self.assertIn("\\alpha&HFF&", lines[0])           # and invisible
+        self.assertTrue(any("\\fscx100.0" in l for l in lines[1:8]))
+        self.assertEqual(sum(l.count("Вчись") for l in lines), len(lines))   # the approved words, unchanged
+
+    def test_word_curve_hides_the_other_words(self):
+        curve = {"unit": "word", "timing": "fixed", "stagger_ms": [0, 300],
+                 "word_enter": [{"t": 0, "o": 0}, {"t": 100, "o": 1}], "text_height": 70}
+        ass = self.ass({"family": "DejaVu Sans Bold", "center": [0.5, 0.7], "motion": {"curve": curve}})
+        lines = [l for l in ass.splitlines() if l.startswith("Dialogue:")]
+        self.assertTrue(any("\\alpha&HFF&\\t(" in l for l in lines))   # the still text waits for each word
+        self.assertGreaterEqual(len(lines), 1 + 2 * 3)
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg not installed")
+    def test_measure_look_finds_colour_outline_and_shadow(self):
+        np = v2.reftext.np
+        ass = ("[Script Info]\nScriptType: v4.00+\nPlayResX: 900\nPlayResY: 300\n\n[V4+ Styles]\n"
+               "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, "
+               "Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+               "Style: T,DejaVu Sans,110,&H0000D4FF,&H0000D4FF,&H00000000,&H80000000,1,0,1,5,0,5,0,0,0,1\n\n"
+               "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+               "Dialogue: 0,0:00:00.00,0:00:01.00,T,,0,0,0,,{\\xshad4\\yshad4}ВЧИСЬ\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "t.ass").write_text(ass, encoding="utf-8")
+            for name, vf in (("empty.png", "null"), ("text.png", "ass=t.ass")):
+                subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=0x285AA0:s=900x300:d=1",
+                                "-vf", vf, "-frames:v", "1", name], cwd=tmp, check=True)
+            img, empty = (np.asarray(v2.reftext.Image.open(Path(tmp, n)).convert("RGB")) for n in ("text.png", "empty.png"))
+        m = v2.reftext.measure_look(img, empty)
+        r, g, b = (int(m["text_color"][i:i + 2], 16) for i in (1, 3, 5))
+        self.assertLess(max(abs(r - 255), abs(g - 212), abs(b - 0)), 24, m["text_color"])
+        self.assertLessEqual(abs(m["outline_px"] - 5), 1, m)
+        self.assertTrue(all(abs(v - 4) <= 1 for v in m["shadow_offset_px"]), m["shadow_offset_px"])   # ±1 px
+        self.assertFalse(m["plate"])
+        self.assertEqual(m["lines"], 1)
+
+    def test_compare_tracks_finds_the_time_shift(self):
+        a = [{"o": 0.0}] * 3 + [{"o": o, "dx": 0, "dy": 0.5 - o / 2, "s": 0.6 + 0.4 * o, "r": 0}
+                                 for o in (0.25, 0.5, 0.75, 1, 1, 1)]
+        b = [{"o": 0.0}] + a                               # the same motion, one frame later
+        res = v2.reftext.compare_tracks(a, b, 30)
+        self.assertEqual(res["time_shift_ms"], 33)
+        self.assertLess(res["o"], 0.01)
+        self.assertEqual(res["dy"], 0.0)
+
+    def test_ref_commands_are_offered(self):
+        parser = v2.build_parser()
+        cmds = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction)).choices
+        self.assertIn("--custom", cmds["style-samples"].format_help())
+        for name in ("ref-look", "ref-motion", "ref-compare"):
+            self.assertIn(name, cmds)
+
+
 class LibraryStyleTests(unittest.TestCase):
     lib = look.library_styles
 

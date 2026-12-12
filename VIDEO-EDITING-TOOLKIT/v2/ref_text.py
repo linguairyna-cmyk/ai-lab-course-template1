@@ -167,6 +167,53 @@ def _side_extras(outer: np.ndarray, inner: np.ndarray) -> tuple[list[int], list[
     return left, right
 
 
+def _dilations(mask: np.ndarray, n: int) -> list[np.ndarray]:
+    """mask grown by 0..n px, alternating cross and square steps (close to a round outline, like libass)."""
+    out = [mask]
+    cur = mask
+    for i in range(n):
+        if i % 2:
+            sq = cur.copy()
+            sq[1:, 1:] |= cur[:-1, :-1]; sq[:-1, :-1] |= cur[1:, 1:]; sq[1:, :-1] |= cur[:-1, 1:]; sq[:-1, 1:] |= cur[1:, :-1]
+            cur = _shift_any(sq)
+        else:
+            cur = _shift_any(cur)
+        out.append(cur)
+    return out
+
+
+def _shift(mask: np.ndarray, dx: int, dy: int) -> np.ndarray:
+    out = np.zeros_like(mask)
+    h, w = mask.shape
+    ys, yd = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
+    xs, xd = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
+    out[yd, xd] = mask[ys, xs]
+    return out
+
+
+def fit_outline_shadow(fill: np.ndarray, body: np.ndarray, max_w: int = 16, max_d: int = 10) -> tuple[int, int, int, float]:
+    """Outline width w and shadow offset (dx, dy) whose drawing best covers the measured letters+outline+shadow:
+    body ≈ fill grown by w, plus the same shape moved by (dx, dy). Returns (w, dx, dy, overlap 0..1)."""
+    grown = _dilations(fill, max_w)
+    def iou(a: np.ndarray) -> float:
+        u = float((a | body).sum())
+        return float((a & body).sum()) / u if u else 0.0
+    w = max(range(max_w + 1), key=lambda k: iou(grown[k]))
+    best = (w, 0, 0, iou(grown[w]))
+    for dy in range(-max_d, max_d + 1):
+        for dx in range(-max_d, max_d + 1):
+            if dx or dy:
+                sc = iou(grown[w] | _shift(grown[w], dx, dy))
+                if sc > best[3] + 0.002:
+                    best = (w, dx, dy, sc)
+    w0, dx, dy, _ = best
+    for k in range(max(0, w0 - 3), min(max_w, w0 + 3) + 1):
+        sc = iou(grown[k] | (_shift(grown[k], dx, dy) if dx or dy else grown[k]))
+        if sc > best[3] + 0.002:
+            best = (k, dx, dy, sc)
+    return best
+
+
 def measure_look(img: np.ndarray, empty: np.ndarray | None = None, outer: np.ndarray | None = None,
                  bg_moving: bool = False) -> dict[str, Any]:
     """Look of the text in a crop that holds just the subtitle block (with a little margin around it).
@@ -219,6 +266,9 @@ def measure_look(img: np.ndarray, empty: np.ndarray | None = None, outer: np.nda
     mean_depth = {i: float(depth[full == i].mean()) for i in cand}
     fill_id = max(cand, key=lambda i: (mean_depth[i], count[i]))
     fill = _open(full == fill_id)
+    if not fill.any():
+        raise RefError("the letters are too thin or too small in this box: take a moment where the text is larger, "
+                       "or a tighter box")
     inner = _erode(fill)
     result["text_color"] = hex_of(np.median(img[inner if inner.sum() > 20 else fill], axis=0))
     result["plate"] = plate
@@ -243,13 +293,10 @@ def measure_look(img: np.ndarray, empty: np.ndarray | None = None, outer: np.nda
             result["outline_color"] = hex_of(ol_col)
     if outline_mask.any():
         body = fill | outline_mask
-        left, right = _side_extras(body, fill)
-        top, bottom = _side_extras(body.T, fill.T)
-        lt, rt = float(np.median(left)), float(np.median(right))
-        tp, bt = float(np.median(top)), float(np.median(bottom))
-        result["outline_px"] = round(max(0.0, min(lt, rt, tp, bt)), 1)
-        sx, sy = rt - lt, bt - tp
-        result["shadow_offset_px"] = [round(sx, 1) if abs(sx) >= 1.5 else 0, round(sy, 1) if abs(sy) >= 1.5 else 0]
+        w, dx, dy, fit = fit_outline_shadow(fill, body)
+        result["outline_px"] = float(w)
+        result["shadow_offset_px"] = [dx, dy]
+        result["outline_fit"] = round(fit, 3)
         fg = body
     else:
         result["outline_px"] = 0
@@ -264,14 +311,24 @@ def measure_look(img: np.ndarray, empty: np.ndarray | None = None, outer: np.nda
             band = _shift_any(band)
         shadow = _open(band & ~fg & (dark > 18))
         if shadow.sum() > 0.05 * fg.sum():
-            body2 = fg | shadow
-            left, right = _side_extras(body2, fill)
-            top, bottom = _side_extras(body2.T, fill.T)
-            sx = float(np.median(right) - np.median(left))
-            sy = float(np.median(bottom) - np.median(top))
-            if abs(sx) >= 1.5 or abs(sy) >= 1.5:
-                result["shadow_offset_px"] = [round(sx, 1) if abs(sx) >= 1.5 else 0, round(sy, 1) if abs(sy) >= 1.5 else 0]
-                base_l = float(lum(empty)[shadow].mean()) or 1
+            base_body = fg
+            grown = _dilations(fill, 16)
+            w = int(result.get("outline_px", 0))
+            def iou(a: np.ndarray, b: np.ndarray) -> float:
+                u = float((a | b).sum())
+                return float((a & b).sum()) / u if u else 0.0
+            target = base_body | shadow
+            best = (0, 0, iou(base_body, target))
+            for sy in range(-12, 13):
+                for sx in range(-12, 13):
+                    if sx or sy:
+                        sc = iou(base_body | _shift(grown[w], sx, sy), target)
+                        if sc > best[2] + 0.002:
+                            best = (sx, sy, sc)
+            if best[0] or best[1]:
+                result["shadow_offset_px"] = [best[0], best[1]]
+                lum_e = lum(empty)
+                base_l = float(lum_e[shadow].mean()) or 1
                 result["shadow_alpha"] = round(min(1.0, float(dark[shadow].mean()) / base_l), 2)
                 result["shadow_color"] = "#000000"
     # lines, text height (letters only, without outline) and alignment
@@ -445,6 +502,34 @@ def calibrate_size(family: str, text: str, target_px: float, workdir: Path) -> i
     return size
 
 
+def calibrate_outline(name: str, size: int, text: str, text_hex: str, outline_hex: str, measured: float,
+                      workdir: Path) -> int:
+    """libass outline width that, drawn with this font and size and measured the same way, gives `measured`."""
+    def ass_col(h: str) -> str:
+        return f"&H00{h[5:7]}{h[3:5]}{h[1:3]}"
+    def measure(w: int) -> float:
+        ass = workdir / "ol.ass"
+        ass.write_text("[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nScaledBorderAndShadow: yes\n\n"
+                       "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+                       "Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+                       f"Style: S,{name},{size},{ass_col(text_hex)},{ass_col(text_hex)},{ass_col(outline_hex)},&H00000000,0,0,1,{w},0,5,10,10,10,1\n\n"
+                       "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+                       f"Dialogue: 0,0:00:00.00,0:00:01.00,S,,0,0,0,,{{\\q2\\pos(540,960)}}{text}\n", encoding="utf-8")
+        raw = _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=0x808080:s=1080x1920:d=1",
+                    "-vf", f"ass='{ass}'", "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+        img = np.frombuffer(raw, np.uint8).reshape(1920, 1080, 3)
+        rows = np.nonzero((np.abs(img.astype(np.int16) - 128).max(-1) > 40).any(1))[0]
+        crop = img[max(0, rows.min() - 20): rows.max() + 20]
+        m = measure_look(crop, outer=np.full((10, 3), 128, np.uint8))   # plain grey around: no plate
+        return float(m.get("outline_px", 0))
+    best, best_err = round(measured), float("inf")
+    for w in range(max(0, round(measured) - 1), round(measured) + 5):
+        err = abs(measure(w) - measured)
+        if err < best_err:
+            best, best_err = w, err
+    return best
+
+
 # ---------------------------------------------------------------- motion
 
 def _box_blur(a: np.ndarray, r: int) -> np.ndarray:
@@ -509,6 +594,16 @@ def alpha_stack(stack: np.ndarray, empty: np.ndarray, fill_rgb: Any, text_h: flo
     return out
 
 
+def core_height(mask: np.ndarray) -> float:
+    """Height of the letters without descenders and accents (rows with at least 40 % of the busiest row):
+    the unit for offsets, the same for any text in the same font and size."""
+    rows = mask.sum(1).astype(np.float32)
+    if not rows.any():
+        return 1.0
+    core = np.nonzero(rows >= 0.4 * rows.max())[0]
+    return float(core.max() - core.min() + 1)
+
+
 def track(stack: np.ndarray, empty: np.ndarray, steady_index: int, fps: float, fill_rgb: Any,
           words: list[tuple[int, int]] | None = None) -> dict[str, Any]:
     """Keyframes of the whole text (and of every word box) relative to the steady frame.
@@ -525,8 +620,7 @@ def track(stack: np.ndarray, empty: np.ndarray, steady_index: int, fps: float, f
     ref_mask = ref_a > 0.5
     if ref_mask.sum() < 8:
         raise RefError("the steady frame shows no text against the picture behind it")
-    rows = np.nonzero(ref_mask.any(1))[0]
-    text_h = float(rows.max() - rows.min() + 1)
+    text_h = core_height(ref_mask)
     ref_level = float(ref_a[ref_mask].mean())
 
     def one(region: np.ndarray | None) -> list[dict[str, float]]:
@@ -587,33 +681,111 @@ def word_spans(mask: np.ndarray, text_h: float) -> list[tuple[int, int]]:
     return spans
 
 
+def _settled(k: dict[str, float]) -> bool:
+    return (k.get("o", 0) >= 0.97 and abs(k.get("dx", 0)) < 0.04 and abs(k.get("dy", 0)) < 0.04
+            and abs(k.get("s", 1) - 1) < 0.03 and abs(k.get("r", 0)) < 1.5)
+
+
+GEOM = ("dx", "dy", "s", "r")
+
+
+def _fix_faint(seq: list[dict[str, float]], faint: float = 0.25) -> None:
+    """Nearly transparent frames give unreliable shapes: continue the motion of the nearest two reliable frames."""
+    good = [i for i, k in enumerate(seq) if k.get("o", 0) >= faint and "dx" in k]
+    if len(good) < 2:
+        return
+    for i, k in enumerate(seq):
+        if i in good or "dx" not in k:
+            continue
+        a, b = (good[0], good[1]) if i < good[0] else (good[-2], good[-1])
+        k["soft"] = seq[a if i < good[0] else b].get("soft", 0.0)
+        span = seq[b]["t"] - seq[a]["t"] or 1
+        for g in GEOM:
+            slope = (seq[b][g] - seq[a][g]) / span
+            k[g] = round(seq[a][g] + slope * (k["t"] - seq[a]["t"]), 3)
+
+
+def entrance(curve: list[dict[str, float]], fps: float) -> list[dict[str, float]]:
+    """From the last frame without text (o = 0, geometry of the first visible frame) to the first settled frame."""
+    first = next((i for i, k in enumerate(curve) if k.get("o", 0) > 0.03 and "dx" in k), None)
+    if first is None:
+        return []
+    last = next((i for i in range(first, len(curve)) if _settled(curve[i]) and
+                 (i + 1 >= len(curve) or _settled(curve[i + 1]))), len(curve) - 1)
+    seq = [dict(k) for k in curve[first: last + 1]]
+    _fix_faint(seq)
+    lead = {**seq[0], "o": 0.0, "t": seq[0]["t"] - 1000 / fps} if first > 0 else None
+    seq = ([lead] if lead else []) + seq
+    t0 = seq[0]["t"]
+    return [{**k, "t": round(k["t"] - t0)} for k in seq]
+
+
+def leaving(curve: list[dict[str, float]], steady_index: int, fps: float) -> list[dict[str, float]]:
+    """From the last settled frame after the steady moment to the first frame without text."""
+    after = curve[steady_index:]
+    start = next((i for i, k in enumerate(after) if not _settled(k) and
+                  (k.get("o", 1) < 0.9 or abs(k.get("dx", 0)) > 0.12 or abs(k.get("dy", 0)) > 0.12
+                   or abs(k.get("s", 1) - 1) > 0.08)), None)
+    if start is None:
+        return []
+    seq = [dict(k) for k in after[max(0, start - 1):]]
+    _fix_faint(seq)
+    end = next((i for i, k in enumerate(seq) if k.get("o", 0) <= 0.03), None)
+    if end is None:
+        seq = seq
+    else:
+        prev = seq[end - 1] if end > 0 else seq[0]
+        seq = seq[:end] + [{**{key: prev.get(key, d) for key, d in (("dx", 0), ("dy", 0), ("s", 1), ("r", 0), ("soft", 0))},
+                             "t": seq[end]["t"], "o": 0.0}]
+    t0 = seq[0]["t"]
+    return [{**{"dx": 0, "dy": 0, "s": 1, "r": 0, "soft": 0}, **k, "t": round(k["t"] - t0)} for k in seq]
+
+
 def summarize(tr: dict[str, Any], steady_index: int) -> dict[str, Any]:
-    """motion.curve for motion.py: enter keyframes up to the steady frame, exit keyframes after the text starts to
-    leave, word stagger; frames before the text appears are dropped."""
-    g = tr["group"]
-    first = next((i for i, k in enumerate(g) if k.get("o", 0) > 0.03), 0)
-    enter = [k for k in g[first: steady_index + 1]]
-    t0 = enter[0]["t"] if enter else 0
-    enter = [{**k, "t": k["t"] - t0} for k in enter if "dx" in k] or [{"t": 0, "o": 1, "dx": 0, "dy": 0, "s": 1, "r": 0, "soft": 0}]
-    after = g[steady_index:]
-    leave = next((i for i, k in enumerate(after) if k.get("o", 1) < 0.95 or abs(k.get("dx", 0)) > 0.05
-                  or abs(k.get("dy", 0)) > 0.05 or abs(k.get("s", 1) - 1) > 0.05), None)
-    exit_ = []
-    if leave is not None:
-        seq = after[max(0, leave - 1):]
-        end = next((i for i, k in enumerate(seq) if k.get("o", 0) <= 0.03), len(seq))
-        seq = seq[: end + 1]
-        t1 = seq[0]["t"]
-        exit_ = [{**k, "t": k["t"] - t1, **({} if "dx" in k else {"dx": 0, "dy": 0, "s": 1, "r": 0, "soft": 0})} for k in seq]
-    unit, stagger = "group", None
+    """motion.curve for motion.py: enter keyframes, exit keyframes and the word stagger."""
+    fps = tr["fps"]
+    enter = entrance(tr["group"], fps) or [{"t": 0, "o": 1, "dx": 0, "dy": 0, "s": 1, "r": 0, "soft": 0}]
+    exit_ = leaving(tr["group"], steady_index, fps)
+    unit, stagger, word_enter = "group", None, None
     if tr.get("words"):
         ap = [w["appear_ms"] for w in tr["words"] if w["appear_ms"] is not None]
-        if len(ap) > 1 and max(ap) - min(ap) > 2 * 1000 / tr["fps"]:
+        if len(ap) > 1 and max(ap) - min(ap) > 2 * 1000 / fps:
             unit = "word"
-            gaps = [b - a for a, b in zip(ap, ap[1:])]
-            stagger = {"appear_ms": [a - min(ap) for a in ap], "median_gap_ms": float(np.median(gaps))}
-    return {"unit": unit, "enter": enter, "exit": exit_, "stagger": stagger, "text_height_px": tr["text_height_px"],
-            "fps": tr["fps"]}
+            stagger = {"appear_ms": [a - min(ap) for a in ap],
+                       "median_gap_ms": float(np.median([b - a for a, b in zip(ap, ap[1:])]))}
+            word_enter = entrance(tr["words"][0]["curve"], fps)
+    return {"unit": unit, "enter": enter, "exit": exit_, "stagger": stagger, "word_enter": word_enter,
+            "text_height_px": tr["text_height_px"], "fps": fps}
+
+
+def length_ms(curve: list[dict[str, float]]) -> float:
+    return float(curve[-1]["t"]) if curve else 0.0
+
+
+def compare_tracks(a: list[dict[str, float]], b: list[dict[str, float]], fps: float, max_lag: int = 6) -> dict[str, Any]:
+    """Two raw per-frame tracks of the same stretch: the time shift that lines up their opacity best, then the
+    mean differences of every value over the frames where either shows text (geometry only where both do)."""
+    def val(seq: list[dict[str, float]], i: int, key: str, default: float) -> float | None:
+        if 0 <= i < len(seq):
+            k = seq[i]
+            if key == "o":
+                return k.get("o", 0.0)
+            return k.get(key) if "dx" in k and k.get("o", 0) >= 0.25 else None
+        return 0.0 if key == "o" else None
+    best, best_err = 0, float("inf")
+    for lag in range(-max_lag, max_lag + 1):
+        idx = [i for i in range(len(a)) if a[i].get("o", 0) > 0.03 or val(b, i + lag, "o", 0) > 0.03]
+        if not idx:
+            continue
+        err = float(np.mean([abs(a[i].get("o", 0) - (val(b, i + lag, "o", 0) or 0)) for i in idx]))
+        if err < best_err - 1e-9:
+            best, best_err = lag, err
+    out: dict[str, Any] = {"time_shift_ms": round(best * 1000 / fps), "o": round(best_err, 3)}
+    for key, default in (("dx", 0.0), ("dy", 0.0), ("s", 1.0), ("r", 0.0)):
+        diffs = [abs(va - vb) for i in range(len(a))
+                 for va, vb in [(val(a, i, key, default), val(b, i + best, key, default))] if va is not None and vb is not None]
+        out[key] = round(float(np.mean(diffs)), 3) if diffs else None
+    return out
 
 
 def curve_distance(a: list[dict[str, float]], b: list[dict[str, float]]) -> dict[str, float]:
