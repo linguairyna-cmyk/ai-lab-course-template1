@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "fonts"))
 import font_library  # noqa: E402  (AI LAB font library: VIDEO-EDITING-TOOLKIT/fonts/)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import library_styles  # noqa: E402  (the four styles of 08-VIDEO-STUDIO/SUBTITLE-STYLE-LIBRARY_UA.md)
+import motion  # noqa: E402  (appearance, movement and exit of the custom subtitles)
 
 W, H = 1080, 1920
 GOLD = "&H005CC9FF"      # #FFC95C (ASS is BGR)
@@ -230,10 +231,14 @@ def custom_style(raw: dict[str, Any] | None) -> dict[str, Any]:
         raise ValueError(f"custom.position must be one of {', '.join(POSITIONS)}")
     if c["align"] not in ("center", "left"):
         raise ValueError("custom.align must be center or left")
-    return {"font": c["font"], "weight": int(c["weight"]), "color": str(c["color"]).upper(), "accent_mode": c["accent_mode"],
-            "outline": int(c["outline"]), "shadow": bool(c["shadow"]), "plate": c["plate"],
-            "plate_color": str(c["plate_color"]).upper(), "plate_opacity": round(float(c["plate_opacity"]), 2),
-            "position": c["position"], "align": c["align"], "highlight": bool(c["highlight"])}
+    out = {"font": c["font"], "weight": int(c["weight"]), "color": str(c["color"]).upper(), "accent_mode": c["accent_mode"],
+           "outline": int(c["outline"]), "shadow": bool(c["shadow"]), "plate": c["plate"],
+           "plate_color": str(c["plate_color"]).upper(), "plate_opacity": round(float(c["plate_opacity"]), 2),
+           "position": c["position"], "align": c["align"], "highlight": bool(c["highlight"])}
+    mo = motion.motion_style(c.get("motion"))
+    if mo:
+        out["motion"] = mo
+    return out
 
 
 def word_styles(raw: dict[str, Any] | None) -> dict[tuple[int, int], dict[str, Any]]:
@@ -295,7 +300,8 @@ def _word_text(tok: dict[str, Any], ws: dict[str, Any] | None, esc: Callable[[st
 
 def _custom_ass(subtitles: dict[str, Any], transcript: dict[str, Any] | None, config: dict[str, Any],
                 to_out: Callable[[float], float], ass_time: Callable[[float], str], esc: Callable[[str], str],
-                colours: dict[str, str], c: dict[str, Any], words: dict[tuple[int, int], dict[str, Any]]) -> str:
+                colours: dict[str, str], c: dict[str, Any], words: dict[tuple[int, int], dict[str, Any]],
+                fps: int = 30) -> str:
     font = CUSTOM_FONTS[c["font"]][c["weight"]]
     base = CUSTOM_BASE * font_scale(c["font"])
     acc, text_col = ass_color(colours["hex"]), ass_color(c["color"])
@@ -336,6 +342,52 @@ def _custom_ass(subtitles: dict[str, Any], transcript: dict[str, Any] | None, co
         tag = "".join(tags) + own
         return ("{" + tag + "}" + text + "{\\r}") if tag else text
 
+    if c.get("motion"):
+        m = dict(c["motion"])
+        if c["highlight"] and m["after"] == "none":
+            m["after"] = "karaoke"
+        pos = motion.anchor(c["position"], c["align"], margin_v, SIDE, W, H)
+        reset = f"\\fn{font}\\fs{round(base)}\\c{text_col}\\b{bold}\\i0"
+
+        def moving_word(tok: dict[str, Any], key: tuple[int, int], a: int, b: int, w: int) -> str:
+            # explicit full state instead of {\\r}: \\r would also undo the subtitle's own pop or slide tags
+            ws = words.get(key)
+            st = tok["style"]
+            tags, colour = [reset], text_col
+            if st in {"script", "gold_script"}:
+                tags.append(f"\\fnGreat Vibes\\fs{round(CUSTOM_BASE * 1.35)}")
+                if st == "gold_script":
+                    colour = acc
+            elif st == "gold":
+                colour = acc
+                if c["accent_mode"] == "bigger":
+                    tags.append(f"\\fs{round(base * 1.35)}")
+                elif c["accent_mode"] == "serif":
+                    tags.append("\\fnPT Serif\\i1\\b1")
+            if ws and "color" in ws:
+                colour = acc if ws["color"] == "accent" else text_col if ws["color"] == "text" else ass_color(ws["color"])
+            tags.append(f"\\c{colour}")
+            tags.append(_word_override(ws, base, acc, text_col))
+            tags.append(motion.token_tags(m, a, b, w, st in EMPHASIS, acc, colour))
+            text = tok["text"].upper() if (ws and ws.get("upper")) or (st == "gold" and c["accent_mode"] == "caps") else tok["text"]
+            if m["unit"] == "letter":
+                return "{" + "".join(tags) + "}" + motion.letters(m, text, a, b, w, esc)
+            return "{" + "".join(tags) + "}" + esc(text)
+
+        for seg in word_timings(subtitles, transcript):
+            toks, n = seg["tokens"], seg["n"]
+            s_out, e_out = to_out(seg["start"]), to_out(seg["end"])
+            if e_out <= s_out:
+                continue
+            starts = [s_out if i == 0 else max(s_out, min(e_out, to_out(t["start"]))) for i, t in enumerate(toks)]
+            rel = [round((t - s_out) * 1000) for t in starts]
+            ends = rel[1:] + [round((e_out - s_out) * 1000)]
+
+            def body(w: int, toks=toks, n=n, rel=rel, ends=ends) -> str:
+                return " ".join(moving_word(t, (n, i), rel[i], ends[i], w) for i, t in enumerate(toks))
+            lines += motion.segment_events(m, s_out, e_out, starts, body, pos, fps, ass_time)
+        return "\n".join(lines) + "\n"
+
     for seg in word_timings(subtitles, transcript):
         toks, n = seg["tokens"], seg["n"]
         s_out, e_out = to_out(seg["start"]), to_out(seg["end"])
@@ -361,7 +413,7 @@ def subtitle_preset_ass(preset: str, subtitles: dict[str, Any], transcript: dict
                         config: dict[str, Any], to_out: Callable[[float], float],
                         ass_time: Callable[[float], str], esc: Callable[[str], str], accent: str = "gold",
                         scale: float = 1.0, auto_caps: bool = True, custom: dict[str, Any] | None = None,
-                        words: dict[tuple[int, int], dict[str, Any]] | None = None) -> str:
+                        words: dict[tuple[int, int], dict[str, Any]] | None = None, fps: int = 30) -> str:
     if preset not in PRESETS:
         raise ValueError(f"unknown subtitle style: {preset}")
     colours = accent_colors(accent)
@@ -370,7 +422,7 @@ def subtitle_preset_ass(preset: str, subtitles: dict[str, Any], transcript: dict
         blocks = library_styles.layout(preset, word_timings(subtitles, transcript), to_out, scale, auto_caps)
         return library_styles.to_ass(preset, blocks, ass_time, esc, ass_color(colours["hex"]), ass_color(colours["bar_text"]))
     if preset == "custom":
-        return _custom_ass(subtitles, transcript, config, to_out, ass_time, esc, colours, custom_style(custom), words)
+        return _custom_ass(subtitles, transcript, config, to_out, ass_time, esc, colours, custom_style(custom), words, fps)
     if preset in DESIGNER:
         return _designer_ass(preset, subtitles, transcript, config, to_out, ass_time, esc, colours, scale, auto_caps, words)
     # karaoke: one event per word, the current word in the accent colour and slightly larger
