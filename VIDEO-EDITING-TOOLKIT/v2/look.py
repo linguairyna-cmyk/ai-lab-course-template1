@@ -1,4 +1,4 @@
-"""REEL AI STUDIO V2 — look: subtitle style library, smooth zooms, brightness/contrast,
+"""REEL AI STUDIO V2 — look: subtitle style library, smooth zooms, brightness/contrast/saturation/warmth, vignette, grain,
 voice clean-up, generated whoosh/pop sounds and Instagram safe-zone checks.
 
 Pure helpers that build ASS text, FFmpeg expressions and filter chains. The render
@@ -700,24 +700,33 @@ def preview_segments(subtitles: dict[str, Any], transcript: dict[str, Any] | Non
 
 # ---------------------------------------------------------------- smooth zoom
 
-def smooth_zoom_expr(events: list[tuple[float, float, float]], ramp: float = 0.35) -> str:
+def smooth_zoom_expr(events: list[tuple], ramp: float = 0.35) -> str:
     """FFmpeg expression of zoom over output time t.
 
-    Each event adds an eased step up at its start and an eased step down at its end.
+    Each event (start, end, zoom[, ramp]) adds an eased step up at its start and an eased step down at its end.
     Steps are centred on the edge, so back-to-back events (1.12 then 1.05) glide
-    straight from one level to the next instead of dipping back to 1.0.
+    straight from one level to the next instead of dipping back to 1.0. A per-event ramp (seconds, e.g. measured in
+    a reference by `ref-edit`) replaces the default; a ramp as long as the event makes a slow push through it.
     """
     def step(edge: float, r: float) -> str:
         u = f"clip((t-{edge - r / 2:.3f})/{r:.3f},0,1)"
         return f"({u}*{u}*(3-2*{u}))"
 
     terms = []
-    for start, end, zoom in events:
+    for ev in events:
+        start, end, zoom = ev[0], ev[1], ev[2]
         if zoom <= 1.0 or end <= start:
             continue
-        r = min(ramp, end - start)
-        up = "1" if start < 0.01 else step(start, r)
-        terms.append(f"{zoom - 1:.4f}*({up}-{step(end, r)})")
+        own = float(ev[3]) if len(ev) > 3 and ev[3] is not None else None
+        if own is None:                       # the default: eased steps centred on both edges
+            r = min(ramp, end - start)
+            up = "1" if start < 0.01 else step(start, r)
+            down = step(end, r)
+        else:                                 # measured ramp: the move starts at `start` and lasts `own`
+            r = max(0.04, min(own, end - start))
+            up = "1" if start < 0.01 and r <= 0.04 else step(start + r / 2, r)
+            down = step(end, max(0.04, min(r, ramp, end - start - r) if end - start > r else 0.04))
+        terms.append(f"{zoom - 1:.4f}*({up}-{down})")
     return "1" if not terms else "1+" + "+".join(terms)
 
 
@@ -730,15 +739,40 @@ def zoom_filter(expr: str) -> str:
 
 # ---------------------------------------------------------------- colour
 
-def color_filter(brightness: float, contrast: float) -> str | None:
-    """Same maths as CSS filter: brightness(b) contrast(c), so the page preview matches."""
+def color_filter(brightness: float, contrast: float, saturation: float = 1.0, warmth: float = 0.0) -> str | None:
+    """Same maths as CSS filter: brightness(b) contrast(c), so the page preview matches.
+
+    saturation (0 = black & white … 2) and warmth (-1 cool … 1 warm) come from a reference grade (`ref-edit-plan`);
+    the review page does not preview them yet."""
     b, c = float(brightness), float(contrast)
+    s, w = float(saturation), float(warmth)
     if not (0.5 <= b <= 1.5 and 0.5 <= c <= 1.5):
         raise ValueError("brightness and contrast must be between 0.5 and 1.5")
-    if abs(b - 1) < 1e-3 and abs(c - 1) < 1e-3:
-        return None
-    e = f"clip(((val*{b:.3f}/255-0.5)*{c:.3f}+0.5)*255,0,255)"
-    return f"format=rgb24,lutrgb=r='{e}':g='{e}':b='{e}'"
+    if not (0.0 <= s <= 2.0 and -1.0 <= w <= 1.0):
+        raise ValueError("saturation must be 0-2 and warmth -1..1")
+    out = []
+    if abs(b - 1) >= 1e-3 or abs(c - 1) >= 1e-3:
+        e = f"clip(((val*{b:.3f}/255-0.5)*{c:.3f}+0.5)*255,0,255)"
+        out.append(f"format=rgb24,lutrgb=r='{e}':g='{e}':b='{e}'")
+    if abs(s - 1) >= 1e-3:
+        out.append(f"eq=saturation={s:.3f}")
+    if abs(w) >= 1e-3:
+        k = 0.25 * w
+        out.append(f"colorbalance=rm={k:.3f}:gm={k * 0.2:.3f}:bm={-k:.3f}:rh={k * 0.5:.3f}:bh={-k * 0.5:.3f}")
+    return ",".join(out) or None
+
+
+def finish_filter(vignette: float = 0.0, grain: float = 0.0) -> str | None:
+    """Vignette (0 … 1, dark corners) and film grain (0 … 1) over the whole picture, under text and subtitles."""
+    v, g = float(vignette), float(grain)
+    if not (0.0 <= v <= 1.0 and 0.0 <= g <= 1.0):
+        raise ValueError("vignette and grain must be between 0 and 1")
+    out = []
+    if v >= 0.01:
+        out.append(f"vignette=angle={0.2 + 0.9 * v:.3f}")
+    if g >= 0.01:
+        out.append(f"noise=alls={round(2 + 8 * g)}:allf=t")
+    return ",".join(out) or None
 
 
 # ---------------------------------------------------------------- gradient shade

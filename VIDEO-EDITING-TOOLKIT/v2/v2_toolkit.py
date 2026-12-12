@@ -75,6 +75,27 @@ class _LazyRefText:
 
 
 reftext = _LazyRefText()
+
+
+class _LazyRefEdit:
+    """ref_edit needs numpy; load it only when ref-edit / ref-edit-plan runs."""
+
+    _mod = None
+
+    def __getattr__(self, name):
+        if _LazyRefEdit._mod is None:
+            try:
+                spec = importlib.util.spec_from_file_location("reel_ref_edit", HERE / "ref_edit.py")
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)  # type: ignore[union-attr]
+            except ImportError as exc:
+                raise SystemExit("ref-edit/ref-edit-plan need numpy and Pillow: run "
+                                 "bash VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh") from exc
+            _LazyRefEdit._mod = mod
+        return getattr(_LazyRefEdit._mod, name)
+
+
+refedit = _LazyRefEdit()
 _fspec = importlib.util.spec_from_file_location("reel_subtitle_fit", HERE / "subtitle_fit.py")
 subfit = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(subfit)  # type: ignore[union-attr]
@@ -384,7 +405,13 @@ def read_look(plan: dict[str, Any]) -> dict[str, Any]:
     b, c = float(raw.get("brightness", 1.0)), float(raw.get("contrast", 1.0))
     if not (0.5 <= b <= 1.5 and 0.5 <= c <= 1.5):
         raise ToolkitError("look.brightness and look.contrast must be between 0.5 and 1.5")
-    return {"subtitle_preset": preset, "text_case": text_case, "subtitle_scale": size, "accent": accent, "shade": shade, "shade_strength": shade_strength, "brightness": b, "contrast": c,
+    grade = {k: float(raw.get(k, d)) for k, d in (("saturation", 1.0), ("warmth", 0.0), ("vignette", 0.0), ("grain", 0.0))}
+    try:
+        look.color_filter(b, c, grade["saturation"], grade["warmth"])
+        look.finish_filter(grade["vignette"], grade["grain"])
+    except ValueError as exc:
+        raise ToolkitError(f"look: {exc}") from exc
+    return {"subtitle_preset": preset, "text_case": text_case, "subtitle_scale": size, "accent": accent, "shade": shade, "shade_strength": shade_strength, "brightness": b, "contrast": c, **grade,
             "voice_clean": bool(raw.get("voice_clean", False)), "sfx": bool(raw.get("sfx", False)),
             "smooth_zoom": bool(raw.get("smooth_zoom", True)), "custom": custom, "word_styles": words}
 
@@ -545,7 +572,7 @@ def command_render(args: argparse.Namespace) -> None:
         for z in zoom_events:
             a, b = to_out(float(z["start"]), False), to_out(float(z["end"]), True)
             if b > a:
-                smooth.append((a, b, float(z.get("zoom", 1.0))))
+                smooth.append((a, b, float(z.get("zoom", 1.0)), z.get("ramp")))
         zoom_expr = look.smooth_zoom_expr(smooth)
     else:
         smooth = []
@@ -620,7 +647,7 @@ def command_render(args: argparse.Namespace) -> None:
             labels += [f"[v{index}]", f"[a{index}]"]
         parts.append("".join(labels) + f"concat=n={len(timeline)}:v=1:a=1[vcat][acat]")
         base = [zoom_chain]
-        color = look.color_filter(style["brightness"], style["contrast"])
+        color = look.color_filter(style["brightness"], style["contrast"], style["saturation"], style["warmth"])
         if color:
             base.append(color)
         base += transitions.main_filters(trans)
@@ -681,6 +708,10 @@ def command_render(args: argparse.Namespace) -> None:
             a, b = transitions.window(tr)
             parts.append(f"[{video}][tr{index}]overlay=0:0:eof_action=pass:enable='between(t,{a:.3f},{b:.3f})'[vtr{index}]")
             video = f"vtr{index}"
+        finish = look.finish_filter(style["vignette"], style["grain"])
+        if finish:  # vignette / grain over picture, inserts and transitions; text and subtitles stay clean
+            parts.append(f"[{video}]{finish},format=yuv420p[vfinish]")
+            video = "vfinish"
         fx_ass = effects.text_ass(scenes, look.accent_colors(style["accent"])["hex"], vt.ass_time, vt.ass_escape)
         if fx_ass:
             fx_path = temp / "effects.ass"
@@ -1443,6 +1474,22 @@ def build_parser() -> argparse.ArgumentParser:
     rc.add_argument("--frames", type=int, default=8)
     rc.add_argument("--out-dir", required=True)
     rc.set_defaults(func=command_ref_compare)
+    re_ = sub.add_parser("ref-edit", help="Measure the editing of a reference: cuts and rhythm, transitions, zooms, "
+                                         "cutaways and effects → edit.json, recipe.json, events.png")
+    re_.add_argument("--input", required=True, help="reference video (gitignored job/refs/)")
+    re_.add_argument("--start", type=float, default=0.0)
+    re_.add_argument("--duration", type=float, help="seconds to analyse (default: to the end; at most 180)")
+    re_.add_argument("--out-dir", required=True)
+    re_.set_defaults(func=command_ref_edit)
+    rp = sub.add_parser("ref-edit-plan", help="Put a reference recipe (from ref-edit) on the person's video: "
+                                             "a proposed edit plan with transitions, zooms, interruptions, grade and insert slots")
+    rp.add_argument("--recipe", required=True, help="recipe.json from ref-edit")
+    rp.add_argument("--input", required=True, help="the person's source video")
+    rp.add_argument("--plan", required=True, help="the person's current edit plan (its cuts are kept)")
+    rp.add_argument("--transcript", help="transcript with word times: changes land on phrase ends")
+    rp.add_argument("--no-grade", action="store_true", help="do not copy the reference colour")
+    rp.add_argument("--output", required=True, help="proposed plan JSON (a proposal: show it, the person decides)")
+    rp.set_defaults(func=command_ref_edit_plan)
     pd = sub.add_parser("page-data", help="Everything the review page needs for one version: clean copy, subtitles, styles, cuts")
     pd.add_argument("--input", required=True)
     pd.add_argument("--plan", required=True, help="edit plan of this version")
@@ -1733,6 +1780,121 @@ def command_ref_compare(args: argparse.Namespace) -> None:
     if res.get("note"):
         print(f"Note: {res['note']} (lines {res['lines']})")
     print(f"Wrote {out / 'compare.json'}, compare.png (row 1 reference, row 2 sample)")
+
+
+def command_ref_edit(args: argparse.Namespace) -> None:
+    """Editing of a reference, measured: edit.json (every shot, transition, zoom, cutaway, effect), recipe.json
+    (the style in numbers, input of ref-edit-plan) and events.png (frames around every event, check by eye)."""
+    src = Path(args.input).expanduser().resolve()
+    out = Path(args.out_dir).expanduser().resolve(); out.mkdir(parents=True, exist_ok=True)
+    try:
+        frames, fps = refedit.read_frames(src, args.start, args.duration)
+        an = refedit.analyse_frames(frames, fps, src, args.start)
+        rc = refedit.recipe(an)
+        sheet = refedit.event_sheet(frames, an, out / "events.png")
+    except refedit.RefEditError as exc:
+        raise ToolkitError(str(exc)) from exc
+    (out / "edit.json").write_text(json.dumps(an, ensure_ascii=False, indent=1, default=float), encoding="utf-8")
+    (out / "recipe.json").write_text(json.dumps(rc, ensure_ascii=False, indent=2, default=float), encoding="utf-8")
+    for line in refedit.describe(rc):
+        print(line)
+    print(f"Wrote {out / 'edit.json'}, recipe.json" + (", events.png (check every row by eye)" if sheet else ""))
+
+
+def _phrase_ends(transcript: dict[str, Any] | None) -> tuple[list[float], list[float]]:
+    """Source times between words: (phrase ends — punctuation or a pause of 0.25 s, every other gap between words)."""
+    if not transcript:
+        return [], []
+    words = effects._words(transcript)
+    ends, gaps = [], []
+    for w, nxt in zip(words, words[1:]):
+        mid = (float(w["e"]) + float(nxt["t"])) / 2
+        (ends if w["stop"] or nxt["t"] - w["e"] >= 0.25 else gaps).append(mid)
+    if words:
+        ends.append(float(words[-1]["e"]))
+    return ends, gaps
+
+
+def command_ref_edit_plan(args: argparse.Namespace) -> None:
+    """The reference recipe on the person's own timeline. Writes a proposed plan; renders nothing.
+
+    Each change is checked with the same rules as the render (transitions on cuts, 1 s apart; interruptions inside
+    one take; durations); what does not fit is left out and listed."""
+    source = Path(args.input).expanduser().resolve()
+    info = vt.probe_video(source)
+    duration = float(info["duration_seconds"])
+    plan = vt.load_json(Path(args.plan).expanduser().resolve())
+    rc = vt.load_json(Path(args.recipe).expanduser().resolve())
+    transcript = vt.load_json(Path(args.transcript).expanduser().resolve()) if args.transcript else None
+    cuts = plan.get("cuts", [])
+    timeline = vt.make_timeline(duration, cuts, [])
+    output_duration = sum(s["end"] - s["start"] for s in timeline)
+    cut_points = [c["at"] for c in transitions.cut_points(timeline)]
+    to_out = _clamped_out(cuts)
+    ends, gaps = _phrase_ends(transcript)
+    phrase_out = sorted({round(to_out(t, True), 3) for t in ends})
+    gaps_out = sorted({round(to_out(t, True), 3) for t in gaps})
+    if not transcript:   # without word times any moment will do; say so
+        gaps_out = [round(x * 0.25, 3) for x in range(int(output_duration / 0.25) + 1)]
+
+    def to_source(t: float) -> float:
+        offset = 0.0
+        for seg in timeline:
+            length = seg["end"] - seg["start"]
+            if t <= offset + length + 1e-9:
+                return seg["start"] + (t - offset)
+            offset += length
+        return timeline[-1]["end"]
+
+    try:
+        own = None if args.no_grade else refedit.sample_stats(source)
+        prop = refedit.plan_from_recipe(rc, output_duration=output_duration, cut_points=cut_points, phrase_ends=phrase_out,
+                                        to_source=to_source, own_look=own, word_gaps=gaps_out,
+                                        interrupts_allowed=lambda a, b: effects.source_piece(timeline, a, b) is not None)
+    except refedit.RefEditError as exc:
+        raise ToolkitError(str(exc)) from exc
+    skipped = list(prop["skipped"])
+    if not transcript:
+        skipped.append("no transcript: the changes are not tied to phrase ends; give --transcript for a calmer result")
+    kept_tr = []
+    for tr in prop["transitions"]:
+        try:
+            transitions.validate(kept_tr + [tr], timeline, duration, output_duration, ToolkitError)
+            kept_tr.append(tr)
+        except ToolkitError as exc:
+            skipped.append(f"transition {tr['type']} at {tr['at']:.2f}s left out: {exc}")
+    base_fx = list(plan.get("effects", []))
+    kept_fx: list[dict[str, Any]] = []
+    for fx in prop["effects"]:
+        try:
+            effects.validate_effects(base_fx + kept_fx + [fx], output_duration, [], motion(), timeline)
+            kept_fx.append(fx)
+        except ToolkitError as exc:
+            skipped.append(f"{fx['type']} at {fx['start']:.2f}s left out: {exc}")
+    new_plan = json.loads(json.dumps(plan))
+    if plan.get("transitions"):
+        skipped.append(f"the plan already had {len(plan['transitions'])} transitions: replaced by the reference rhythm")
+    if plan.get("zoom_events"):
+        skipped.append(f"the plan already had {len(plan['zoom_events'])} zoom events: replaced by the reference zooms")
+    new_plan["transitions"] = kept_tr
+    new_plan["zoom_events"] = prop["zoom_events"]
+    new_plan["effects"] = base_fx + kept_fx
+    new_plan["look"] = {**(plan.get("look") or {}), **prop["look"]}
+    new_plan["ref_edit"] = {"recipe": rc.get("from", {}).get("name"), "insert_slots": prop["insert_slots"],
+                            "every_s": prop["every_s"], "left_out": skipped}
+    out = Path(args.output).expanduser().resolve()
+    vt.write_json(out, new_plan)
+    print(f"Rhythm: a change about every {prop['every_s']} s ({len(prop['moments'])} moments on the person's cuts and phrase ends)")
+    print(f"Transitions: {len(kept_tr)} " + ", ".join(f"{t['type']}@{t['at']:.2f}" for t in kept_tr))
+    print(f"Zoom events: {len(prop['zoom_events'])} ({'smooth' if prop['look'].get('smooth_zoom') else 'step'})")
+    print(f"Interruptions: {len(kept_fx)} " + ", ".join(f"{e['type']}@{e['start']:.2f}" for e in kept_fx))
+    print(f"Insert slots (the person's own photo/video): {len(prop['insert_slots'])} "
+          + ", ".join(f"{s['start']:.2f}-{s['end']:.2f} {s['mode']}" for s in prop["insert_slots"]))
+    grade = {k: v for k, v in prop["look"].items() if k != "smooth_zoom"}
+    print("Look: " + (", ".join(f"{k} {v}" for k, v in grade.items()) if grade else "no colour change"))
+    for note in skipped:
+        print("- " + note)
+    print(f"Proposed plan: {out} (a proposal: show it and a preview; the person decides)")
 
 
 def main() -> int:

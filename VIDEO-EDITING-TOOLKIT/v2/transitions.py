@@ -6,6 +6,10 @@
   iris      «Діафрагма з точки» the new shot opens in a growing circle from the centre
   zoom      «Зум-перехід»       a punch-in with blur through the cut
   strip     «Проїзд стрічкою»   the shot shrinks into a film frame, the strip rolls up to the new shot, it grows back
+  flash     «Спалах»            a short flash to white across the cut
+
+Optional "duration" (seconds, the whole transition) overrides the default length, e.g. the length measured in a
+reference by `ref-edit`: {"type": "dissolve", "at": 4.2, "duration": 0.5}.
 
 Edit plan: "transitions": [{"type": "dissolve", "at": 4.2}] — `at` is a cut on the final timeline (a point
 where two kept pieces of the source meet); it snaps to the nearest cut within SNAP seconds. Subtitles keep their
@@ -17,11 +21,12 @@ from __future__ import annotations
 from typing import Any
 
 W, H = 1080, 1920
-TRANSITIONS = ("dip", "dissolve", "whip", "iris", "zoom", "strip")
+TRANSITIONS = ("dip", "dissolve", "whip", "iris", "zoom", "strip", "flash")
 NAMES = {"dip": "Спокійна зміна", "dissolve": "Перетікання", "whip": "Ривок убік", "iris": "Діафрагма з точки",
-         "zoom": "Зум-перехід", "strip": "Проїзд стрічкою"}
+         "zoom": "Зум-перехід", "strip": "Проїзд стрічкою", "flash": "Спалах"}
 SNAP = 0.35
-HALF = {"dip": 0.18, "dissolve": 0.35, "whip": 0.14, "iris": 0.4, "zoom": 0.22, "strip": 0.32}  # window around the cut
+HALF = {"dip": 0.18, "dissolve": 0.35, "whip": 0.14, "iris": 0.4, "zoom": 0.22, "strip": 0.32, "flash": 0.1}  # window around the cut
+DURATION_RANGE = (0.12, 1.2)   # allowed "duration" (whole transition, seconds)
 
 
 def cut_points(timeline: list[dict[str, float]]) -> list[dict[str, float]]:
@@ -49,6 +54,14 @@ def validate(transitions: list[dict[str, Any]], timeline: list[dict[str, float]]
         if near is None or abs(near["at"] - at) > SNAP:
             raise error(f"Transition {index} at {at:.2f}s: there is no cut within {SNAP} s; transitions go on cuts only")
         half = HALF[kind]
+        if item.get("duration") is not None:
+            try:
+                dur = float(item["duration"])
+            except (TypeError, ValueError):
+                raise error(f"Transition {index}: duration must be a number of seconds") from None
+            if not DURATION_RANGE[0] <= dur <= DURATION_RANGE[1]:
+                raise error(f"Transition {index}: duration must be {DURATION_RANGE[0]}-{DURATION_RANGE[1]} s")
+            half = round(dur / 2, 3)
         if near["at"] - half < 0 or near["at"] + half > output_duration:
             raise error(f"Transition {index}: too close to the start or end of the video")
         if kind in ("dissolve", "iris") and near["a_end"] + half > source_duration:
@@ -86,14 +99,18 @@ def zoom_terms(checked: list[dict[str, Any]]) -> list[str]:
 
 
 def main_filters(checked: list[dict[str, Any]]) -> list[str]:
-    """Filters on the main stream: dips (brightness) and blur for the zoom punch."""
+    """Filters on the main stream: dips and flashes (brightness) and blur for the zoom punch."""
     filters = []
     dips = [f"(1-clip(abs(t-{tr['at']:.3f})/{tr['half']:.3f},0,1))" for tr in checked if tr["type"] == "dip"]
     if dips:
         filters.append(f"eq=brightness='-0.85*min(1,{'+'.join(dips)})':eval=frame")
+    flashes = [f"(1-clip(abs(t-{tr['at']:.3f})/{tr['half']:.3f},0,1))" for tr in checked if tr["type"] == "flash"]
+    if flashes:
+        filters.append(f"eq=brightness='0.9*min(1,{'+'.join(flashes)})':eval=frame")
     for tr in checked:
         if tr["type"] == "zoom":
-            filters.append(f"gblur=sigma=9:steps=2:enable='between(t,{tr['at'] - 0.09:.3f},{tr['at'] + 0.09:.3f})'")
+            b = round(min(0.09, tr["half"] * 0.4), 3)
+            filters.append(f"gblur=sigma=9:steps=2:enable='between(t,{tr['at'] - b:.3f},{tr['at'] + b:.3f})'")
     return filters
 
 

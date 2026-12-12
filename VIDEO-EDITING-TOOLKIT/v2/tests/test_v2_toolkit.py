@@ -411,6 +411,255 @@ class RefCopyTests(unittest.TestCase):
             self.assertIn(name, cmds)
 
 
+
+
+class RefEditTests(unittest.TestCase):
+    """Editing of a reference: cuts, transitions, zooms, cutaways, effects; and the plan for the person's video.
+    Synthetic frames only (coloured textures with discs), built in memory at the analysis size."""
+
+    W, H, FPS = 108, 192, 30
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import numpy as np
+            from PIL import Image, ImageFilter
+        except ImportError:
+            raise unittest.SkipTest("numpy/Pillow not installed")
+        cls.np, cls.Image, cls.ImageFilter = np, Image, ImageFilter
+        cls.re = v2.refedit
+        cls.rng = np.random.default_rng(1)
+
+    def scene(self, seed, tint):
+        np, Image = self.np, self.Image
+        r = np.random.default_rng(seed)
+        a = np.asarray(Image.fromarray((r.random((12, 7, 3)) * 255).astype(np.uint8))
+                       .resize((self.W * 2, self.H * 2), Image.BICUBIC)).astype(np.float32) * 0.6 + np.array(tint) * 0.4
+        yy, xx = np.mgrid[0:self.H * 2, 0:self.W * 2]
+        for _ in range(6):
+            cx, cy, rr = r.integers(0, self.W * 2), r.integers(0, self.H * 2), r.integers(10, 40)
+            a[(xx - cx) ** 2 + (yy - cy) ** 2 < rr * rr] = r.random(3) * 255
+        return a.clip(0, 255)
+
+    def view(self, img, s=1.0, cx=0.5, cy=0.5):
+        np = self.np
+        if s != 1.0:
+            img = np.stack([self.re.zoom_crop(img[..., c], s, cx, cy) for c in range(3)], -1)
+        return np.asarray(self.Image.fromarray(img.clip(0, 255).astype(np.uint8)).resize((self.W, self.H), self.Image.BILINEAR)).astype(np.float32)
+
+    def hold(self, frames, img, sec, s=1.0, cx=0.5, cy=0.5):
+        v = self.view(img, s, cx, cy)
+        for _ in range(int(sec * self.FPS)):
+            frames.append((v + self.rng.normal(0, 0.7, v.shape)).clip(0, 255))
+
+    def analyse(self, frames):
+        return self.re.analyse_frames(self.np.stack(frames).astype(self.np.uint8), self.FPS)
+
+    def test_cuts_jump_zoom_dissolve_dip_flash_push_and_circle(self):
+        np = self.np
+        A, B, C, D, E = (self.scene(i, t) for i, t in enumerate(
+            [(200, 60, 40), (30, 90, 200), (40, 180, 60), (220, 200, 40), (120, 40, 160)], start=1))
+        f: list = []
+        self.hold(f, A, 2.0)
+        self.hold(f, B, 1.5)                               # hard cut at 2.0
+        self.hold(f, B, 1.5, 1.2, 0.5, 0.4)                # punch-in by a cut at 3.5
+        b, c = self.view(B, 1.2, 0.5, 0.4), self.view(C)
+        for i in range(15):                                 # dissolve 0.5 s
+            al = 1 - (i + 1) / 16
+            f.append(al * b + (1 - al) * c)
+        self.hold(f, C, 1.5)
+        d = self.view(D)
+        for i in range(8):
+            f.append(c * (1 - (i + 1) / 8))                 # dip to black
+        for i in range(8):
+            f.append(d * ((i + 1) / 8))
+        self.hold(f, D, 1.0)
+        f.append(np.full((self.H, self.W, 3), 250.0))      # one white flash frame inside the shot
+        self.hold(f, D, 1.0)
+        n = int(2.5 * self.FPS)
+        for i in range(n):                                  # eased smooth push 1.0 → 1.25
+            p = i / (n - 1)
+            f.append(self.view(E, 1 + 0.25 * p * p * (3 - 2 * p)))
+        yy, xx = np.mgrid[0:self.H, 0:self.W]
+        mask = (xx - self.W / 2) ** 2 + (yy - self.H * 0.4) ** 2 < (self.W * 0.38) ** 2
+        for _ in range(45):                                 # the speaker in a circle on a pink background
+            fr = np.ones((self.H, self.W, 3)) * np.array([242, 100, 140.0])
+            fr[mask] = self.view(A)[mask]
+            f.append(fr)
+        self.hold(f, C, 1.5)
+        an = self.analyse(f)
+        types = [(round(t["at"], 1), t["type"]) for t in an["transitions"]]
+        self.assertEqual([t for _, t in types], ["cut", "cut", "dissolve", "dip", "cut", "cut", "cut"], types)
+        self.assertEqual(an["transitions"][1].get("same_scene"), "jump_zoom_in")
+        [jz] = an["zooms"]["at_cuts"]
+        self.assertAlmostEqual(jz["factor"], 1.2, delta=0.03)
+        dis = an["transitions"][2]
+        self.assertAlmostEqual(dis["length_s"], 0.5, delta=0.1)
+        self.assertAlmostEqual(an["transitions"][3]["length_s"], 0.53, delta=0.1)
+        self.assertEqual([round(x["at"], 2) for x in an["effects"]["found"] if x["effect"] == "flash_frame"], [8.53])
+        [push] = an["zooms"]["inside_shots"]                # the flash frame is not a zoom
+        self.assertEqual(push["kind"], "push_in")
+        self.assertAlmostEqual(push["factor"], 1.25, delta=0.03)
+        self.assertEqual(push["easing"], "eased")
+        framed = [c for c in an["cutaways"] if c["role"] == "framed"]
+        self.assertEqual(len(framed), 1)
+        self.assertEqual(framed[0]["frame"]["kind"], "circle")
+        self.assertEqual(framed[0]["frame"]["background"], "#F2648C")
+        self.assertFalse([x for x in an["effects"]["found"] if x["effect"] == "freeze_or_still"])  # still shots are not freezes
+        rc = self.re.recipe(an)
+        self.assertEqual(rc["zooms"]["style"], "step")
+        self.assertEqual(rc["zooms"]["levels"], [1.2])
+        self.assertEqual(rc["transitions"]["studio"], {"dissolve": "dissolve", "dip": "dip"})
+        self.assertEqual(rc["look"]["flash_frames"], 1)
+        self.assertTrue(any(line.startswith("Transitions: dissolve") for line in self.re.describe(rc)))
+        json.dumps(an, default=float)
+
+    def test_whip_iris_zoom_and_wipe(self):
+        np, IF = self.np, self.ImageFilter
+        A, B, C, D, E = (self.scene(i, t) for i, t in enumerate(
+            [(200, 60, 40), (30, 90, 200), (40, 180, 60), (220, 200, 40), (120, 40, 160)], start=1))
+        blur = lambda a: np.asarray(self.Image.fromarray(a.clip(0, 255).astype(np.uint8)).filter(IF.BoxBlur(2))).astype(np.float32)
+        f: list = []
+        self.hold(f, A, 1.5)
+        strip = np.concatenate([self.view(A), self.view(B)], 1)
+        for i in range(8):                                  # whip: eased slide with horizontal motion blur
+            x = int(self.W * (0.5 - 0.5 * np.cos(np.pi * (i + 1) / 9)))
+            fr = strip[:, x:x + self.W]
+            f.append(np.mean([np.roll(fr, j, 1) for j in range(-6, 6)], 0))
+        self.hold(f, B, 1.5)
+        b, c = self.view(B), self.view(C)
+        yy, xx = np.mgrid[0:self.H, 0:self.W]
+        for i in range(12):                                 # iris from the centre
+            fr = b.copy()
+            m = np.hypot(xx - self.W / 2, yy - self.H / 2) < np.hypot(self.W / 2, self.H / 2) * (i + 1) / 13
+            fr[m] = c[m]
+            f.append(fr)
+        self.hold(f, C, 1.5)
+        for i in range(5):                                  # zoom transition: blurred punch through the cut
+            f.append(blur(self.view(C, 1 + 0.4 * (i + 1) / 5)))
+        for i in range(5):
+            f.append(blur(self.view(D, max(1.0, 1.4 - 0.4 * (i + 1) / 5))))
+        self.hold(f, D, 1.5)
+        d, e = self.view(D), self.view(E)
+        for i in range(10):                                 # wipe from the left
+            fr = d.copy()
+            x = int(self.W * (i + 1) / 11)
+            fr[:, :x] = e[:, :x]
+            f.append(fr)
+        self.hold(f, E, 1.5)
+        an = self.analyse(f)
+        self.assertEqual([t["type"] for t in an["transitions"]], ["whip", "iris", "zoom", "wipe"])
+        self.assertEqual(an["transitions"][0]["detail"]["direction"], "left")
+        self.assertEqual(an["zooms"]["inside_shots"], [])  # the zoom transition's frames are not a zoom in a shot
+        rc = self.re.recipe(an)
+        self.assertEqual(rc["transitions"]["studio"]["wipe"], "whip")
+        self.assertTrue(any("wipe" in n for n in rc["not_reproduced"]))
+
+    RECIPE = {"from": {"name": "ref.mp4", "duration": 15.0},
+              "rhythm": {"avg_shot_s": 2.0, "median_shot_s": 2.0, "cuts_per_10s": 5, "pace": "medium", "shots_in_first_3s": 2},
+              "transitions": {"share": {"cut": 0.5, "dissolve": 0.5}, "hard_cut_share": 0.5, "length_s": {"dissolve": 0.5},
+                              "studio": {"dissolve": "dissolve"}},
+              "zooms": {"style": "step", "jump_zooms_per_10s": 2.0, "jump_cuts_per_10s": 0, "levels": [1.18, 1.4],
+                        "smooth_moves_per_10s": 0, "smooth_factor": None, "smooth_length_s": None, "smooth_easing": {},
+                        "drift": False, "drift_factor": None},
+              "cutaways": {"insert_share_of_time": 0.2, "inserts_per_10s": 1.0, "insert_length_s": 1.5,
+                           "framed": [{"kind": "circle", "background": "#112233", "length": 2.0}]},
+              "look": {"brightness": 0.45, "contrast": 0.2, "saturation": 0.0, "warmth": 0.1, "black_white": True,
+                       "vignette": 0.3, "grain": 0.0, "flash_frames": 0},
+              "not_reproduced": []}
+
+    def test_plan_from_recipe_uses_only_real_cuts_and_studio_ranges(self):
+        cuts = [4.0, 8.2, 12.5]
+        phrases = [1.9, 6.1, 10.2, 14.4, 16.3]
+        gaps = [x / 4 for x in range(4, 76)]
+        prop = self.re.plan_from_recipe(self.RECIPE, output_duration=19.0, cut_points=cuts, phrase_ends=phrases,
+                                        to_source=lambda t: t + 1.0, own_look={"brightness": 0.5, "contrast": 0.2,
+                                                                                "saturation": 0.4, "warmth": 0.0},
+                                        interrupts_allowed=lambda a, b: True, word_gaps=gaps)
+        self.assertTrue(prop["moments"])
+        gapsm = [b - a for a, b in zip(prop["moments"], prop["moments"][1:])]
+        self.assertTrue(all(1.0 <= g <= 3.3 for g in gapsm), gapsm)
+        for tr in prop["transitions"]:
+            self.assertIn(tr["at"], cuts)                  # transitions only on real cuts
+            self.assertEqual((tr["type"], tr["duration"]), ("dissolve", 0.5))
+        self.assertTrue(prop["zoom_events"])
+        for z in prop["zoom_events"]:
+            self.assertLessEqual(z["zoom"], 1.25)          # the studio's zoom range
+            self.assertNotIn("ramp", z)                    # step style
+        self.assertIn({"type": "circle", "start": prop["effects"][0]["start"], "end": prop["effects"][0]["end"],
+                       "color": "#112233"}, prop["effects"])
+        self.assertTrue(all(s["mode"] == "full" for s in prop["insert_slots"]))
+        lk = prop["look"]
+        self.assertFalse(lk["smooth_zoom"])
+        self.assertEqual(lk["saturation"], 0.0)            # black & white
+        self.assertEqual(lk["vignette"], 0.6)
+        self.assertNotIn("contrast", lk)                   # same contrast: no change
+        self.assertTrue(0.8 <= lk["brightness"] <= 1.2)    # gentle: half-way, clamped
+
+    def test_studio_additions_flash_duration_grade_and_ramp(self):
+        tl = [{"start": 0.0, "end": 3.0, "zoom": 1}, {"start": 5.0, "end": 9.0, "zoom": 1}]
+        [tr] = v2.transitions.validate([{"type": "flash", "at": 3.0, "duration": 0.3}], tl, 10.0, 7.0, v2.ToolkitError)
+        self.assertEqual(tr["half"], 0.15)
+        self.assertTrue(any("eq=brightness='0.9" in f for f in v2.transitions.main_filters([tr])))
+        for bad in (0.05, 3.0, "x"):
+            with self.assertRaises(v2.ToolkitError):
+                v2.transitions.validate([{"type": "dissolve", "at": 3.0, "duration": bad}], tl, 10.0, 7.0, v2.ToolkitError)
+        self.assertIsNone(look.color_filter(1.0, 1.0))
+        cf = look.color_filter(1.0, 1.0, 0.0, 0.4)
+        self.assertIn("eq=saturation=0.000", cf)
+        self.assertIn("colorbalance=rm=0.100", cf)
+        self.assertEqual(look.finish_filter(0.5, 0.0), "vignette=angle=0.650")
+        self.assertIn("noise=alls=", look.finish_filter(0.0, 1.0))
+        for bad in ((3.0, 0.0), (1.0, 2.0)):
+            with self.assertRaises(ValueError):
+                look.color_filter(1.0, 1.0, *bad)
+        with self.assertRaises(v2.ToolkitError):
+            v2.read_look({"look": {"vignette": 2}})
+        # a measured ramp: the push starts at the event start and lasts the ramp
+        expr = look.smooth_zoom_expr([(1.0, 3.0, 1.2, 2.0)])
+        self.assertAlmostEqual(eval_zoom(expr, 1.0), 1.0, places=3)
+        self.assertAlmostEqual(eval_zoom(expr, 2.0), 1.1, places=3)
+        self.assertAlmostEqual(eval_zoom(expr, 2.95), 1.2, delta=0.01)
+        self.assertAlmostEqual(eval_zoom(expr, 3.1), 1.0, places=3)
+        # the default (no ramp) is unchanged
+        self.assertEqual(look.smooth_zoom_expr([(1.0, 3.0, 1.2)]), look.smooth_zoom_expr([(1.0, 3.0, 1.2, None)]))
+
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg not installed")
+    def test_ref_edit_and_plan_commands(self):
+        np = self.np
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            A, B = self.scene(1, (200, 60, 40)), self.scene(2, (30, 90, 200))
+            f: list = []
+            self.hold(f, A, 1.5)
+            self.hold(f, B, 1.5)
+            self.hold(f, B, 1.5, 1.2)
+            self.hold(f, A, 1.5)
+            proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s",
+                                     f"{self.W}x{self.H}", "-r", str(self.FPS), "-i", "-", "-c:v", "libx264", "-pix_fmt",
+                                     "yuv420p", "-crf", "18", str(t / "ref.mp4")], stdin=subprocess.PIPE)
+            proc.communicate(np.stack(f).clip(0, 255).astype(np.uint8).tobytes())
+            r = subprocess.run([sys.executable, str(SCRIPT), "ref-edit", "--input", str(t / "ref.mp4"), "--out-dir", str(t / "o")],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+            self.assertIn("Rhythm:", r.stdout)
+            for name in ("edit.json", "recipe.json", "events.png"):
+                self.assertTrue((t / "o" / name).is_file(), name)
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            "testsrc2=s=360x640:r=30:d=8", "-f", "lavfi", "-i", "sine=duration=8", "-shortest", "-c:v",
+                            "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "src.mp4")], check=True)
+            (t / "plan.json").write_text(json.dumps({"version": 1, "fps": 30, "cuts": [{"start": 3.0, "end": 3.4}],
+                                                     "zoom_events": [], "titles": []}))
+            r = subprocess.run([sys.executable, str(SCRIPT), "ref-edit-plan", "--recipe", str(t / "o" / "recipe.json"),
+                                "--input", str(t / "src.mp4"), "--plan", str(t / "plan.json"), "--output", str(t / "p.json")],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr[-1500:])
+            plan = json.loads((t / "p.json").read_text())
+            self.assertEqual(plan["cuts"], [{"start": 3.0, "end": 3.4}])    # the person's cuts are kept
+            self.assertIn("insert_slots", plan["ref_edit"])
+            self.assertTrue(plan["zoom_events"])
+
+
 class LibraryStyleTests(unittest.TestCase):
     lib = look.library_styles
 
