@@ -699,7 +699,7 @@ def command_render(args: argparse.Namespace) -> None:
                                                 lambda t: vt.map_time_to_output(t, cuts), vt.ass_time, vt.ass_escape,
                                                 accent=style["accent"], scale=style["subtitle_scale"],
                                                 auto_caps=style["text_case"] != "lower",
-                                                custom=style["custom"], words=style["word_styles"])
+                                                custom=style["custom"], words=style["word_styles"], fps=fps)
             if style["subtitle_preset"] not in look.LIBRARY:
                 ass_text = look.scale_ass(ass_text, style["subtitle_scale"])
             # every subtitle measured as drawn: kept inside the frame, out of the Instagram zones and off the face
