@@ -47,6 +47,25 @@ The person does not know the page exists unless Claude says so. Mention it at th
    After each new version: one line «Версія N вже на сторінці «Перегляд ролика»: <посилання>» plus what changed. Report the page as ready only after the publish and the `state/video`, `state/cuts`, `state/subtitles` and `state/pauses_list` writes succeeded (see «Page data for every version»).
 4. **Always the link after a video change** — every message that reports a change to the video (a new version after «Застосувати правки» or a chat instruction, a changed subtitle style or look, inserts, effects, transitions, sounds, a re-render for any reason) includes the link to the REEL AI STUDIO page that already holds the updated version. No exceptions, even for a one-line reply or a reply in a comment thread on the page. Send it only after the upload and the `state/video` write succeeded; if they failed, say so instead of giving the link.
 
+## Visible editing progress with percentages (mandatory)
+
+The person cannot see the work behind the edit, so Claude shows it the whole time, in Ukrainian:
+
+- **Checklist in chat — the same 7 steps every time:** Підготовка відео, Хук, Вигляд ролика, Редактор, Перебивки й ефекти, Звук, Збірка ролика. The current step carries its own percentage and a few words on what is happening now (e.g. «Звук — 60 %: ставлю звуки на склейки»). A step that this reel does not need (for example no hook) is marked done with «не потрібно».
+- **Overall line above the checklist:** «Монтаж: ▓▓▓▓░░░░ 45 % · зараз: … · лишилось ~N хв». Step weights in the overall percentage: preparation 20, hook 5, look 10, editor 10, interruptions and effects 15, sound 10, assembly 30.
+- **After every step — also a separate short chat message**, so the person does not have to scroll back to the checklist: the line «Монтаж: ▓▓▓░░ N % · зараз: …» and under it the full list of steps with their status (✓ готово, ✱ зараз, ○ далі). Example:
+  > Монтаж: ▓▓▓▓▓░░░░░ 50 % · зараз: перебивки й ефекти · лишилось ~6 хв
+  > ✓ Підготовка відео
+  > ✓ Хук
+  > ✓ Вигляд ролика
+  > ✓ Редактор
+  > ✱ Перебивки й ефекти
+  > ○ Звук
+  > ○ Збірка ролика
+- Run long commands (transcription, render) in the background and update the line about every 30 s. Render percentage = seconds of the reel already rendered against its length; if that is not visible, elapsed time against the expected time, marked «≈».
+- While waiting for the subtitle approval the percentage does not grow, and the line says «чекаю на твоє погодження субтитрів».
+- **Honest numbers only:** 100 % only for a finished and checked MP4. If the review page shows progress, write the same line there too (db `state/progress`).
+
 ## Subtitle style choice before the first version
 
 The subtitle text and the style are approved in **chat**. The review page has no style choice and no live subtitle preview; it shows each version as rendered. Its «Субтитри» tab only collects small changes as one comment (see `subs` below): other marked words, accent colour, size and letter case.
