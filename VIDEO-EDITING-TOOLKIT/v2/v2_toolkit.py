@@ -33,6 +33,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -1217,6 +1218,63 @@ def command_cut_points(args: argparse.Namespace) -> None:
           f"({sum(r['length'] for r in removed):.2f} s) -> write them to the page as state/cuts")
 
 
+# ---------------------------------------------------------------- «Хід монтажу»: one honest percentage for chat and page
+
+# key, Ukrainian name, weight in the overall percentage (sum 100)
+PROGRESS_STEPS = [("prep", "Підготовка відео", 20), ("hook", "Хук", 5), ("look", "Вигляд ролика", 10), ("editor", "Редактор", 10),
+                  ("inserts", "Перебивки й ефекти", 15), ("sound", "Звук", 10), ("build", "Збірка ролика", 30)]
+
+
+def progress_doc(step: str, step_percent: float = 0, status: str = "working", now: str = "", eta_min: float | None = None,
+                 version: int | None = None, skipped: list[str] | None = None, frames: list[str] | None = None) -> dict[str, Any]:
+    """The page's state/progress doc and the one-line chat status. 100 % only with status done."""
+    keys = [k for k, _, _ in PROGRESS_STEPS]
+    if step not in keys:
+        raise ToolkitError("step must be one of: " + ", ".join(keys))
+    if status not in ("working", "waiting", "done"):
+        raise ToolkitError("status must be working, waiting or done")
+    skipped = list(dict.fromkeys(skipped or []))
+    if set(skipped) - set(keys) or step in skipped:
+        raise ToolkitError("--skip takes step keys other than the current step")
+    if not 0 <= step_percent <= 100:
+        raise ToolkitError("--step-percent must be 0..100")
+    idx = keys.index(step)
+    name = PROGRESS_STEPS[idx][1]
+    if status == "done":
+        percent = 100
+    else:
+        before = sum(w for k, _, w in PROGRESS_STEPS[:idx])
+        percent = min(99, int(before + PROGRESS_STEPS[idx][2] * step_percent / 100))
+    shots = []
+    for item in frames or []:
+        key, _, url = item.partition("=")
+        if key not in keys or not url.startswith("/_blob/"):
+            raise ToolkitError("--frame must be STEP=/_blob/<asset id>")
+        shots.append({"step": key, "url": url})
+    doc: dict[str, Any] = {"status": status, "percent": percent, "step": step, "step_percent": round(step_percent),
+                           "now": now.strip()[:120], "skipped": skipped, "frames": shots,
+                           "updatedAt": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    if version is not None:
+        doc["version"] = version
+    if eta_min is not None and status == "working":
+        doc["eta_min"] = max(1, round(eta_min))
+    if status == "done":
+        line = f"Версія {version} готова на сторінці «Перегляд ролика»." if version else "Версія готова на сторінці «Перегляд ролика»."
+    elif status == "waiting":
+        line = f"Монтаж {percent} % · " + (doc["now"] or "чекаю на твоє погодження")
+    else:
+        line = f"Монтаж {percent} % · {name.lower()}" + (f" · ~{doc['eta_min']} хв" if "eta_min" in doc else "")
+    return {"doc": doc, "chat": line}
+
+
+def command_progress(args: argparse.Namespace) -> None:
+    out = progress_doc(args.step, args.step_percent, args.status, args.now or "", args.eta_min, args.version, args.skip, args.frame)
+    if args.output:
+        Path(args.output).expanduser().resolve().write_text(json.dumps(out["doc"], ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(out["doc"], ensure_ascii=False))
+    print(out["chat"])
+
+
 def _silences(source: Path, noise_db: float, min_silence: float) -> list[tuple[float, float]]:
     vt.require_tool("ffmpeg")
     result = vt.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(source), "-map", "0:a:0",
@@ -1536,6 +1594,17 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("--transcript")
     pa.add_argument("--output", required=True, help="new edit plan")
     pa.set_defaults(func=command_pause_apply)
+    pg = sub.add_parser("progress", help="«Хід монтажу»: the page's state/progress doc and the one-line chat status")
+    pg.add_argument("--step", required=True, choices=[k for k, _, _ in PROGRESS_STEPS])
+    pg.add_argument("--step-percent", type=float, default=0, help="how far the current step is, 0..100")
+    pg.add_argument("--status", default="working", choices=["working", "waiting", "done"])
+    pg.add_argument("--now", help="a few words on what is happening now, in Ukrainian")
+    pg.add_argument("--eta-min", type=float, help="minutes left, if known")
+    pg.add_argument("--version", type=int)
+    pg.add_argument("--skip", action="append", help="a step this reel does not need (repeatable)")
+    pg.add_argument("--frame", action="append", help="STEP=/_blob/<id>: a still of a finished step (repeatable)")
+    pg.add_argument("--output", help="write the doc here as JSON")
+    pg.set_defaults(func=command_progress)
     se = sub.add_parser("suggest-effects", help="Propose up to N effects from the word-timed transcript")
     se.add_argument("--transcript", required=True)
     se.add_argument("--plan", help="edit plan (its cuts map the words to the final timeline)")

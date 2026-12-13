@@ -22,6 +22,38 @@ def eval_zoom(expr, t):
     return eval(expr.replace("clip", "C"), {"C": lambda v, a, b: min(max(v, a), b), "t": t})
 
 
+class ProgressTests(unittest.TestCase):
+    def test_percent_follows_step_weights(self):
+        self.assertEqual(sum(w for _, _, w in v2.PROGRESS_STEPS), 100)
+        out = v2.progress_doc("inserts", 87, eta_min=4, version=1, skipped=["hook"])
+        self.assertEqual((out["doc"]["percent"], out["doc"]["skipped"], out["doc"]["eta_min"]), (58, ["hook"], 4))
+        self.assertEqual(out["chat"], "Монтаж 58 % · перебивки й ефекти · ~4 хв")
+        self.assertEqual(v2.progress_doc("prep", 0)["doc"]["percent"], 0)
+
+    def test_hundred_only_when_done(self):
+        self.assertEqual(v2.progress_doc("build", 100)["doc"]["percent"], 99)
+        done = v2.progress_doc("build", 100, status="done", version=2, eta_min=3)
+        self.assertEqual(done["doc"]["percent"], 100)
+        self.assertNotIn("eta_min", done["doc"])
+        self.assertIn("Версія 2 готова", done["chat"])
+        wait = v2.progress_doc("prep", 100, status="waiting", now="чекаю на твоє погодження субтитрів")
+        self.assertEqual(wait["chat"], "Монтаж 20 % · чекаю на твоє погодження субтитрів")
+
+    def test_bad_input_is_refused(self):
+        for kwargs in ({"step": "music"}, {"step": "sound", "step_percent": 120}, {"step": "sound", "status": "ready"},
+                       {"step": "sound", "skipped": ["sound"]}, {"step": "sound", "frames": ["hook=https://example.com/a.png"]}):
+            with self.assertRaises(v2.ToolkitError):
+                v2.progress_doc(**kwargs)
+        ok = v2.progress_doc("sound", 10, frames=["hook=/_blob/" + "a" * 32])
+        self.assertEqual(ok["doc"]["frames"], [{"step": "hook", "url": "/_blob/" + "a" * 32}])
+
+    def test_page_has_the_same_steps(self):
+        html = (Path(v2.__file__).resolve().parents[2] / ".claude/skills/video-studio-v2/assets/reel-ai-studio.html").read_text(encoding="utf-8")
+        self.assertIn('db.doc("state/progress").onSnapshot', html)
+        for key, name, weight in v2.PROGRESS_STEPS:
+            self.assertRegex(html, r'\["%s","%s",%d,[012]\]' % (key, name, weight))
+
+
 class PageMediaTests(unittest.TestCase):
     def test_prefers_video_over_image(self):
         page = ('<meta property="og:image" content="/a.jpg">'
