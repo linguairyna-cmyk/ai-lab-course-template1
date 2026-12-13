@@ -1,5 +1,5 @@
 <title>REEL AI STUDIO</title>
-<meta name="reel-studio-template" content="2026-12-13b">
+<meta name="reel-studio-template" content="2026-12-13c">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,14 +47,14 @@ button,input,textarea{font:inherit;color:inherit}
 .player{position:sticky;top:calc(12px + env(safe-area-inset-top,0px));z-index:20}
 @media (max-width:819px){
   .player{top:0;border-radius:0 0 16px 16px;padding:8px;gap:6px;margin-inline:-4px}
-  .player .stage{width:min(100%,calc(36vh*9/16))}
+  .player .stage{width:min(100%,calc(var(--vh0,100vh)*.36*9/16))}
   .player .final{padding:8px 10px;gap:6px}
   .player .final h2{display:none}
   .player .final .btn{min-height:38px;padding-block:6px}
   .player .ibtn{height:30px}
   .player .zoneToggle,.player .pvOffBtn{font-size:12.5px}
 }
-.stage{container-type:size;position:relative;width:min(100%,340px,calc((100vh - 345px)*9/16));aspect-ratio:9/16;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(20,22,28,.18);background:#111}
+.stage{container-type:size;position:relative;width:min(100%,340px,calc((var(--vh0,100vh) - 345px)*9/16));aspect-ratio:9/16;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(20,22,28,.18);background:#111}
 video,.novideo{width:100%;height:100%;object-fit:contain;background:#111;display:block}
 .shadeOv{position:absolute;inset:0;pointer-events:none}
 .zones{position:absolute;inset:0;pointer-events:none}
@@ -397,6 +397,11 @@ body:not(.lockCustom) #ctorBox,body:not(.lockCustom) #wordBox{display:none!impor
 .sw{display:grid;gap:8px;padding:14px}
 .sw h2{margin:0;font-size:16px}.sw h3{margin:8px 0 0;font-size:13px}
 .sw .hint{margin:0}
+.stLines{display:grid;gap:6px;max-height:360px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.stLine{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.stLine .tc{cursor:pointer;border:0}
+.stLine input{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--panel);font-size:14px}
+.stLine input.chg{border-color:var(--gold);background:var(--gold-bg)}
 .swLines{display:grid;gap:6px;max-height:320px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:10px;background:#1c1c1e}
 .swLine{display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}
 .swLine{justify-content:flex-start}
@@ -439,6 +444,9 @@ body:not(.lockCustom) #ctorBox,body:not(.lockCustom) #wordBox{display:none!impor
 .top .cmpBtn{margin-left:auto;min-height:36px;padding:0 14px}
 .top .cmpBtn:not([hidden])+.ver{margin-left:0}
 @media (max-width:819px){ body.compact .player .actions .final{display:none} .pane{padding:12px} }
+/* the player keeps its height while messages change */
+#fixMsg{min-height:2.7em;align-items:flex-start}
+#fixMsg::before{margin-top:.45em}
 /* «Хід монтажу»: Claude writes state/progress (v2_toolkit.py progress); shown while a version is being made */
 .prog{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:grid;gap:14px}
 .prog .pgHead{display:flex;align-items:center;gap:14px}
@@ -761,7 +769,10 @@ body:not(.lockCustom) #ctorBox,body:not(.lockCustom) #wordBox{display:none!impor
       <div class="pane" role="tabpanel" id="pane-words" aria-labelledby="tab-words" hidden>
       <section class="sw" id="swBox" aria-labelledby="swH">
         <h2 id="swH">Слова й колір субтитрів</h2>
-        <p class="hint">Текст і стиль субтитрів погоджено в чаті. Тут можна виділити інші слова, змінити колір наголосу, розмір і літери. Усе піде в наступну версію після «Застосувати правки». Нові виділені слова Claude спершу покаже в чаті на погодження.</p>
+        <p class="hint">Тут можна виправити текст субтитрів, виділити інші слова, змінити колір наголосу, розмір і літери. Усе піде в наступну версію після «Застосувати правки».</p>
+        <h3>Текст субтитрів</h3>
+        <p class="hint" id="stHint">Виправте слова прямо в рядку. Натисніть час, щоб перейти до цього місця у відео. Натиснувши «Застосувати правки», ви погоджуєте новий текст: Claude зробить версію саме з ним.</p>
+        <div class="stLines" id="stLines"></div>
         <h3>Виділені слова</h3>
         <p class="hint" id="swHint">Натисніть слово, потім оберіть, як його показати.</p>
         <div class="swLines" id="swLines"></div>
@@ -1486,6 +1497,7 @@ function hold(){ quietUntil = performance.now() + 400; vid.pause(); }   // a pau
 vid.addEventListener("pause", () => {   // the person paused: the comment box opens at this moment
   if (performance.now() < quietUntil || vid.ended || vid.seeking || vid.currentTime < 0.05) return;
   if (curTab() === "fx") { setTimeout(drawPickBg, 50); return; }   // choosing a moment for an effect: stay on Ефекти
+  if (curTab() === "words") return;   // editing subtitle text: stay on «Субтитри»
   if ($("text").value.trim()) return;   // a comment is being written: keep its moment
   stamp = Math.round(vid.currentTime * 10) / 10;
   $("general").checked = false; $("stampv").textContent = fmt(stamp); showTab("edits");
@@ -1551,13 +1563,44 @@ let cutAudio = null, cutAudioUrl = "";
 
 // «Субтитри» tab: the person marks other words (gold = colour and bold, script = handwriting), and picks the accent
 // colour, size and letter case. All of it is saved as one review comment with `subs`; marks need a new approval in chat.
-const swState = { marks: {}, accent: "", scale: "", tcase: "", sel: null };
+const swState = { marks: {}, accent: "", scale: "", tcase: "", sel: null, text: {} };
 const SW_MARK = { normal: "звичайним", gold: "кольором і жирним", script: "рукописом" };
 const SW_SIZE = { "0.9": "менші", "1.1": "більші", "1.25": "ще більші" };
 function swPending(){ const m = {}; for (const i of items) if (i.subs && i.subs.marks && ["new", "sent"].includes(i.status || "new")) Object.assign(m, i.subs.marks); return m; }
 function swAccentHex(){ const a = swState.accent || (look && look.accent) || "gold"; return isHex(a) ? a : (ACCENTS[a] || ACCENTS.gold).hex; }
 function swWordText(k){ const [n, w] = k.split(":").map(Number), sg = wordSegs().find(x => x.key === n); return sg && sg.words[w] ? String(sg.words[w].t) : k; }
+function stPending(){ const m = {}; for (const i of items) if (i.subs && i.subs.text && ["new", "sent"].includes(i.status || "new")) Object.assign(m, i.subs.text); return m; }
+const segText = sg => (sg.words || []).map(w => w.t).join(" ");
+function stRender(){   // the approved lines as editable text; the field in focus is left alone
+  const box = $("stLines"); if (!box) return;
+  const segs = wordSegs(), pend = stPending(), keyset = segs.map(sg => sg.key).join(",");
+  if (box.dataset.keys !== keyset) {
+    box.dataset.keys = keyset; box.textContent = "";
+    if (!segs.length) { const p = document.createElement("p"); p.className = "hint"; p.textContent = "Рядки з'являться тут, щойно Claude додасть погоджені субтитри цієї версії."; box.append(p); }
+    for (const sg of segs) {
+      const line = document.createElement("div"); line.className = "stLine";
+      const tc = document.createElement("button"); tc.type = "button"; tc.className = "tc"; tc.textContent = fmt(+sg.start);
+      tc.onclick = () => { hold(); vid.currentTime = +sg.start; };
+      const inp = document.createElement("input"); inp.type = "text"; inp.dataset.k = sg.key; inp.setAttribute("aria-label", "Субтитр " + fmt(+sg.start));
+      inp.addEventListener("input", () => {
+        const sg2 = wordSegs().find(x => String(x.key) === inp.dataset.k), base = (stPending()[inp.dataset.k] ?? (sg2 ? segText(sg2) : ""));
+        const v = inp.value.replace(/\s+/g, " ").trim();
+        if (v && v !== base.trim()) swState.text[inp.dataset.k] = v; else delete swState.text[inp.dataset.k];
+        for (const k of Object.keys(swState.marks)) if (k.split(":")[0] === inp.dataset.k) delete swState.marks[k];   // marks follow the words: a changed line is marked again after the new text
+        $("swMsg").textContent = ""; swRender();
+      });
+      line.append(tc, inp); box.append(line);
+    }
+  }
+  for (const inp of box.querySelectorAll("input")) {
+    const k = inp.dataset.k, sg = segs.find(x => String(x.key) === k); if (!sg) continue;
+    const v = swState.text[k] ?? pend[k] ?? segText(sg);
+    if (document.activeElement !== inp && inp.value !== v) inp.value = v;
+    inp.classList.toggle("chg", k in swState.text || k in pend);
+  }
+}
 function swRender(){
+  stRender();
   const box = $("swLines"); if (!box) return;
   $("swBox").style.setProperty("--acc", swAccentHex());
   const segs = wordSegs(), pend = swPending(); box.textContent = "";
@@ -1589,7 +1632,8 @@ function swRender(){
 function swSummary(){
   const by = { normal: [], gold: [], script: [] }, pend = swPending();
   for (const [k, v] of Object.entries(swState.marks)) by[v].push("«" + swWordText(k) + "»");
-  const out = [];
+  const out = [], segs = wordSegs();
+  for (const [k, v] of Object.entries(swState.text)) { const sg = segs.find(x => String(x.key) === k); out.push("текст " + (sg ? fmt(+sg.start) : k) + " «" + (sg ? segText(sg) : "") + "» → «" + v + "»"); }
   for (const v of ["gold", "script", "normal"]) if (by[v].length) out.push(SW_MARK[v] + " — " + by[v].join(", "));
   if (swState.accent) out.push("колір наголосу — " + (isHex(swState.accent) ? swState.accent : ACCENTS[swState.accent].name));
   if (swState.scale) out.push("розмір — " + SW_SIZE[swState.scale] + " (" + Math.round(+swState.scale * 100) + " %)");
@@ -1607,18 +1651,19 @@ for (const id of ["swAccent", "swSize", "swCase"]) for (const c of $(id).childre
   $("swMsg").textContent = ""; swRender(); };
 $("swColor").addEventListener("input", e => { swState.accent = e.target.value; $("swMsg").textContent = ""; swRender(); });
 $("swColor").addEventListener("click", () => { swState.accent = $("swColor").value; swRender(); });
-$("swReset").onclick = () => { Object.assign(swState, { marks: {}, accent: "", scale: "", tcase: "", sel: null }); $("swMsg").textContent = ""; swRender(); };
+$("swReset").onclick = () => { Object.assign(swState, { marks: {}, accent: "", scale: "", tcase: "", sel: null, text: {} }); $("swMsg").textContent = ""; $("stLines").dataset.keys = ""; swRender(); };
 $("swSave").onclick = async () => {
   const sum = swSummary(); if (!sum || !db) return; const b = $("swSave"); b.disabled = true;
   const subs = {};
   if (Object.keys(swState.marks).length) subs.marks = { ...swState.marks };
+  if (Object.keys(swState.text).length) subs.text = { ...swState.text };
   if (swState.accent) subs.accent = swState.accent;
   if (swState.scale) subs.subtitle_scale = +swState.scale;
   if (swState.tcase) subs.text_case = swState.tcase;
   try {
     await db.collection("review_comments").add({ t: null, text: "Субтитри: " + sum, subs, status: "new", createdAt: new Date().toISOString(), by: me });
-    Object.assign(swState, { marks: {}, accent: "", scale: "", tcase: "", sel: null });
-    $("swMsg").textContent = subs.marks ? "Додано до правок. Нові виділені слова Claude покаже в чаті на погодження перед новою версією." : "Додано до правок. Видно в списку коментарів.";
+    Object.assign(swState, { marks: {}, accent: "", scale: "", tcase: "", sel: null, text: {} });
+    $("swMsg").textContent = subs.text ? "Додано до правок. Натисніть «Застосувати правки»: це і є погодження нового тексту субтитрів." : subs.marks ? "Додано до правок. Нові виділені слова Claude покаже в чаті на погодження перед новою версією." : "Додано до правок. Видно в списку коментарів.";
   } catch (e) { $("swMsg").textContent = "Не збережено: " + (e.code || e.message); }
   swRender();
 };
@@ -2335,7 +2380,9 @@ $("fixBtn").addEventListener("click", async () => {
     }
     const anchor = await comments.anchorFor(btn);
     const list = pending.slice().sort((a,b)=>(a.t??1e9)-(b.t??1e9)).map(i => "• " + fmt(i.t) + " — " + i.text).join("\n");
-    const lookLine = (lookNew ? "\nВигляд змінено (state/look): " + lookSummary(look) + "." : "")
+    const txtNew = pending.some(i => i.subs && i.subs.text);
+    const lookLine = (txtNew ? "\nТекст субтитрів змінено на сторінці (subs.text у коментарях): натиснувши «Застосувати правки», людина погодила саме цей текст. Внеси його в погоджені субтитри, запиши погодження (approve --approval-source video_studio_ui) і рендер." : "")
+          + (lookNew ? "\nВигляд змінено (state/look): " + lookSummary(look) + "." : "")
       + (pzNew ? "\nПаузи змінено (state/pauses): " + pauseSummary(pzSel) + ". Застосуй через v2_toolkit.py pause-apply." : "");
     const text = ("ВИПРАВ. Нових коментарів: " + pending.length + ". Прочитай колекцію review_comments (status = new) і документ state/look у сховищі цієї сторінки, внеси всі правки одним рендером, поклади нове відео в state/video і відповідай під кожним коментарем." + lookLine + "\n\n" + list).slice(0, 3900);
     await comments.sendToClaude({ anchor, text });
@@ -2378,6 +2425,10 @@ $("finalBtn").addEventListener("click", async () => {
   }
 });
 
+
+// ---- player size: from the window height at load or when the width changes, never from the live height (a mobile toolbar or a host resize made the player jump)
+{ let w0 = -1; const fix = () => { if (window.innerWidth === w0) return; w0 = window.innerWidth; document.documentElement.style.setProperty("--vh0", window.innerHeight + "px"); };
+  fix(); window.addEventListener("resize", fix); }
 
 swRender();
 (async () => {

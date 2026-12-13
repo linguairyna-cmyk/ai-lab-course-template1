@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -89,20 +90,29 @@ def has_ukrainian(path: Path) -> list[str]:
     return [ch for ch in UKRAINIAN if ord(ch) not in have]
 
 
-def _download(url: str, sha256: str, target: Path) -> None:
-    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
-        try:
-            with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 (pinned https URL)
-                shutil.copyfileobj(resp, tmp)
-        except OSError as exc:
-            os.unlink(tmp.name)
-            raise FontLibraryError(f"download failed: {url} ({exc})") from exc
-    data = Path(tmp.name).read_bytes()
-    if hashlib.sha256(data).hexdigest() != sha256:
+def _download(url: str, sha256: str, target: Path, attempts: int = 3) -> None:
+    """Download, verify SHA-256, install. A cut-off or garbled transfer (seen through proxies) is retried."""
+    last = ""
+    for attempt in range(1, attempts + 1):
+        with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as tmp:
+            try:
+                with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 (pinned https URL)
+                    shutil.copyfileobj(resp, tmp)
+            except OSError as exc:
+                last = f"download failed: {url} ({exc})"
+        if not last:
+            data = Path(tmp.name).read_bytes()
+            if hashlib.sha256(data).hexdigest() == sha256:
+                os.chmod(tmp.name, 0o644)  # NamedTemporaryFile is 0600: other users (e.g. a non-root app in a container) could not read the font
+                os.replace(tmp.name, target)
+                return
+            last = (f"SHA-256 does not match for {target.name} after {attempts} downloads: not installed "
+                    "(the source file was replaced, or the network keeps damaging it)")
         os.unlink(tmp.name)
-        raise FontLibraryError(f"SHA-256 changed for {target.name}: not installed (the source file was replaced)")
-    os.chmod(tmp.name, 0o644)  # NamedTemporaryFile is 0600: other users (e.g. a non-root app in a container) could not read the font
-    os.replace(tmp.name, target)
+        if attempt < attempts:
+            last = ""
+            time.sleep(attempt)
+    raise FontLibraryError(last)
 
 
 def install(keys: list[str]) -> list[str]:
