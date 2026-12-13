@@ -17,7 +17,7 @@ spec.loader.exec_module(sfx)
 V2 = HERE / "v2_toolkit.py"
 V1 = HERE.parent / "scripts" / "video_toolkit.py"
 HAS_FFMPEG = shutil.which("ffmpeg") is not None
-CAT = sfx.load_catalog()
+CAT = sfx.load_catalog(include_cc0=False)  # the owner's library; the CC0 one is tested below
 
 
 def stand_in_library(folder: Path, data: bytes = b"x") -> None:
@@ -44,6 +44,7 @@ class CatalogTests(unittest.TestCase):
             self.assertGreater(g["count"], 0)
             self.assertTrue(g["name"] and g["when"])
         self.assertTrue(CAT["source"]["url"].startswith("https://drive.google.com/file/d/"))
+        self.assertTrue(all(g["library"] == "own" for g in CAT["groups"]))
         self.assertFalse(CAT["rules"]["background_music"])
 
     def test_library_is_recorded_in_asset_licences(self):
@@ -51,6 +52,127 @@ class CatalogTests(unittest.TestCase):
         self.assertIn("sfx-catalog.json", text)
         for g in CAT["groups"]:
             self.assertIn(f"`{g['id']}`", text)
+
+
+class CC0CatalogTests(unittest.TestCase):
+    """The real CC0 catalog (Kenney packs): pinned, prefixed, recorded in ASSET-LICENSES.md."""
+
+    def setUp(self):
+        self.cc0 = sfx.load_cc0_catalog()
+        if self.cc0 is None:
+            self.skipTest("no v2/sfx-catalog-cc0.json")
+
+    def test_packs_groups_sounds(self):
+        cc0, own = self.cc0, CAT
+        self.assertEqual(cc0["licence"], "CC0-1.0")
+        packs = {p["id"]: p for p in cc0["packs"]}
+        self.assertRegex(cc0["archive"]["sha256"], r"^[0-9a-f]{64}$")
+        for p in packs.values():
+            self.assertTrue(p["page"].startswith("https://kenney.nl/assets/"))
+        groups = {g["id"]: g for g in cc0["groups"]}
+        self.assertFalse(set(groups) & {g["id"] for g in own["groups"]})
+        ids = [s["id"] for s in cc0["sounds"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(len({s["sha256"] for s in cc0["sounds"]}), len(ids))
+        for g in groups.values():
+            self.assertTrue(g["id"].startswith("cc0-"))
+            self.assertIn(g["level"], own["levels"])
+            self.assertEqual(g["count"], sum(s["group"] == g["id"] for s in cc0["sounds"]))
+            self.assertGreater(g["count"], 0)
+            self.assertTrue(g["name"] and g["when"])
+        for s in cc0["sounds"]:
+            self.assertIn(s["group"], groups)
+            self.assertIn(s["pack"], packs)
+            self.assertRegex(s["id"], r"^cc0-[a-z-]+-\d{2}$")
+            self.assertRegex(s["sha256"], r"^[0-9a-f]{64}$")
+            self.assertNotIn("..", s["original"])
+            self.assertTrue(s["original"].startswith(f"kenney_{s['pack']}/Audio/"))
+        merged = sfx.load_catalog()
+        self.assertEqual(len(merged["sounds"]), len(own["sounds"]) + len(ids))
+        text = (HERE.parent / "ASSET-LICENSES.md").read_text(encoding="utf-8")
+        self.assertIn("sfx-catalog-cc0.json", text)
+        for g in groups:
+            self.assertIn(f"`{g}`", text)
+
+
+@unittest.skipUnless(HAS_FFMPEG, "ffmpeg is required")
+class CC0SetupTests(unittest.TestCase):
+    """A synthetic «Kenney» archive: setup takes it from the packs folder only if its SHA-256 is the pinned one."""
+
+    def setUp(self):
+        import hashlib
+        import zipfile
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.packs, self.lib, self.cache = root / "packs", root / "lib", root / "cache"
+        self.packs.mkdir()
+        tone = root / "tone.ogg"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=880:duration=0.4",
+                        "-af", "adelay=200,volume=0.3", "-c:a", "libvorbis", str(tone)], check=True)
+        data = tone.read_bytes()
+        zpath = self.packs / "kenney-cc0.zip"
+        with zipfile.ZipFile(zpath, "w") as zf:
+            zf.writestr("kenney_test-pack/Audio/tick_001.ogg", data)
+            zf.writestr("kenney_test-pack/License.txt", "CC0")
+        self.catalog = root / "cc0.json"
+        self.catalog.write_text(json.dumps({
+            "version": 1, "licence": "CC0-1.0", "author": "test",
+            "archive": {"file": zpath.name, "sha256": hashlib.sha256(zpath.read_bytes()).hexdigest()},
+            "packs": [{"id": "test-pack", "name": "Test", "page": "https://kenney.nl/assets/test"}],
+            "groups": [{"id": "cc0-tick", "name": "тік", "when": "тест", "level": "quiet", "max_seconds": 1.0, "count": 1}],
+            "sounds": [{"id": "cc0-tick-01", "group": "cc0-tick", "pack": "test-pack", "original": "kenney_test-pack/Audio/tick_001.ogg",
+                        "sha256": hashlib.sha256(data).hexdigest(), "start": 0.2}]}), encoding="utf-8")
+        self.old = sfx.CC0_CATALOG
+        sfx.CC0_CATALOG = self.catalog
+
+    def tearDown(self):
+        sfx.CC0_CATALOG = self.old
+        self.tmp.cleanup()
+
+    def test_merge_install_and_resolve(self):
+        cat = sfx.load_catalog()
+        self.assertEqual(sfx.groups_by_id(cat)["cc0-tick"]["library"], "cc0")
+        result = sfx.setup(self.lib, self.cache, only="cc0", packs=self.packs)
+        self.assertEqual((result["installed"], result["failed"]), (["cc0-tick-01"], []))
+        wav = self.lib / "cc0-tick-01.wav"
+        self.assertLess(sfx._media(wav, "x"), 0.6)  # silence before the sound cut
+        self.assertAlmostEqual(sfx._peak_db(wav), -1.0, delta=0.3)
+        ev = sfx.resolve_events([{"sound": "cc0-tick", "at": 1}], 10, self.lib)
+        self.assertEqual((ev[0]["sound"], ev[0]["db"]), ("cc0-tick-01", -25))
+        again = sfx.setup(self.lib, self.cache, only="cc0", packs=self.packs)
+        self.assertEqual(again["skipped"], ["cc0-tick-01"])
+
+    def test_downloads_by_link_when_not_in_project_files(self):
+        zpath = self.packs / "kenney-cc0.zip"
+        data = json.loads(self.catalog.read_text(encoding="utf-8"))
+        data["archive"]["url"] = "https://drive.google.com/file/d/TEST/view"
+        self.catalog.write_text(json.dumps(data), encoding="utf-8")
+        moved = self.cache / "orig.zip"
+        self.cache.mkdir()
+        zpath.rename(moved)
+        calls = []
+        old = sfx.download_archive
+        sfx.download_archive = lambda url, target: (calls.append(url), shutil.copy(moved, target))
+        try:
+            result = sfx.setup(self.lib, self.cache, only="cc0", packs=self.packs)
+            self.assertEqual((result["installed"], calls), (["cc0-tick-01"], ["https://drive.google.com/file/d/TEST/view"]))
+            (self.lib / "cc0-tick-01.wav").unlink()
+            (self.cache / "kenney-cc0.zip").write_bytes(b"changed on Drive")
+            sfx.download_archive = lambda url, target: target.write_bytes(b"changed on Drive")
+            self.assertEqual(sfx.setup(self.lib, self.cache, only="cc0", packs=self.packs)["failed"], ["cc0-tick-01"])
+        finally:
+            sfx.download_archive = old
+
+    def test_changed_pack_or_bad_group_is_refused(self):
+        (self.packs / "kenney-cc0.zip").write_bytes(b"not the original")
+        result = sfx.setup(self.lib, self.cache, only="cc0", packs=self.packs)
+        self.assertEqual(result["failed"], ["cc0-tick-01"])
+        self.assertFalse((self.lib / "cc0-tick-01.wav").exists())
+        data = json.loads(self.catalog.read_text(encoding="utf-8"))
+        data["groups"][0]["id"] = "whoosh-fast"
+        self.catalog.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaises(sfx.SfxError):
+            sfx.load_catalog()
 
 
 class ResolveAndRulesTests(unittest.TestCase):

@@ -1,0 +1,122 @@
+{
+  "$comment": "Assets of the video studio that are not described by another catalog (font library, sound library, effect catalogs). Read by scripts/asset_registry.py. Every committed media file under VIDEO-EDITING-TOOLKIT/ and 08-VIDEO-STUDIO/ must be listed here with its SHA-256 and licence.",
+  "version": 1,
+  "assets": [
+    {
+      "id": "font:inter-system",
+      "category": "font",
+      "name": "Inter (all weights, Inter Display)",
+      "format": "ttf/otf",
+      "delivery": "system-package",
+      "files": [
+        {
+          "package": "fonts-inter"
+        }
+      ],
+      "licence": "OFL-1.1",
+      "source": "Debian package fonts-inter (https://github.com/rsms/inter)",
+      "licence_file": null,
+      "used_by": [
+        "VIDEO-EDITING-TOOLKIT/v2/look.py"
+      ],
+      "setup": "VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh",
+      "verification": "installed and listed by fc-list in setup_fonts.sh"
+    },
+    {
+      "id": "font:pt-serif",
+      "category": "font",
+      "name": "PT Serif (Regular, Bold, Italic, Bold Italic)",
+      "format": "ttf",
+      "delivery": "download",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptserif/PT_Serif-Web-Regular.ttf"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptserif/PT_Serif-Web-Bold.ttf"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptserif/PT_Serif-Web-Italic.ttf"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/ptserif/PT_Serif-Web-BoldItalic.ttf"
+        }
+      ],
+      "licence": "OFL-1.1",
+      "source": "https://github.com/google/fonts/tree/main/ofl/ptserif",
+      "licence_file": null,
+      "used_by": [
+        "VIDEO-EDITING-TOOLKIT/v2/look.py"
+      ],
+      "setup": "VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh",
+      "verification": "listed by fc-list in setup_fonts.sh; not pinned by SHA-256"
+    },
+    {
+      "id": "font:great-vibes",
+      "category": "font",
+      "name": "Great Vibes",
+      "format": "ttf",
+      "delivery": "download",
+      "files": [
+        {
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/greatvibes/GreatVibes-Regular.ttf"
+        }
+      ],
+      "licence": "OFL-1.1",
+      "source": "https://github.com/googlefonts/great-vibes",
+      "licence_file": "VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md",
+      "used_by": [
+        "VIDEO-EDITING-TOOLKIT/v2/look.py"
+      ],
+      "setup": "VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh",
+      "verification": "listed by fc-list in setup_fonts.sh; not pinned by SHA-256"
+    },
+    {
+      "id": "runtime:remotion",
+      "category": "dependency",
+      "name": "Remotion 4.0.549 (remotion, @remotion/bundler, @remotion/renderer, @remotion/three) with React 19.3.1",
+      "format": "npm packages",
+      "delivery": "downloaded",
+      "setup": "npm ci in VIDEO-EDITING-TOOLKIT/motion-remotion",
+      "files": [],
+      "licence": "Remotion License (free for individuals and organisations of up to 3 people; company licence otherwise)",
+      "source": "https://www.npmjs.com/package/remotion (licence: https://remotion.dev/license)",
+      "used_by": [
+        "VIDEO-EDITING-TOOLKIT/motion-remotion/render.mjs",
+        "VIDEO-EDITING-TOOLKIT/scripts/motion_graphics.py"
+      ],
+      "verification": "versions pinned in package.json and package-lock.json (npm integrity hashes)",
+      "licence_note": "not open source: a participant working for a company of 4+ people needs a Remotion company licence"
+    },
+    {
+      "id": "runtime:three",
+      "category": "dependency",
+      "name": "three.js 0.187.0 and @react-three/fiber 9.8.2 (3D graphics: glass text, orbit, phone mockup)",
+      "format": "npm packages",
+      "delivery": "downloaded",
+      "setup": "npm ci in VIDEO-EDITING-TOOLKIT/motion-remotion",
+      "files": [],
+      "licence": "MIT",
+      "source": "https://www.npmjs.com/package/three, https://www.npmjs.com/package/@react-three/fiber",
+      "used_by": [
+        "VIDEO-EDITING-TOOLKIT/motion-remotion/src/three.jsx"
+      ],
+      "verification": "versions pinned in package.json and package-lock.json (npm integrity hashes)"
+    },
+    {
+      "id": "runtime:fonttools",
+      "category": "dependency",
+      "name": "fontTools (letter outlines of library fonts for 3D glass text)",
+      "format": "pip package",
+      "delivery": "downloaded",
+      "setup": "pip install -r VIDEO-EDITING-TOOLKIT/requirements.txt",
+      "files": [],
+      "licence": "MIT",
+      "source": "https://pypi.org/project/fonttools/",
+      "used_by": [
+        "VIDEO-EDITING-TOOLKIT/scripts/glyph_outlines.py"
+      ],
+      "verification": "version range pinned in requirements.txt"
+    }
+  ]
+}

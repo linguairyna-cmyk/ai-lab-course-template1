@@ -733,8 +733,10 @@ def smooth_zoom_expr(events: list[tuple], ramp: float = 0.35) -> str:
 def zoom_filter(expr: str) -> str:
     if expr == "1":
         return "null"
+    # centre the crop from the zoom itself: crop keeps the input size of the first frame, so its
+    # default (in_w-out_w)/2 stays 0 and the zoom would grow into the top-left corner
     return (f"scale=w='trunc({W}*({expr})/2)*2':h='trunc({H}*({expr})/2)*2':eval=frame:flags=bicubic,"
-            f"crop={W}:{H}")
+            f"crop={W}:{H}:x='(trunc({W}*({expr})/2)*2-{W})/2':y='(trunc({H}*({expr})/2)*2-{H})/2'")
 
 
 # ---------------------------------------------------------------- colour

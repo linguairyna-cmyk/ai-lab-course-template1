@@ -21,6 +21,12 @@ the voice emphasised, one bass-drop per video, glitch + glass + fail at most two
 same file twice in a row. `"rule_ok": true` on an event records that the person
 explicitly approved breaking a rule for that one sound.
 
+A second, CC0 library sits next to the owner's (v2/sfx-catalog-cc0.json): sounds from Kenney's original packs
+(kenney.nl, CC0 1.0). Its groups start with «cc0-»; the same rules, levels and preparation apply. `setup` takes each
+archive of the packs from the project's files (REEL_SFX_PACKS, default /mnt/project-files/sound-packs/) or else from
+the owner's Drive link (kenney.nl refuses programs, so the owner downloaded the packs once), checks the archive's
+SHA-256 and every file's own SHA-256.
+
 Extra sounds (names starting with «x-») live per job in job/sfx-extra/: each one is a prepared WAV plus
 an entry in job/sfx-extra/catalog.json with its source, author and licence (made by the Skill
 «extra-sfx»: Openverse, earshot, uisfx). They follow the same rules; a sound
@@ -49,6 +55,10 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 CATALOG = HERE / "sfx-catalog.json"
+# the CC0 library (Kenney packs); REEL_SFX_CC0_CATALOG only points tests at a synthetic one
+CC0_CATALOG = Path(os.environ.get("REEL_SFX_CC0_CATALOG") or HERE / "sfx-catalog-cc0.json")
+CC0_PREFIX = "cc0-"
+PACKS_DIR = Path(os.environ.get("REEL_SFX_PACKS") or "/mnt/project-files/sound-packs")
 # REEL_SFX_LIBRARY only points tests at a folder of synthetic stand-ins
 LIBRARY_DIR = Path(os.environ.get("REEL_SFX_LIBRARY") or HERE.parent / "assets" / "sound-effects" / "library")
 # per-job extra sounds (Openverse, earshot, uisfx) with their licences; REEL_SFX_EXTRA points tests elsewhere
@@ -68,8 +78,28 @@ class SfxError(RuntimeError):
     pass
 
 
-def load_catalog() -> dict[str, Any]:
-    return json.loads(CATALOG.read_text(encoding="utf-8"))
+def load_cc0_catalog() -> dict[str, Any] | None:
+    if not CC0_CATALOG.is_file():
+        return None
+    return json.loads(CC0_CATALOG.read_text(encoding="utf-8"))
+
+
+def load_catalog(include_cc0: bool = True) -> dict[str, Any]:
+    """The owner's library, plus the CC0 library's packs, groups and sounds (marked "library": "cc0")."""
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    for g in catalog["groups"]:
+        g.setdefault("library", "own")
+    cc0 = load_cc0_catalog() if include_cc0 else None
+    if cc0:
+        own = {g["id"] for g in catalog["groups"]}
+        for g in cc0["groups"]:
+            if not g["id"].startswith(CC0_PREFIX) or g["id"] in own:
+                raise SfxError(f"{CC0_CATALOG.name}: group '{g['id']}' must start with '{CC0_PREFIX}' and be new")
+            catalog["groups"].append({**g, "library": "cc0", "licence": cc0["licence"], "author": cc0["author"]})
+        catalog["sounds"] += [{**s, "library": "cc0"} for s in cc0["sounds"]]
+        catalog["packs"] = {p["id"]: p for p in cc0["packs"]}
+        catalog["cc0_archive"] = cc0["archive"]
+    return catalog
 
 
 def groups_by_id(catalog: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -325,8 +355,11 @@ def _peak_db(path: Path) -> float:
     return float(match.group(1))
 
 
-def prepare(original: Path, target: Path, start: float, max_seconds: float) -> float:
-    """Cut silence before the sound, trim to max_seconds, peak -1 dBFS, fade-out, 48 kHz stereo 16-bit WAV."""
+def prepare(original: Path, target: Path, start: float, max_seconds: float, fade_only_if_cut: bool = False) -> float:
+    """Cut silence before the sound, trim to max_seconds, peak -1 dBFS, fade-out, 48 kHz stereo 16-bit WAV.
+
+    fade_only_if_cut (CC0 library): a sound that ends by itself before max_seconds keeps its own ending, so rising
+    sounds whose loudest moment is at the end are not faded below -1 dBFS."""
     with tempfile.TemporaryDirectory(prefix="sfx-") as temp:
         flat = Path(temp) / "flat.wav"
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{start:.3f}", "-i", str(original),
@@ -334,22 +367,81 @@ def prepare(original: Path, target: Path, start: float, max_seconds: float) -> f
         duration = _media(flat, original.name)
         gain = PEAK_DB - _peak_db(flat)
         fade = min(0.15, duration * 0.25)
+        keep_end = fade_only_if_cut and _media(original, original.name) - start < max_seconds - 0.01
         target.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(flat), "-af",
-                        f"volume={gain:.3f}dB,afade=t=out:st={max(0.0, duration - fade):.3f}:d={fade:.3f}",
+                        f"volume={gain:.3f}dB" + ("" if keep_end else f",afade=t=out:st={max(0.0, duration - fade):.3f}:d={fade:.3f}"),
                         "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", "-map_metadata", "-1", str(target)], check=True)
     return gain
 
 
+def _cc0_archive(catalog: dict[str, Any], packs: Path, cache: Path) -> Path:
+    """The CC0 archive with the pinned SHA-256: from the project's files, the cache, or the owner's Drive link
+    («Усі, хто має посилання»; kenney.nl itself refuses programs). Any other file is refused."""
+    spec = catalog["cc0_archive"]
+    for path in (packs / spec["file"], cache / spec["file"]):
+        if path.is_file() and sha256_file(path) == spec["sha256"]:
+            return path
+    if not spec.get("url"):
+        raise SfxError(f"{spec['file']} not found in {packs}")
+    target = cache / spec["file"]
+    download_archive(spec["url"], target)
+    if sha256_file(target) != spec["sha256"]:
+        raise SfxError(f"{target.name} from the Drive link is not the pinned archive (SHA-256 differs)")
+    return target
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def setup_cc0(todo: list[dict[str, Any]], catalog: dict[str, Any], library: Path, packs: Path, cache: Path,
+              result: dict[str, list[str]]) -> None:
+    groups = groups_by_id(catalog)
+    try:
+        zpath = _cc0_archive(catalog, packs, cache)
+    except SfxError as exc:
+        print(f"WARNING: CC0 library not installed: {exc}", file=sys.stderr)
+        result["failed"] += [s["id"] for s in todo]
+        return
+    with zipfile.ZipFile(zpath) as zf, tempfile.TemporaryDirectory(prefix="sfx-cc0-") as temp:
+        names = set(zf.namelist())
+        for sound in todo:
+            try:
+                if sound["original"] not in names:
+                    raise SfxError(f"{sound['original']} is not in {zpath.name}")
+                data = zf.read(sound["original"])
+                if hashlib.sha256(data).hexdigest() != sound["sha256"]:
+                    raise SfxError(f"{sound['original']}: SHA-256 mismatch")
+                original = Path(temp) / ("orig" + Path(sound["original"]).suffix.lower())
+                original.write_bytes(data)
+                prepare(original, sound_path(sound["id"], library), float(sound["start"]),
+                        float(groups[sound["group"]]["max_seconds"]), fade_only_if_cut=True)
+                result["installed"].append(sound["id"])
+            except Exception as exc:
+                print(f"WARNING: sound {sound['id']} not installed: {exc}", file=sys.stderr)
+                result["failed"].append(sound["id"])
+
+
 def setup(library: Path = LIBRARY_DIR, cache: Path = CACHE_DIR, archive: Path | None = None,
-          force: bool = False) -> dict[str, list[str]]:
+          force: bool = False, only: str | None = None, packs: Path | None = None) -> dict[str, list[str]]:
+    """Install the owner's library («own», the Drive archive) and the CC0 library («cc0», Kenney packs)."""
     if not shutil.which("ffmpeg"):
         raise SfxError("ffmpeg is required: run bash VIDEO-EDITING-TOOLKIT/scripts/setup_cloud_environment.sh")
     catalog = load_catalog()
     groups = groups_by_id(catalog)
-    todo = [s for s in catalog["sounds"] if force or not sound_path(s["id"], library).is_file()]
-    result: dict[str, list[str]] = {"installed": [], "skipped": [s["id"] for s in catalog["sounds"] if s not in todo],
+    wanted = [s for s in catalog["sounds"] if only in (None, s.get("library", "own"))]
+    todo_all = [s for s in wanted if force or not sound_path(s["id"], library).is_file()]
+    result: dict[str, list[str]] = {"installed": [], "skipped": [s["id"] for s in wanted if s not in todo_all],
                                     "failed": []}
+    cc0_todo = [s for s in todo_all if s.get("library") == "cc0"]
+    if cc0_todo:
+        setup_cc0(cc0_todo, catalog, library, Path(packs) if packs else PACKS_DIR, cache, result)
+    todo = [s for s in todo_all if s.get("library", "own") == "own"]
     if not todo:
         return result
     if archive is None:
@@ -385,8 +477,9 @@ def setup(library: Path = LIBRARY_DIR, cache: Path = CACHE_DIR, archive: Path | 
 # ---------------------------------------------------------------- CLI
 
 def command_setup(args: argparse.Namespace) -> None:
-    result = setup(Path(args.library), Path(args.cache), Path(args.archive) if args.archive else None, args.force)
-    total = len(load_catalog()["sounds"])
+    result = setup(Path(args.library), Path(args.cache), Path(args.archive) if args.archive else None, args.force,
+                   args.only, Path(args.packs))
+    total = len([s for s in load_catalog()["sounds"] if args.only in (None, s.get("library", "own"))])
     print(f"Sound library: {total - len(result['failed'])}/{total} ready in {args.library} "
           f"(new {len(result['installed'])}, already there {len(result['skipped'])}, failed {len(result['failed'])})")
     if result["failed"]:
@@ -402,7 +495,8 @@ def command_list(args: argparse.Namespace) -> None:
         return
     for g in catalog["groups"]:
         ready = sum(sound_path(s["id"], library).is_file() for s in pools[g["id"]])
-        print(f"{g['id']:<14} {ready:>2}/{len(pools[g['id']]):<2} {g['level']:<10} {g['name']} — {g['when']}")
+        lib = "" if g.get("library", "own") == "own" else f" [CC0, {g.get('author', '')}]"
+        print(f"{g['id']:<16} {ready:>2}/{len(pools[g['id']]):<2} {g['level']:<10} {g['name']} — {g['when']}{lib}")
     extras = load_extra(Path(args.extra))
     if extras:
         print(f"\nExtra sounds of this job ({args.extra}):")
@@ -435,6 +529,8 @@ def main() -> None:
     p.add_argument("--cache", default=str(CACHE_DIR))
     p.add_argument("--archive", help="use an already downloaded archive instead of the Drive link")
     p.add_argument("--force", action="store_true", help="download and prepare again")
+    p.add_argument("--only", choices=("own", "cc0"), help="install one library only")
+    p.add_argument("--packs", default=str(PACKS_DIR), help="folder with the CC0 archive (kenney-cc0.zip)")
     p.set_defaults(func=command_setup)
     p = sub.add_parser("list", help="groups, rules and what is installed")
     p.add_argument("--library", default=str(LIBRARY_DIR))

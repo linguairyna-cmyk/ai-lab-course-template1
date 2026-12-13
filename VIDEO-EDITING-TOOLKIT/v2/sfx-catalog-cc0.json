@@ -1,0 +1,1536 @@
+{
+ "$comment": "Second sound library: CC0 sounds from Kenney's original packs. Files are not committed; sfx_library.py setup takes the archive from the project's files, checks its SHA-256 and every sound's own SHA-256, and prepares the sounds like the owner's library.",
+ "version": 1,
+ "licence": "CC0-1.0",
+ "author": "Kenney (www.kenney.nl)",
+ "archive": {
+  "file": "kenney-cc0.zip",
+  "url": "https://drive.google.com/file/d/1Ng_fJpO8-UFZ83pKAmTcfP73Sin9wkjw/view?usp=drive_link",
+  "sha256": "c8e2ab722f0fa91d25a268eccf728c8cbd4aec11d17460226601544e8bded6bc",
+  "made": "the five original pack ZIPs from kenney.nl (downloaded by the owner 2026-12-13), unpacked; only Audio/*.ogg and License.txt kept, stored without compression"
+ },
+ "packs": [
+  {
+   "id": "interface-sounds",
+   "name": "Interface Sounds",
+   "page": "https://kenney.nl/assets/interface-sounds",
+   "licence_file": "kenney_interface-sounds/License.txt"
+  },
+  {
+   "id": "ui-audio",
+   "name": "UI Audio",
+   "page": "https://kenney.nl/assets/ui-audio",
+   "licence_file": "kenney_ui-audio/License.txt"
+  },
+  {
+   "id": "impact-sounds",
+   "name": "Impact Sounds",
+   "page": "https://kenney.nl/assets/impact-sounds",
+   "licence_file": "kenney_impact-sounds/License.txt"
+  },
+  {
+   "id": "digital-audio",
+   "name": "Digital Audio",
+   "page": "https://kenney.nl/assets/digital-audio",
+   "licence_file": "kenney_digital-audio/License.txt"
+  },
+  {
+   "id": "sci-fi-sounds",
+   "name": "Sci-fi Sounds",
+   "page": "https://kenney.nl/assets/sci-fi-sounds",
+   "licence_file": "kenney_sci-fi-sounds/License.txt"
+  }
+ ],
+ "groups": [
+  {
+   "id": "cc0-click",
+   "name": "клік інтерфейсу",
+   "when": "клік по кнопці, вибір варіанта (тихіший і коротший за `click`)",
+   "level": "quiet",
+   "max_seconds": 0.5,
+   "count": 10
+  },
+  {
+   "id": "cc0-tick",
+   "name": "тік, перемикач",
+   "when": "галочка в списку, пункт зʼявляється, перемикач",
+   "level": "quiet",
+   "max_seconds": 0.5,
+   "count": 7
+  },
+  {
+   "id": "cc0-confirm",
+   "name": "підтвердження",
+   "when": "«готово», правильна відповідь, пункт виконано",
+   "level": "normal",
+   "max_seconds": 1.0,
+   "count": 4
+  },
+  {
+   "id": "cc0-error",
+   "name": "помилка інтерфейсу",
+   "when": "неправильна відповідь, «так не кажуть» (мʼякше за `fail`)",
+   "level": "normal",
+   "max_seconds": 1.0,
+   "count": 8
+  },
+  {
+   "id": "cc0-question",
+   "name": "питання",
+   "when": "на екрані зʼявляється питання чи квіз",
+   "level": "normal",
+   "max_seconds": 1.0,
+   "count": 4
+  },
+  {
+   "id": "cc0-drop",
+   "name": "поп, крапля",
+   "when": "емодзі, стікер чи значок зʼявляється (короткий поп)",
+   "level": "quiet",
+   "max_seconds": 0.5,
+   "count": 6
+  },
+  {
+   "id": "cc0-open",
+   "name": "вікно відкривається",
+   "when": "картка чи вікно розгортається поверх кадру",
+   "level": "quiet",
+   "max_seconds": 1.0,
+   "count": 9
+  },
+  {
+   "id": "cc0-close",
+   "name": "вікно згортається",
+   "when": "картка чи вікно зникає",
+   "level": "quiet",
+   "max_seconds": 1.0,
+   "count": 9
+  },
+  {
+   "id": "cc0-scroll",
+   "name": "прокрутка",
+   "when": "скриншот чи список прокручується (довжина = скільки крутиться)",
+   "level": "very_quiet",
+   "max_seconds": 1.0,
+   "count": 5
+  },
+  {
+   "id": "cc0-glitch",
+   "name": "глітч короткий",
+   "when": "мікроперешкода на зміні кадру, тема технологій",
+   "level": "quiet",
+   "max_seconds": 0.5,
+   "count": 4
+  },
+  {
+   "id": "cc0-glass",
+   "name": "дзвін скла",
+   "when": "легкий «дзинь»: ідея, інсайт",
+   "level": "quiet",
+   "max_seconds": 1.0,
+   "count": 6
+  },
+  {
+   "id": "cc0-bell",
+   "name": "дзвін",
+   "when": "важливий факт, «запамʼятайте»",
+   "level": "normal",
+   "max_seconds": 2.0,
+   "count": 5
+  },
+  {
+   "id": "cc0-punch",
+   "name": "удар",
+   "when": "різкий акцент, «бах» на ключовому слові",
+   "level": "normal",
+   "max_seconds": 0.8,
+   "count": 10
+  },
+  {
+   "id": "cc0-metal",
+   "name": "удар по металу",
+   "when": "жорсткий акцент, «стоп»",
+   "level": "normal",
+   "max_seconds": 0.8,
+   "count": 15
+  },
+  {
+   "id": "cc0-wood",
+   "name": "удар по дереву",
+   "when": "мʼякий акцент, стук, «тук-тук»",
+   "level": "normal",
+   "max_seconds": 0.8,
+   "count": 15
+  },
+  {
+   "id": "cc0-power-up",
+   "name": "наростання",
+   "when": "рівень вище, прогрес, «до» → «після»",
+   "level": "normal",
+   "max_seconds": 1.5,
+   "count": 19
+  },
+  {
+   "id": "cc0-power-down",
+   "name": "спад",
+   "when": "рівень нижче, «не працює», розчарування",
+   "level": "normal",
+   "max_seconds": 1.5,
+   "count": 5
+  },
+  {
+   "id": "cc0-laser",
+   "name": "лазер",
+   "when": "тема ШІ, технологій, ігор (рідко)",
+   "level": "quiet",
+   "max_seconds": 1.0,
+   "count": 14
+  },
+  {
+   "id": "cc0-computer",
+   "name": "компʼютерний шум",
+   "when": "тема ШІ, екрани, дані (довжина = скільки показуємо)",
+   "level": "very_quiet",
+   "max_seconds": 2.0,
+   "count": 4
+  },
+  {
+   "id": "cc0-explosion",
+   "name": "вибух",
+   "when": "«вибухова» новина, бас-акцент (рідко)",
+   "level": "normal",
+   "max_seconds": 2.0,
+   "count": 7
+  }
+ ],
+ "sounds": [
+  {
+   "id": "cc0-click-01",
+   "group": "cc0-click",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/click_001.ogg",
+   "sha256": "ccfb7fa0cccdd9faec0eb16033c732b1e308d139d80f799161495d58f7adcdb9",
+   "start": 0
+  },
+  {
+   "id": "cc0-click-02",
+   "group": "cc0-click",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/click_002.ogg",
+   "sha256": "adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c",
+   "start": 0
+  },
+  {
+   "id": "cc0-click-03",
+   "group": "cc0-click",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/click_003.ogg",
+   "sha256": "2fa929138bc3a0f432696588f66eac94b8f6d463905ec8808c6461ce4b054292",
+   "start": 0
+  },
+  {
+   "id": "cc0-click-04",
+   "group": "cc0-click",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/click_004.ogg",
+   "sha256": "09e2c1b643b71b9aff9932b4e02d78db116446b9a14b00a5b2a9b28d2668fd8e",
+   "start": 0
+  },
+  {
+   "id": "cc0-click-05",
+   "group": "cc0-click",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/click_005.ogg",
+   "sha256": "a3ee7ebb036bc3cdc218ae52bb27548c4f49bcf07505274f8b61b1af8236acc2",
+   "start": 0
+  },
+  {
+   "id": "cc0-click-06",
+   "group": "cc0-click",
+   "pack": "ui-audio",
+   "original": "kenney_ui-audio/Audio/click1.ogg",
+   "sha256": "59175ac17cd49a68dd736285738441287636112a84a6f7ce0d89921bda5a5360",
+   "start": 0
+  },
+  {
+   "id": "cc0-click-07",
+   "group": "cc0-click",
+   "pack": "ui-audio",
+   "original": "kenney_ui-audio/Audio/click2.ogg",
+   "sha256": "c394b46bc6737f7f7edfbfa3031ce621b7a43d498d456d6198364eee9cd3e306",
+   "start": 0
+  },
+  {
+   "id": "cc0-click-08",
+   "group": "cc0-click",
+   "pack": "ui-audio",
+   "original": "kenney_ui-audio/Audio/click3.ogg",
+   "sha256": "e3e7fc7ccd9c5cfdf77bffa05aee10d4973812076c76dc889ba2b16ea434127f",
+   "start": 0.02
+  },
+  {
+   "id": "cc0-click-09",
+   "group": "cc0-click",
+   "pack": "ui-audio",
+   "original": "kenney_ui-audio/Audio/click4.ogg",
+   "sha256": "9c02bbfc872b50eb8750adf4b7c343120f19f5d2f04ab06a7a8948368a77b872",
+   "start": 0
+  },
+  {
+   "id": "cc0-click-10",
+   "group": "cc0-click",
+   "pack": "ui-audio",
+   "original": "kenney_ui-audio/Audio/click5.ogg",
+   "sha256": "52d41e0bb012731bf2a391d53ffb52265ef21589c7701e66b391d5e36a65b293",
+   "start": 0
+  },
+  {
+   "id": "cc0-tick-01",
+   "group": "cc0-tick",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/tick_001.ogg",
+   "sha256": "9d057b918024c787bbe6c00beed13a7ef72a3fa0c259add3cef36582792f4230",
+   "start": 0
+  },
+  {
+   "id": "cc0-tick-02",
+   "group": "cc0-tick",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/tick_002.ogg",
+   "sha256": "869442f54214be902ec7437f79e400dc91c1bfd90d18a6dd2d5b7e41ffbf457b",
+   "start": 0
+  },
+  {
+   "id": "cc0-tick-03",
+   "group": "cc0-tick",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/tick_004.ogg",
+   "sha256": "0253d5f7d8d2afbbc370eac2a4539bb844239f0c98343e516d376b137c06d27c",
+   "start": 0.012
+  },
+  {
+   "id": "cc0-tick-04",
+   "group": "cc0-tick",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/toggle_001.ogg",
+   "sha256": "ca1d2dde5f0b286abac4f070e23edab8f30927c8a533665cdf2ac6492a415e49",
+   "start": 0
+  },
+  {
+   "id": "cc0-tick-05",
+   "group": "cc0-tick",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/toggle_002.ogg",
+   "sha256": "1f564f5520cfa0764028ce245ad97599d3ece8f0ab504554c403af92ac72b900",
+   "start": 0
+  },
+  {
+   "id": "cc0-tick-06",
+   "group": "cc0-tick",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/toggle_003.ogg",
+   "sha256": "7e69aba356d590826cce291bbd9dc6a85d7c53858b0e3712fcad30e1ad080b23",
+   "start": 0
+  },
+  {
+   "id": "cc0-tick-07",
+   "group": "cc0-tick",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/toggle_004.ogg",
+   "sha256": "d7bf2236fc95a0fe1e3b278259392bcb062644e2d4ec5f9c96f7c09a9928262f",
+   "start": 0
+  },
+  {
+   "id": "cc0-confirm-01",
+   "group": "cc0-confirm",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/confirmation_001.ogg",
+   "sha256": "063564703b6094d70718a3e787a55cc9141611e4ecd6b6637f8828f79b4a8c3a",
+   "start": 0
+  },
+  {
+   "id": "cc0-confirm-02",
+   "group": "cc0-confirm",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/confirmation_002.ogg",
+   "sha256": "33b17a9a9a2397c62b285c52c33a907fdffb476909c99e42dde603f6a7a8b12c",
+   "start": 0
+  },
+  {
+   "id": "cc0-confirm-03",
+   "group": "cc0-confirm",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/confirmation_003.ogg",
+   "sha256": "3091bf0be0497f825769ee0733ca7bdc3bcd59bd6c6e8f2ba8f93d580ff38022",
+   "start": 0
+  },
+  {
+   "id": "cc0-confirm-04",
+   "group": "cc0-confirm",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/confirmation_004.ogg",
+   "sha256": "568967a3d9f8a8f6af54ea01729c4882284308f2a27d78c07ffd7ee0d6951661",
+   "start": 0.001
+  },
+  {
+   "id": "cc0-error-01",
+   "group": "cc0-error",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/error_001.ogg",
+   "sha256": "46e67425d16339772e8d328fb36a49426c9467418686e11beeb71ff84b0f6433",
+   "start": 0
+  },
+  {
+   "id": "cc0-error-02",
+   "group": "cc0-error",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/error_002.ogg",
+   "sha256": "76810ec365f41078fd0507101da5bb7b8730fe011dde43908329fdabd8575e79",
+   "start": 0
+  },
+  {
+   "id": "cc0-error-03",
+   "group": "cc0-error",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/error_003.ogg",
+   "sha256": "885b28175c7b511118bcffab95675b48bbac9005cf6514656ebdad979276b3ab",
+   "start": 0.008
+  },
+  {
+   "id": "cc0-error-04",
+   "group": "cc0-error",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/error_004.ogg",
+   "sha256": "0b574cea597d96507e782ae9764f88482ce49f46e931e57054bf7150047f2d69",
+   "start": 0
+  },
+  {
+   "id": "cc0-error-05",
+   "group": "cc0-error",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/error_005.ogg",
+   "sha256": "3f75b11df5b06d68d2c25fbf0e9c9d9e7dd9250562a4007ee34856b8a309a2ae",
+   "start": 0.031
+  },
+  {
+   "id": "cc0-error-06",
+   "group": "cc0-error",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/error_006.ogg",
+   "sha256": "a97513d7fd2b12b1210c423be943b4c1ab0e899b11db95855e9b74836e646ae0",
+   "start": 0.019
+  },
+  {
+   "id": "cc0-error-07",
+   "group": "cc0-error",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/error_007.ogg",
+   "sha256": "f1ee4c1ac8bfe1a82eacb54b26f49e8974bab93bcf10c01800bc10dbf730f559",
+   "start": 0
+  },
+  {
+   "id": "cc0-error-08",
+   "group": "cc0-error",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/error_008.ogg",
+   "sha256": "eba17ecb2a426bfd4a8a6acff5f8a86202b6424a77af0fd842e37809a1ab6d81",
+   "start": 0
+  },
+  {
+   "id": "cc0-question-01",
+   "group": "cc0-question",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/question_001.ogg",
+   "sha256": "abb8f9e4eb2071491b0b15f84ee302386b1847609310c1b000ae174639a6cc5a",
+   "start": 0.001
+  },
+  {
+   "id": "cc0-question-02",
+   "group": "cc0-question",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/question_002.ogg",
+   "sha256": "46056f10c70dda860e93bd27b66f4d33c0b7154eff28def06471b50028efa5b3",
+   "start": 0
+  },
+  {
+   "id": "cc0-question-03",
+   "group": "cc0-question",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/question_003.ogg",
+   "sha256": "00bafc564e29c12e99da584864a750260e7110378251d63d3aa5b3d727836efe",
+   "start": 0
+  },
+  {
+   "id": "cc0-question-04",
+   "group": "cc0-question",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/question_004.ogg",
+   "sha256": "585ecb58b529dc49b5c5ce5ba93427bf73b7052bae55e49c43ba8f169c93ac99",
+   "start": 0
+  },
+  {
+   "id": "cc0-drop-01",
+   "group": "cc0-drop",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/drop_001.ogg",
+   "sha256": "692ee3a6f1821402ca649ff735bee9591dc4846c8098fc7d6a90fd15fa57c1af",
+   "start": 0
+  },
+  {
+   "id": "cc0-drop-02",
+   "group": "cc0-drop",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/drop_002.ogg",
+   "sha256": "4ac4d1cef7e936965cbf795852ca2020300b9e2ba7daa59f2bf4f1f7bf416218",
+   "start": 0
+  },
+  {
+   "id": "cc0-drop-03",
+   "group": "cc0-drop",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/drop_003.ogg",
+   "sha256": "43d086d50f90493a98cd2e09aa6dbf150d164f1578e1ec768d21cb185571ad87",
+   "start": 0
+  },
+  {
+   "id": "cc0-drop-04",
+   "group": "cc0-drop",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/drop_004.ogg",
+   "sha256": "10738707f9300f9b963ceba46d5da2ed4a221faf7d39484a643c2d3bc151c5f2",
+   "start": 0
+  },
+  {
+   "id": "cc0-drop-05",
+   "group": "cc0-drop",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/pluck_001.ogg",
+   "sha256": "be97ec4893a02d6eccfb678daa76c83e34cb2583b834ec2593d2641def739fa4",
+   "start": 0
+  },
+  {
+   "id": "cc0-drop-06",
+   "group": "cc0-drop",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/pluck_002.ogg",
+   "sha256": "c977fe249ff42d1c93a552b33abc13a8399df3879fa510475426e5c4bbac1da9",
+   "start": 0
+  },
+  {
+   "id": "cc0-open-01",
+   "group": "cc0-open",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/maximize_001.ogg",
+   "sha256": "fd3e75e1de2f2fda90aceeacaeb0427ac8bddd3b07a6ce2a8f9ba923df3771f9",
+   "start": 0.006
+  },
+  {
+   "id": "cc0-open-02",
+   "group": "cc0-open",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/maximize_002.ogg",
+   "sha256": "cc51162cb4506158b953b121bf479aad070056533ade5c5cd2f980183127ceb4",
+   "start": 0.006
+  },
+  {
+   "id": "cc0-open-03",
+   "group": "cc0-open",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/maximize_003.ogg",
+   "sha256": "df16f25d45189f5d44d6a482ab20d5067350ca8525a9affa1f8ce599e31a20a5",
+   "start": 0.008
+  },
+  {
+   "id": "cc0-open-04",
+   "group": "cc0-open",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/maximize_004.ogg",
+   "sha256": "59c7a24b204be24d2a44a86d1e4d18c2cf51fa0446967a14b2590e8fb3afaf34",
+   "start": 0.025
+  },
+  {
+   "id": "cc0-open-05",
+   "group": "cc0-open",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/maximize_005.ogg",
+   "sha256": "0ee06fc3ee494723fc95b2224f9dc0af857f2903e7f94d5d33d8e67f454b3cf7",
+   "start": 0.071
+  },
+  {
+   "id": "cc0-open-06",
+   "group": "cc0-open",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/maximize_006.ogg",
+   "sha256": "f050b3bb77cb0b901bc8df43d2cc1872c353aebae10b4030cf8ae681726ad343",
+   "start": 0
+  },
+  {
+   "id": "cc0-open-07",
+   "group": "cc0-open",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/maximize_007.ogg",
+   "sha256": "3400931f3f3a1e9cf253efef9069bcdf053edd2234e4ee9bf88977c389943484",
+   "start": 0
+  },
+  {
+   "id": "cc0-open-08",
+   "group": "cc0-open",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/maximize_008.ogg",
+   "sha256": "57c074e600e193a303ce781c04c0ccc191c6030f9f106594fd94a65e55435c17",
+   "start": 0
+  },
+  {
+   "id": "cc0-open-09",
+   "group": "cc0-open",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/maximize_009.ogg",
+   "sha256": "b4d56386258b3cc1c8f6e5a22465f8cd65de3d4309e022664050f43151e466cd",
+   "start": 0
+  },
+  {
+   "id": "cc0-close-01",
+   "group": "cc0-close",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/minimize_001.ogg",
+   "sha256": "8481912bc7fa5828924a00ef15b6cd613b994956e0817bd3122065c9b2896d2d",
+   "start": 0
+  },
+  {
+   "id": "cc0-close-02",
+   "group": "cc0-close",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/minimize_002.ogg",
+   "sha256": "670e47846dc003fe29d39c8dfebb8635bfcacae3c0916392c0e8bff659493ad6",
+   "start": 0
+  },
+  {
+   "id": "cc0-close-03",
+   "group": "cc0-close",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/minimize_003.ogg",
+   "sha256": "400e1041499de85ec8b5529a35ff36787288175c4696cf2018ecff24a3a3fd29",
+   "start": 0
+  },
+  {
+   "id": "cc0-close-04",
+   "group": "cc0-close",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/minimize_004.ogg",
+   "sha256": "fcfe6fbb03a728e90b907f34d2ec7bf3ea1857397c3e47ee01990c1be059e4f6",
+   "start": 0.001
+  },
+  {
+   "id": "cc0-close-05",
+   "group": "cc0-close",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/minimize_005.ogg",
+   "sha256": "4e6792a98c75d3ff187c0c55561c38c569e02c64757ebebb98831cfe84e3e172",
+   "start": 0
+  },
+  {
+   "id": "cc0-close-06",
+   "group": "cc0-close",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/minimize_006.ogg",
+   "sha256": "39d7c47855b9642f43548b7b132c20e20a1490c7eb13d10008c32fcb24da19f8",
+   "start": 0.012
+  },
+  {
+   "id": "cc0-close-07",
+   "group": "cc0-close",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/minimize_007.ogg",
+   "sha256": "e951505044de0d5d87b72ce7f312ac3fbbdde025ec8c10db70f9d2651a2c8947",
+   "start": 0.012
+  },
+  {
+   "id": "cc0-close-08",
+   "group": "cc0-close",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/minimize_008.ogg",
+   "sha256": "bc14c17875436dcaaf809c25db5e61454dbc35612880f329ff37a95ef9b6a865",
+   "start": 0.014
+  },
+  {
+   "id": "cc0-close-09",
+   "group": "cc0-close",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/minimize_009.ogg",
+   "sha256": "885c20fc8b5b52226288794842a403821cd16e9800ec1d76be7a2f1655542eb8",
+   "start": 0.049
+  },
+  {
+   "id": "cc0-scroll-01",
+   "group": "cc0-scroll",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/scroll_001.ogg",
+   "sha256": "320c6aafb2c7a503eae508dc443b72d7f7c0a317bfd16813157ed400cd04cf16",
+   "start": 0
+  },
+  {
+   "id": "cc0-scroll-02",
+   "group": "cc0-scroll",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/scroll_002.ogg",
+   "sha256": "6fbcda22bc45349c66f1ba4b56d6c211b12264e83667de4b9af1e4ffcef74be5",
+   "start": 0
+  },
+  {
+   "id": "cc0-scroll-03",
+   "group": "cc0-scroll",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/scroll_003.ogg",
+   "sha256": "c2fecaa6e37c73d7141d0bd303d1c2231428d97c19ce83d50236a56804818643",
+   "start": 0
+  },
+  {
+   "id": "cc0-scroll-04",
+   "group": "cc0-scroll",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/scroll_004.ogg",
+   "sha256": "431398a3c12ba3aa30ead97f3e2f9b05eb00978facf04b31bda138ab77a2f54c",
+   "start": 0
+  },
+  {
+   "id": "cc0-scroll-05",
+   "group": "cc0-scroll",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/scroll_005.ogg",
+   "sha256": "e39d059462225efa31f758fb2e01871cc96781972b5062873a24a55c88174e02",
+   "start": 0
+  },
+  {
+   "id": "cc0-glitch-01",
+   "group": "cc0-glitch",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glitch_001.ogg",
+   "sha256": "da78c642bbd95da2c364ed0e991ebbfc5a4c0d281165d932b5819e0dd31a39d2",
+   "start": 0
+  },
+  {
+   "id": "cc0-glitch-02",
+   "group": "cc0-glitch",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glitch_002.ogg",
+   "sha256": "1da06a2e63ce131f5e0316ca27c75fc0d672db7a8f9b986c70693f2bd992eabc",
+   "start": 0
+  },
+  {
+   "id": "cc0-glitch-03",
+   "group": "cc0-glitch",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glitch_003.ogg",
+   "sha256": "d55e0c64aee9f1ab2ba9523d0e256ca76639c3ec2f230405e2ff25aff36020b3",
+   "start": 0
+  },
+  {
+   "id": "cc0-glitch-04",
+   "group": "cc0-glitch",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glitch_004.ogg",
+   "sha256": "d0f4db4d12f88592bc328bd621d356d099eaa2dda37bab37a6cf17891c5026d1",
+   "start": 0
+  },
+  {
+   "id": "cc0-glass-01",
+   "group": "cc0-glass",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glass_001.ogg",
+   "sha256": "183eebee20eb0a532b0b85104d139cbf2673eb66d95c3cc733ac9ea98362e7e8",
+   "start": 0
+  },
+  {
+   "id": "cc0-glass-02",
+   "group": "cc0-glass",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glass_002.ogg",
+   "sha256": "08e972c73e53c91d6d310e107e80db60edce78ae47225889a028e628a6f3da49",
+   "start": 0
+  },
+  {
+   "id": "cc0-glass-03",
+   "group": "cc0-glass",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glass_003.ogg",
+   "sha256": "9a6f16e3c2eff6fe5d017a4755a28306b14555728831cd00d70308e8f9689566",
+   "start": 0.016
+  },
+  {
+   "id": "cc0-glass-04",
+   "group": "cc0-glass",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glass_004.ogg",
+   "sha256": "2379b58f953e3d86982aa8cddcae763022c6258e9820171bf905ce58b4e97766",
+   "start": 0
+  },
+  {
+   "id": "cc0-glass-05",
+   "group": "cc0-glass",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glass_005.ogg",
+   "sha256": "1f6c88008d0d9fe449197512811785e1d4638daf408a96a4a02756530e019172",
+   "start": 0
+  },
+  {
+   "id": "cc0-glass-06",
+   "group": "cc0-glass",
+   "pack": "interface-sounds",
+   "original": "kenney_interface-sounds/Audio/glass_006.ogg",
+   "sha256": "840500be48078f1210f1fd7a9ac4e5665ed9b6f4a2b8dce91a237152a65e94cc",
+   "start": 0
+  },
+  {
+   "id": "cc0-bell-01",
+   "group": "cc0-bell",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactBell_heavy_000.ogg",
+   "sha256": "94b8bb5f2d43ab65e4bcc32b28562416e9bc2c51d9fd4be1e333660ee52f977f",
+   "start": 0
+  },
+  {
+   "id": "cc0-bell-02",
+   "group": "cc0-bell",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactBell_heavy_001.ogg",
+   "sha256": "9df61e3ae9a83dc65e5a1fd3ed19d480876f3b22b963a1b9ef6fa293592dcec4",
+   "start": 0
+  },
+  {
+   "id": "cc0-bell-03",
+   "group": "cc0-bell",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactBell_heavy_002.ogg",
+   "sha256": "a4171ed1a4a17fb858a38de1c59b5b42e50d8f046c525706c0e3ac8671f189f5",
+   "start": 0
+  },
+  {
+   "id": "cc0-bell-04",
+   "group": "cc0-bell",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactBell_heavy_003.ogg",
+   "sha256": "5572ccdeb3b62373b86fa955355b3a222c36e815f0636ba16165189a21cf2514",
+   "start": 0
+  },
+  {
+   "id": "cc0-bell-05",
+   "group": "cc0-bell",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactBell_heavy_004.ogg",
+   "sha256": "49fe4fafa2001bd0d312976796824571ca8429851f285997e1327d17bb34fd00",
+   "start": 0
+  },
+  {
+   "id": "cc0-punch-01",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_heavy_000.ogg",
+   "sha256": "b33a8f14068aec24ec69ba85e5e87fdc41228975f6a1a3e44a6e7d6fc3d9f8d8",
+   "start": 0.006
+  },
+  {
+   "id": "cc0-punch-02",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_heavy_001.ogg",
+   "sha256": "f92f5cb6ba4ff2766497292ffd90865654317eeca976f5652e0708dbdcdc0dd9",
+   "start": 0.003
+  },
+  {
+   "id": "cc0-punch-03",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_heavy_002.ogg",
+   "sha256": "7993dd4c156b9979ad69f17be5ebe31850b16039a3857f8477141be54dfee1b3",
+   "start": 0.001
+  },
+  {
+   "id": "cc0-punch-04",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_heavy_003.ogg",
+   "sha256": "4ab53b26f4ea575120dcc1348526c9e0db2afc6af7a442aa0489bdead2ca80b6",
+   "start": 0.002
+  },
+  {
+   "id": "cc0-punch-05",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_heavy_004.ogg",
+   "sha256": "f4c0c3eb8ab6517583b8218ed03f28923d1b687379aab4c1d5a6d4c10cf8e500",
+   "start": 0.003
+  },
+  {
+   "id": "cc0-punch-06",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_medium_000.ogg",
+   "sha256": "486988aa2d6440ffc4c62a0e8ccf3c23673ba84424bd4723378d451b7255eb5c",
+   "start": 0
+  },
+  {
+   "id": "cc0-punch-07",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_medium_001.ogg",
+   "sha256": "e71d23abcc3f10d9d6bc9615b2a431fff70b12333a5fcdd9964457564ace4349",
+   "start": 0
+  },
+  {
+   "id": "cc0-punch-08",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_medium_002.ogg",
+   "sha256": "6492f9ccbc8d24dcef607bb1b48790b7870961474561f7fe5601e1c73a3018ef",
+   "start": 0
+  },
+  {
+   "id": "cc0-punch-09",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_medium_003.ogg",
+   "sha256": "2d7c719c05999e0532f4384e1018e04cd916db715140bf16dee2dff3f820e908",
+   "start": 0
+  },
+  {
+   "id": "cc0-punch-10",
+   "group": "cc0-punch",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactPunch_medium_004.ogg",
+   "sha256": "4a256878a3afb994ec9a4399336687748e68c7c136872c08c9c797d8c4e2464a",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-01",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_heavy_000.ogg",
+   "sha256": "e07045693e4a2b3d165c424e3dab4c781d9ff8880a386880ac89a51315d7f831",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-02",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_heavy_001.ogg",
+   "sha256": "83554049f81f4db9209379e103c30bfa63f65c42189a03f300b045c2c82e23ae",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-03",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_heavy_002.ogg",
+   "sha256": "b914c8f1eb7c0f34bb165d7c77f4be0351f6be0660c13c53e65424e262e2c093",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-04",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_heavy_003.ogg",
+   "sha256": "b0f2ba4dabde9a87eb9c188a19d31e0c2300fd321adeba08d3b9b8aa011d7037",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-05",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_heavy_004.ogg",
+   "sha256": "6d65b463c0555dd5be16b8db6d2cbe23a94e07a4637779b8ad17d0db3e500a87",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-06",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_light_000.ogg",
+   "sha256": "33b5e6e37c6e9d54e07bf5a89b12c76e879f40c1ea83cdd82714df1d6f9fec6d",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-07",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_light_001.ogg",
+   "sha256": "fba69c467ddd85da7b1d82e259f936b876d9ba6a3d6f1b24bdd10468e46bfe08",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-08",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_light_002.ogg",
+   "sha256": "25a96f90a9a1f88a531e824e126f0519504625e5635e65a72e4f31611428db29",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-09",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_light_003.ogg",
+   "sha256": "92d5db6bfc672d9dc1b4f390b2900504f013187fa36335472554fafefa9050b1",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-10",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_light_004.ogg",
+   "sha256": "9b1c35820fba507081261f19ab5f461f69a5e2627a7d91acdb73ca3cfc997979",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-11",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_medium_000.ogg",
+   "sha256": "a96f879fec0864a8938e0c745b6996a6c5679c16a234ce31a01cc995e8401003",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-12",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_medium_001.ogg",
+   "sha256": "e8a9eaba7c4d27422e4eeb3e6c7100d5d7dc0f83e005efc98c960adcc5265337",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-13",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_medium_002.ogg",
+   "sha256": "7e89ce2ca0dbda95ea2b78d4b50791cab35c10d20e9f5ccd45dd0b00e99ff548",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-14",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_medium_003.ogg",
+   "sha256": "2a185e2e57211d02c1bdd33b872d6b6a2fe83e6c14f4e56f426a95e717acf08e",
+   "start": 0
+  },
+  {
+   "id": "cc0-metal-15",
+   "group": "cc0-metal",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactMetal_medium_004.ogg",
+   "sha256": "03e10f800199c7166208e41c11cf4acfac6cc265467f02357da71972bc967295",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-01",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_heavy_000.ogg",
+   "sha256": "15ff82332f342c30e469215539e1cc57e11b221aa2cf7e11e811d313a9927f3d",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-02",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_heavy_001.ogg",
+   "sha256": "f1b07a53ac10c615fff9ba470511fdeb722b5902e1a8520759fc20ad6f546015",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-03",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_heavy_002.ogg",
+   "sha256": "ce1e06f2a05f2634c645cb72f6a1623e64bc2d92be34917430a61031fb6597d4",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-04",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_heavy_003.ogg",
+   "sha256": "af07511902b309b3f6d8f0e1fafbe93869127fb88099ebdc0aa6a00a98dc3cb0",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-05",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_heavy_004.ogg",
+   "sha256": "2c647ae6bd29c72ae2523f7e16e325d8d331b75cc99ab4f637c48a0e11c34677",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-06",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_light_000.ogg",
+   "sha256": "eb45e35b4bed784d3f120de4afec4b0d6ac09d9e143cce8cfcb7d739e1b1f3c3",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-07",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_light_001.ogg",
+   "sha256": "4b76bf3ccc8e60d19188f3165b778a7817786faa6887c55d9049bcbeef3b425f",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-08",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_light_002.ogg",
+   "sha256": "b183cf7a5bd783817e0e4b82af34ac6658fa1927049089dadc8b15c2ecc771dc",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-09",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_light_003.ogg",
+   "sha256": "cdfbe8af2fe7ff9ee28f337a0a989deee0f327620da456c8413644880e9d0004",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-10",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_light_004.ogg",
+   "sha256": "e10009f67ddaeb3a59a3e1129cfc1615d84ba60ab578eae07e7092ac223f099c",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-11",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_medium_000.ogg",
+   "sha256": "1723a9fd25103ed41af06054814e84e65f4a772bac86ab2dc927da93d9592ff5",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-12",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_medium_001.ogg",
+   "sha256": "15271dbe8e2872dbb0ff1aeb7b12b2d2b92b7c1951c88532b9ab9158c36dfc73",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-13",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_medium_002.ogg",
+   "sha256": "3f3f1917428b828f733a963167833c707bf88296ff158e1559c57c5cb813d799",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-14",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_medium_003.ogg",
+   "sha256": "635c37cfcd854b187d643d450ff0397798dcc29ae94da32192b814fae6bd854c",
+   "start": 0
+  },
+  {
+   "id": "cc0-wood-15",
+   "group": "cc0-wood",
+   "pack": "impact-sounds",
+   "original": "kenney_impact-sounds/Audio/impactWood_medium_004.ogg",
+   "sha256": "7ba48f2f99c91c71be420841a91f1e69c0cbc4fe887fcd7213144d67bb87b13a",
+   "start": 0
+  },
+  {
+   "id": "cc0-power-up-01",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp1.ogg",
+   "sha256": "8c361b624b560c0bc30ea3063b71212bc30caebf425c9df2481c13b25561485c",
+   "start": 0.089
+  },
+  {
+   "id": "cc0-power-up-02",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp10.ogg",
+   "sha256": "e4d2c7707655361678ccd358048b7956753e4f333e99545b4ae25e07a9b2ef9b",
+   "start": 0.155
+  },
+  {
+   "id": "cc0-power-up-03",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp11.ogg",
+   "sha256": "d673bfcd3aee32202908708fdadb3ad3033f65162c6dbae4615e181e19eee0d3",
+   "start": 0.103
+  },
+  {
+   "id": "cc0-power-up-04",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp12.ogg",
+   "sha256": "a9387a2cb0b13b8c794579e61ae1fb7e666e22d46a36aec6c77471635096f2fc",
+   "start": 0.111
+  },
+  {
+   "id": "cc0-power-up-05",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp2.ogg",
+   "sha256": "83786b43d828a399e14ac20604b63a60ca05385977f5477d00304c2adc696204",
+   "start": 0.115
+  },
+  {
+   "id": "cc0-power-up-06",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp3.ogg",
+   "sha256": "59e7591f7a068882767bc1fd61edabf479b78787466d3a70bc49dfa0533777d2",
+   "start": 0.134
+  },
+  {
+   "id": "cc0-power-up-07",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp4.ogg",
+   "sha256": "df6992456056af760815460b66d2ca1c3a07c200cca26325db5820b90104d177",
+   "start": 0.132
+  },
+  {
+   "id": "cc0-power-up-08",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp5.ogg",
+   "sha256": "528e7245a1b61c6fd94bcb8df1d747e6e9b76dce58a36e44be992cf9e09884f8",
+   "start": 0.095
+  },
+  {
+   "id": "cc0-power-up-09",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp6.ogg",
+   "sha256": "d1007bc67852cc767fad077a6b7ee016c0eb3d52a2032f1496726d7ab590e22d",
+   "start": 0.133
+  },
+  {
+   "id": "cc0-power-up-10",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp7.ogg",
+   "sha256": "9048d651b51f528099c384566b0d4c6c597bee8b56c48f3adab7a901feba0fa5",
+   "start": 0.101
+  },
+  {
+   "id": "cc0-power-up-11",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp8.ogg",
+   "sha256": "2a2adebaacbf07cc89c194e5d088c8e01cad8557800559d6cb5b6106b6739508",
+   "start": 0.136
+  },
+  {
+   "id": "cc0-power-up-12",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/powerUp9.ogg",
+   "sha256": "7dfa3198ab951f09bee096bcd08db6faafcdb57a6bf416c91e1fa9a8321076e5",
+   "start": 0.133
+  },
+  {
+   "id": "cc0-power-up-13",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserUp1.ogg",
+   "sha256": "4423d459fc15fdd8593a4584d71e272ec2e5f8bdc11b759db623fc613ffd957c",
+   "start": 0.09
+  },
+  {
+   "id": "cc0-power-up-14",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserUp2.ogg",
+   "sha256": "8f158744623b8d7a6d68aec5ba0716b8edd76a7461646071120c81f81dc54792",
+   "start": 0.081
+  },
+  {
+   "id": "cc0-power-up-15",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserUp3.ogg",
+   "sha256": "d6edcbde2c7190e275ef3eba08a8886129153a361cd0e16dc0fb58206deb5e53",
+   "start": 0.08
+  },
+  {
+   "id": "cc0-power-up-16",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserUp4.ogg",
+   "sha256": "a64a69368af9d85dfce8dd38432fd6c9935a7766621782193102c9cb276571fc",
+   "start": 0.068
+  },
+  {
+   "id": "cc0-power-up-17",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserUp5.ogg",
+   "sha256": "704433167121712c456fa7f06af96c975a28f9a022d91feb68196bb073704ea0",
+   "start": 0.083
+  },
+  {
+   "id": "cc0-power-up-18",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserUp6.ogg",
+   "sha256": "39616fbeb3cf28288873502e99acfc590705d54bf7f58ef3f1a23cec72dd22db",
+   "start": 0.066
+  },
+  {
+   "id": "cc0-power-up-19",
+   "group": "cc0-power-up",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserUp7.ogg",
+   "sha256": "47ff0828ef14d4944689e771a50bc4e991a88067bea1ba46a06c6aeb1e03c2a3",
+   "start": 0.056
+  },
+  {
+   "id": "cc0-power-down-01",
+   "group": "cc0-power-down",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserDown1.ogg",
+   "sha256": "d2d046cd0247045f8819905fc9719a7237ccbd590b3128ce58a61a81f50d208b",
+   "start": 0.112
+  },
+  {
+   "id": "cc0-power-down-02",
+   "group": "cc0-power-down",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserDown2.ogg",
+   "sha256": "0eaadbbc5c259cc89a1dfbb0c99b61ca07e08710d035cc9bfc805b68cb0bdc9e",
+   "start": 0.052
+  },
+  {
+   "id": "cc0-power-down-03",
+   "group": "cc0-power-down",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/phaserDown3.ogg",
+   "sha256": "19fd2f5bb8448e022381f1a72c36117d4adcb521ebeb697e888bfaf7945cfa56",
+   "start": 0.08
+  },
+  {
+   "id": "cc0-power-down-04",
+   "group": "cc0-power-down",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/lowDown.ogg",
+   "sha256": "e0215fcfd8b9d7877f74d5c46b239a13d7db0d25998da97b80404931ef9eef5d",
+   "start": 0.13
+  },
+  {
+   "id": "cc0-power-down-05",
+   "group": "cc0-power-down",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/highDown.ogg",
+   "sha256": "cdbea353b2e435b4f869c7b045af81079c5d5eb81cfbbc805013ccc3a7a0f36a",
+   "start": 0.09
+  },
+  {
+   "id": "cc0-laser-01",
+   "group": "cc0-laser",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/laser1.ogg",
+   "sha256": "0bf468769b48a834dc1c6e38e457f2c71159b010225a9aedf84316795e8cc3e5",
+   "start": 0.09
+  },
+  {
+   "id": "cc0-laser-02",
+   "group": "cc0-laser",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/laser2.ogg",
+   "sha256": "50470d64f9397855e5d9a334484da9c5232b3e0524c52f088b8a73822bd89f45",
+   "start": 0.103
+  },
+  {
+   "id": "cc0-laser-03",
+   "group": "cc0-laser",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/laser3.ogg",
+   "sha256": "caede23d2b65299acdc4e9cab16d06c247d69c7ca1c74caa5e9da21cbdbc1400",
+   "start": 0.095
+  },
+  {
+   "id": "cc0-laser-04",
+   "group": "cc0-laser",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/laser4.ogg",
+   "sha256": "13f34561740aadbd3438b971dfe248cf56ea09d333eb7a0278561e09e27c3557",
+   "start": 0.177
+  },
+  {
+   "id": "cc0-laser-05",
+   "group": "cc0-laser",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/laser5.ogg",
+   "sha256": "8d7b30b35112bedf4dd6f03796a5f33af85414b02947187e4063819fd80cf3e2",
+   "start": 0.124
+  },
+  {
+   "id": "cc0-laser-06",
+   "group": "cc0-laser",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/laser6.ogg",
+   "sha256": "cec018b67fdd9a857e692be0596cec070617346853e5341c3e2df3aae950473d",
+   "start": 0.093
+  },
+  {
+   "id": "cc0-laser-07",
+   "group": "cc0-laser",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/laser7.ogg",
+   "sha256": "ec67a33a99dce15b93d74ee4d32c903150dcd04b822853f417eafd526ca041fd",
+   "start": 0.113
+  },
+  {
+   "id": "cc0-laser-08",
+   "group": "cc0-laser",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/laser8.ogg",
+   "sha256": "c87572c683af43f2c0050138a0d72ca049d7cae0ad0a6ae27ba3bd7ddf29bcd6",
+   "start": 0.122
+  },
+  {
+   "id": "cc0-laser-09",
+   "group": "cc0-laser",
+   "pack": "digital-audio",
+   "original": "kenney_digital-audio/Audio/laser9.ogg",
+   "sha256": "ae77fe3e3f3488e64b83f0526640af512e5ef452d88e79b4b97404803a047e9f",
+   "start": 0.103
+  },
+  {
+   "id": "cc0-laser-10",
+   "group": "cc0-laser",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/laserSmall_000.ogg",
+   "sha256": "72b589eadd41781257ac859e4f4d030222e623390e4a1a83f6d05329a6e026f1",
+   "start": 0
+  },
+  {
+   "id": "cc0-laser-11",
+   "group": "cc0-laser",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/laserSmall_001.ogg",
+   "sha256": "ab87913aba9790a0c5fa173d086267ba521ad522fcad2252271db49988313cf5",
+   "start": 0
+  },
+  {
+   "id": "cc0-laser-12",
+   "group": "cc0-laser",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/laserSmall_002.ogg",
+   "sha256": "e70139466c3e801358c9041ee17db7ff82c0e9a9cdf44647ad0ea6b9f8458f63",
+   "start": 0
+  },
+  {
+   "id": "cc0-laser-13",
+   "group": "cc0-laser",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/laserSmall_003.ogg",
+   "sha256": "cfa4391ca280933f567ce81c646b16f7cb2a090866eae674159a20f07641833c",
+   "start": 0
+  },
+  {
+   "id": "cc0-laser-14",
+   "group": "cc0-laser",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/laserSmall_004.ogg",
+   "sha256": "a464e34436f3c2a09f0e3a03dc0658a9036148062bbf293722007df4cfd8ff08",
+   "start": 0
+  },
+  {
+   "id": "cc0-computer-01",
+   "group": "cc0-computer",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/computerNoise_000.ogg",
+   "sha256": "1527944e16eb14b48ee03fe3e7ce6aae94262833a4e1f83928d451a7414fe4e1",
+   "start": 0
+  },
+  {
+   "id": "cc0-computer-02",
+   "group": "cc0-computer",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/computerNoise_001.ogg",
+   "sha256": "29b4842f6d8c0ba2b0cb00bfaff3b852b492bb43197a82e697917aacbe106757",
+   "start": 0
+  },
+  {
+   "id": "cc0-computer-03",
+   "group": "cc0-computer",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/computerNoise_002.ogg",
+   "sha256": "6ae9bb261c6536d1699972da0cdbf6e0762cf7e9b925adb64a06ff375255cb71",
+   "start": 0
+  },
+  {
+   "id": "cc0-computer-04",
+   "group": "cc0-computer",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/computerNoise_003.ogg",
+   "sha256": "5b1b73bbe6e6ad1b1d39422f640f1bbee3376e8e18916f9305b04b9d143f5cf3",
+   "start": 0
+  },
+  {
+   "id": "cc0-explosion-01",
+   "group": "cc0-explosion",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/explosionCrunch_000.ogg",
+   "sha256": "4b597d658d0ae101f0a030fbeea5fc3a4292ab85f017470a8254a8e7959cbd69",
+   "start": 0
+  },
+  {
+   "id": "cc0-explosion-02",
+   "group": "cc0-explosion",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/explosionCrunch_001.ogg",
+   "sha256": "fdd04d6f0032d4d57c134ad37f3587d2d00e58c9572715275bd8cf4f43593576",
+   "start": 0
+  },
+  {
+   "id": "cc0-explosion-03",
+   "group": "cc0-explosion",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/explosionCrunch_002.ogg",
+   "sha256": "be2b8ddc62e4a24c91e2e77793de98549ce216faf2f323a917e7d6f34321ff97",
+   "start": 0
+  },
+  {
+   "id": "cc0-explosion-04",
+   "group": "cc0-explosion",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/explosionCrunch_003.ogg",
+   "sha256": "8c7197bb3a1c504690319c3abe0e62a5423ee246dd70caab57963d0b7aa8144f",
+   "start": 0
+  },
+  {
+   "id": "cc0-explosion-05",
+   "group": "cc0-explosion",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/explosionCrunch_004.ogg",
+   "sha256": "9c3a1c73cadf0de5d5a578b31a264f20b1ac7cb6ec9bbd34a203f58402ea5390",
+   "start": 0
+  },
+  {
+   "id": "cc0-explosion-06",
+   "group": "cc0-explosion",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/lowFrequency_explosion_000.ogg",
+   "sha256": "3cb48d86dab63140cfb9aaeea4d4a6846abaca5831d157d8adbec0490da26343",
+   "start": 0.033
+  },
+  {
+   "id": "cc0-explosion-07",
+   "group": "cc0-explosion",
+   "pack": "sci-fi-sounds",
+   "original": "kenney_sci-fi-sounds/Audio/lowFrequency_explosion_001.ogg",
+   "sha256": "cdda50600a4928f2f1b8371224d53c171ac799c1cf2c30b11999508985250b3b",
+   "start": 0.019
+  }
+ ]
+}

@@ -151,6 +151,17 @@ def _sorted_intervals(items: Any, keys: tuple[str, ...]) -> list[dict[str, Any]]
     return sorted(out, key=lambda x: (x.get("start") or 0, x.get("end") or 0))
 
 
+def _zoom_events(items: Any) -> list[dict[str, Any]]:
+    """Zoom events as the approval sees them. A camera move changes the picture under the overlays,
+    so it is part of the digest; plain zooms keep exactly the old form (old approvals stay valid)."""
+    out = _sorted_intervals(items, ("start", "end", "zoom"))
+    for row, item in zip(out, sorted(items or [], key=lambda x: (x.get("start") or 0, x.get("end") or 0))):
+        for key in ("move", "anchor", "from_anchor"):
+            if key in item:
+                row[key] = item[key]
+    return out
+
+
 def _digest(value: Any) -> str:
     text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -167,7 +178,7 @@ def composition(plan: dict[str, Any], overlays: list[dict[str, Any]], *, source_
         "canvas": {"width": canvas[0], "height": canvas[1]},
         "fps": int(plan.get("fps", 30)),
         "cuts": _sorted_intervals(plan.get("cuts"), ("start", "end")),
-        "zoom_events": _sorted_intervals(plan.get("zoom_events"), ("start", "end", "zoom")),
+        "zoom_events": _zoom_events(plan.get("zoom_events")),
         "title_renderer": TITLE_RENDERER,
         "titles": titles,
         "overlays": overlays,

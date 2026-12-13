@@ -101,6 +101,7 @@ def _download(url: str, sha256: str, target: Path) -> None:
     if hashlib.sha256(data).hexdigest() != sha256:
         os.unlink(tmp.name)
         raise FontLibraryError(f"SHA-256 changed for {target.name}: not installed (the source file was replaced)")
+    os.chmod(tmp.name, 0o644)  # NamedTemporaryFile is 0600: other users (e.g. a non-root app in a container) could not read the font
     os.replace(tmp.name, target)
 
 

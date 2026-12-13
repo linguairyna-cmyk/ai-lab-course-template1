@@ -1,0 +1,5 @@
+# Automatic Reels cover (scripts/auto_cover.py): face, open eyes and sharpness of candidate frames.
+# OpenCV 4.x: it still bundles the Haar face/eye cascades (OpenCV 5 moved them out). Permissive licences.
+numpy>=1.26,<3                       # BSD-3-Clause
+opencv-python-headless>=4.9,<5       # Apache-2.0 (bundled Haar cascades: Intel licence, BSD-like)
+Pillow>=10,<14                       # MIT-CMU (HPND)

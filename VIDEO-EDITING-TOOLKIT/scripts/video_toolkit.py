@@ -21,6 +21,7 @@ import drive_fetch  # noqa: E402  (stdlib-only Google Drive link downloader)
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config" / "default-style.json"
+PREVIEW_SIZE = (540, 960)  # render --preview: half of the 1080x1920 canvas
 
 
 class ToolkitError(RuntimeError):
@@ -148,6 +149,48 @@ DEFAULT_MODEL = "large-v3-turbo"   # most accurate for Ukrainian; ~1.6 GB, cache
 FALLBACK_MODEL = "small"
 
 
+SAMPLE_RATE = 16000
+REGION_SILENCE_MS = 500    # speech regions are split at pauses of at least this length
+REGION_PAD_MS = 200
+
+
+class _Seg:
+    """A Whisper segment moved by `offset` seconds (same fields the transcript code reads)."""
+
+    def __init__(self, segment: Any, offset: float) -> None:
+        self.start, self.end, self.text = segment.start + offset, segment.end + offset, segment.text
+        self.words = [type("W", (), {"start": None if w.start is None else w.start + offset,
+                                      "end": None if w.end is None else w.end + offset,
+                                      "word": w.word, "probability": w.probability})()
+                      for w in (segment.words or [])]
+
+
+def transcribe_regions(model: Any, audio: Any, regions: list[dict[str, int]], options: dict[str, Any],
+                       sample_rate: int = SAMPLE_RATE) -> tuple[list[Any], Any]:
+    """Transcribe each speech region on its own, without the previous text as context.
+
+    One pass over the whole file lets Whisper drop a sentence it has just written: identical retakes
+    ("the same phrase said three times") came back as one. Region by region every take is kept.
+    The language found in the first region is used for the rest when none was given."""
+    opts = {**options, "vad_filter": False, "condition_on_previous_text": False}
+    segments: list[Any] = []
+    info = None
+    for region in regions:
+        offset = region["start"] / sample_rate
+        found, region_info = model.transcribe(audio[region["start"]:region["end"]], **opts)
+        if info is None:
+            info = region_info
+            if not opts.get("language"):
+                opts["language"] = region_info.language
+        segments.extend(_Seg(seg, offset) for seg in found)
+    return segments, info
+
+
+def speech_regions(audio: Any) -> list[dict[str, int]]:
+    from faster_whisper.vad import VadOptions, get_speech_timestamps
+    return get_speech_timestamps(audio, VadOptions(min_silence_duration_ms=REGION_SILENCE_MS, speech_pad_ms=REGION_PAD_MS))
+
+
 def command_transcribe(args: argparse.Namespace) -> None:
     source = Path(args.input).expanduser().resolve()
     info = probe_video(source, allow_audio_only=True)
@@ -185,12 +228,26 @@ def command_transcribe(args: argparse.Namespace) -> None:
     if prompt:
         options["initial_prompt"] = prompt
         options["hotwords"] = prompt
+    def run(opts: dict[str, Any]) -> tuple[Any, Any]:
+        regions = None
+        if not getattr(args, "whole_file", False):
+            try:
+                from faster_whisper import decode_audio
+                audio = decode_audio(str(source), sampling_rate=SAMPLE_RATE)
+                regions = speech_regions(audio)
+            except ImportError:   # very old faster-whisper: one pass as before
+                regions = None
+        if regions is None:
+            return model.transcribe(str(source), **opts)
+        if not regions:   # no speech found: keep the detected language from a normal pass
+            return model.transcribe(str(source), **opts)
+        return transcribe_regions(model, audio, regions, opts)
     try:
-        segments, language_info = model.transcribe(str(source), **options)
+        segments, language_info = run(options)
     except TypeError:
         # Older faster-whisper without hotwords support: keep the glossary as initial_prompt only.
         options.pop("hotwords", None)
-        segments, language_info = model.transcribe(str(source), **options)
+        segments, language_info = run(options)
     output_segments = []
     for segment in segments:
         words = []
@@ -209,6 +266,7 @@ def command_transcribe(args: argparse.Namespace) -> None:
             "text": segment.text.strip(),
             "words": words,
         })
+    output_segments = tighten_segments(output_segments, split_gap=getattr(args, "split_gap", 0.35))
     result = {
         "source_file": source.name,
         "source_sha256": sha256(source),
@@ -220,6 +278,7 @@ def command_transcribe(args: argparse.Namespace) -> None:
         "requested_language_source": language_source,
         "segments": output_segments,
         "glossary_terms": glossary["terms"],
+        "transcription": "whole file" if getattr(args, "whole_file", False) else "speech region by region",
         "note": "Machine transcript only. Review and approve the full subtitle text before rendering.",
     }
     review = build_review(result, glossary, args.uncertain_threshold)
@@ -397,15 +456,22 @@ def validate_subtitle_data(data: dict[str, Any]) -> None:
 
 def command_approve(args: argparse.Namespace) -> None:
     if not args.confirm_user_approval:
-        raise ToolkitError("Refusing to save approval without --confirm-user-approval after explicit user approval in chat")
+        raise ToolkitError("Refusing to save approval without --confirm-user-approval after explicit user approval in the calling interface")
     source = Path(args.source).expanduser().resolve()
     source_info = probe_video(source, allow_audio_only=True)
+    approval_source = getattr(args, "approval_source", "claude_code_chat")
+    approval_bases = {
+        "claude_code_chat": "explicit_user_decision_in_current_Claude_Code_chat",
+        "video_studio_ui": "explicit_user_decision_in_AI_LAB_Video_Studio_UI",
+    }
+    if approval_source not in approval_bases:
+        raise ToolkitError(f"Unsupported approval source: {approval_source}")
     record: dict[str, Any] = {
         "version": 1,
         "source_file": source.name,
         "source_sha256": sha256(source),
         "approved_at": datetime.now(timezone.utc).isoformat(),
-        "approval_basis": "explicit_user_decision_in_current_Claude_Code_chat",
+        "approval_basis": approval_bases[approval_source],
     }
     if args.no_subtitles:
         record["status"] = "NO_SUBTITLES_APPROVED"
@@ -457,10 +523,18 @@ def remove_intervals(duration: float, cuts: list[dict[str, Any]]) -> list[tuple[
     return clean
 
 
+# render --cuts-inside-subtitles: a cut may fall inside an approved subtitle segment (a pause between two
+# words of one phrase). Off by default. The caller must then check every word itself (V2 check-words on the
+# source audio, as the Video Studio runtime does); the subtitle keeps its approved text, its time just shrinks.
+ALLOW_CUTS_INSIDE_SUBTITLES = False
+
+
 def map_time_to_output(value: float, cuts: list[dict[str, Any]]) -> float:
     removed = 0.0
     for cut in sorted(cuts, key=lambda x: float(x["start"])):
         start, end = float(cut["start"]), float(cut["end"])
+        if start < value < end and ALLOW_CUTS_INSIDE_SUBTITLES:
+            return max(0.0, start - removed)   # an edge inside a cut moves to where the cut begins
         if start < value < end:
             raise ToolkitError(
                 f"A cut ({start:.2f}–{end:.2f}s) intersects a subtitle segment. "
@@ -477,7 +551,7 @@ def map_subtitles(data: dict[str, Any], cuts: list[dict[str, Any]]) -> list[dict
         original_start, original_end = float(segment["start"]), float(segment["end"])
         for cut in cuts:
             cut_start, cut_end = float(cut["start"]), float(cut["end"])
-            if original_start < cut_end and original_end > cut_start:
+            if original_start < cut_end and original_end > cut_start and not ALLOW_CUTS_INSIDE_SUBTITLES:
                 raise ToolkitError(
                     f"A cut ({cut_start:.2f}–{cut_end:.2f}s) intersects subtitle text "
                     f"({original_start:.2f}–{original_end:.2f}s). Move the cut fully into silence."
@@ -490,20 +564,76 @@ def map_subtitles(data: dict[str, Any], cuts: list[dict[str, Any]]) -> list[dict
     return mapped
 
 
+def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Recursively apply a partial personal style override to the default config."""
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = deep_merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def load_style_config(path: str | None) -> dict[str, Any]:
+    """Default config, with an optional partial override (e.g. .user-profile/video-style.json) merged on top."""
+    config = load_json(DEFAULT_CONFIG)
+    if path:
+        config = deep_merge(config, load_json(Path(path).expanduser().resolve()))
+    return config
+
+
+def hex_to_ass(value: str, default: str) -> str:
+    """Convert #RRGGBB to ASS &H00BBGGRR; fall back to default for invalid input."""
+    colour = str(value or default).strip().lstrip("#")
+    if len(colour) != 6 or any(c not in "0123456789abcdefABCDEF" for c in colour):
+        colour = default.lstrip("#")
+    rr, gg, bb = colour[0:2], colour[2:4], colour[4:6]
+    return f"&H00{bb}{gg}{rr}".upper()
+
+
+def map_word_times(segment: dict[str, Any], cuts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Word timings moved onto the output timeline (a word inside a cut snaps to the cut's start)."""
+    out = []
+    for word in segment.get("words") or []:
+        item = dict(word)
+        for key in ("start", "end"):
+            value = float(word.get(key, segment["start"]))
+            removed = 0.0
+            for cut in sorted(cuts, key=lambda x: float(x["start"])):
+                a, b = float(cut["start"]), float(cut["end"])
+                if b <= value:
+                    removed += b - a
+                elif a < value:
+                    removed += value - a
+            item[key] = max(0.0, value - removed)
+        out.append(item)
+    return out
+
+
 def subtitle_ass(data: dict[str, Any], config: dict[str, Any], cuts: list[dict[str, Any]]) -> str:
     style = config["subtitles"]
+    if style.get("preset"):
+        # Presets A, C–H (style config "subtitles": {"preset": ...}): word-by-word layout drawn by subtitle_presets.
+        import subtitle_presets
+        mapped = []
+        for original in data.get("segments", []):
+            for segment in map_subtitles({"segments": [original]}, cuts):
+                mapped.append({**segment, "words": map_word_times(original, cuts)} if original.get("words") else segment)
+        return subtitle_presets.preset_ass(mapped, style)
     margin_v = int(style.get("margin_v", 500))
     font_size = int(style.get("font_size", 58))
     gold_size = int(style.get("gold_font_size", font_size))
     script_size = int(style.get("script_font_size", 72))
-    gold = "&H005CC9FF"  # #FFC95C in ASS BGR order
-    outline = "&H00151515"
+    gold = hex_to_ass(style.get("gold_color_hex"), "#FFC95C")
+    text_colour = hex_to_ass(style.get("text_color_hex"), "#FFFFFF")
+    outline = hex_to_ass(style.get("outline_hex"), "#151515")
     lines = [
         "[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920", "WrapStyle: 2", "ScaledBorderAndShadow: yes", "",
         "[V4+ Styles]", "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        f"Style: Default,{style.get('font_name','DejaVu Sans')},{font_size},&H00FFFFFF,&H000000FF,{outline},&H64000000,0,0,1,3,1,2,90,90,{margin_v},1",
+        f"Style: Default,{style.get('font_name','DejaVu Sans')},{font_size},{text_colour},&H000000FF,{outline},&H64000000,0,0,1,3,1,2,90,90,{margin_v},1",
         f"Style: Gold,{style.get('font_name','DejaVu Sans')},{gold_size},{gold},&H000000FF,{outline},&H64000000,1,0,1,3,1,2,90,90,{margin_v},1",
-        f"Style: Script,{style.get('script_font_name','Great Vibes')},{script_size},&H00FFFFFF,&H000000FF,{outline},&H64000000,0,0,1,2,1,2,90,90,{margin_v},1",
+        f"Style: Script,{style.get('script_font_name','Great Vibes')},{script_size},{text_colour},&H000000FF,{outline},&H64000000,0,0,1,2,1,2,90,90,{margin_v},1",
         f"Style: GoldScript,{style.get('script_font_name','Great Vibes')},{script_size},{gold},&H000000FF,{outline},&H64000000,1,0,1,2,1,2,90,90,{margin_v},1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
@@ -526,13 +656,49 @@ def subtitle_ass(data: dict[str, Any], config: dict[str, Any], cuts: list[dict[s
     return "\n".join(lines) + "\n"
 
 
-def make_timeline(duration: float, cuts: list[dict[str, Any]], zoom_events: list[dict[str, Any]]) -> list[dict[str, float]]:
+CAMERA_MOVES = {"hold", "push", "pull", "jerk", "pan"}
+JERK_RAMP, JERK_SHAKE_PX, JERK_SHAKE_S = 0.3, 14, 0.5
+
+
+def _anchor(value: Any, label: str) -> tuple[float, float]:
+    if not isinstance(value, dict) or set(value) != {"x", "y"}:
+        raise ToolkitError(f"{label} must be {{\"x\": 0..1, \"y\": 0..1}}")
+    x, y = value["x"], value["y"]
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 <= v <= 1 for v in (x, y)):
+        raise ToolkitError(f"{label} x and y must be numbers between 0 and 1")
+    return float(x), float(y)
+
+
+def check_camera_event(event: dict[str, Any]) -> None:
+    """Optional camera move of a zoom event. Without move/anchor it is the old static centre zoom."""
+    move = event.get("move", "hold")
+    if move not in CAMERA_MOVES:
+        raise ToolkitError(f"Zoom event move must be one of {sorted(CAMERA_MOVES)}")
+    zoom, length = float(event.get("zoom", 1.0)), float(event["end"]) - float(event["start"])
+    if "anchor" in event:
+        _anchor(event["anchor"], "Zoom event anchor")
+    if move == "pan":
+        if "from_anchor" not in event or "anchor" not in event:
+            raise ToolkitError("A pan needs both from_anchor and anchor")
+        _anchor(event["from_anchor"], "Zoom event from_anchor")
+        if zoom < 1.05:
+            raise ToolkitError("A pan needs zoom of at least 1.05 (there is nothing to move across at 1.0)")
+    elif "from_anchor" in event:
+        raise ToolkitError("from_anchor is only for move: pan")
+    if move in {"push", "pull", "jerk"} and zoom < 1.05:
+        raise ToolkitError(f"move {move} needs zoom of at least 1.05")
+    if move == "jerk" and length < JERK_RAMP + 0.2:
+        raise ToolkitError(f"A jerk needs at least {JERK_RAMP + 0.2:.1f} s")
+
+
+def make_timeline(duration: float, cuts: list[dict[str, Any]], zoom_events: list[dict[str, Any]]) -> list[dict[str, Any]]:
     kept = remove_intervals(duration, cuts)
     events = sorted(zoom_events, key=lambda x: float(x["start"]))
     for event in events:
         event_start, event_end = float(event["start"]), float(event["end"])
         if event_start < 0 or event_end <= event_start or event_end > duration:
             raise ToolkitError(f"Invalid zoom event interval: {event_start}–{event_end}")
+        check_camera_event(event)
     result: list[dict[str, float]] = []
     for kept_start, kept_end in kept:
         boundaries = {kept_start, kept_end}
@@ -547,12 +713,240 @@ def make_timeline(duration: float, cuts: list[dict[str, Any]], zoom_events: list
         points = sorted(boundaries)
         for start, end in zip(points, points[1:]):
             midpoint = (start + end) / 2
-            zoom = 1.0
+            zoom, camera = 1.0, None
             for event in events:
                 if float(event["start"]) <= midpoint < float(event["end"]):
                     zoom = float(event.get("zoom", 1.0))
-            result.append({"start": start, "end": end, "zoom": zoom})
+                    camera = event
+            segment: dict[str, Any] = {"start": start, "end": end, "zoom": zoom}
+            if camera is not None and (camera.get("move", "hold") != "hold" or "anchor" in camera):
+                segment["camera"] = {k: camera[k] for k in ("start", "end", "move", "anchor", "from_anchor") if k in camera}
+            result.append(segment)
     return result
+
+
+def _smooth(u: str) -> str:
+    c = f"clip({u},0,1)"
+    return f"({c}*{c}*(3-2*{c}))"
+
+
+def camera_filter(segment: dict[str, Any], width: int, height: int) -> str:
+    """Zoom part of one timeline segment, after it is scaled and cropped to the canvas.
+
+    A plain centre zoom keeps the old static filter exactly. A camera move is drawn over time
+    (t counts from the segment start, so a cut inside the move carries on where it was): the
+    frame is scaled by z(t) every frame and cropped at anchor * spare room, so the anchor point
+    stays put while the picture grows around it."""
+    zoom = float(segment["zoom"])
+    camera = segment.get("camera")
+    if camera is None:
+        return f"scale=ceil(iw*{zoom:.4f}/2)*2:ceil(ih*{zoom:.4f}/2)*2,crop={width}:{height}"
+    move = camera.get("move", "hold")
+    length = float(camera["end"]) - float(camera["start"])
+    u = f"(t+{float(segment['start']) - float(camera['start']):.3f})"      # time inside the event
+    k = zoom - 1
+    z = {"hold": f"{zoom:.4f}", "pan": f"{zoom:.4f}",
+         "push": f"(1+{k:.4f}*{_smooth(f'{u}/{length:.3f}')})",
+         "pull": f"({zoom:.4f}-{k:.4f}*{_smooth(f'{u}/{length:.3f}')})",
+         "jerk": f"(1+{k:.4f}*(1-pow(1-clip({u}/{JERK_RAMP},0,1),3)))"}[move]
+    ax, ay = _anchor(camera.get("anchor", {"x": 0.5, "y": 0.5}), "anchor")
+    if move == "pan":
+        fx, fy = _anchor(camera["from_anchor"], "from_anchor")
+        s = _smooth(f"{u}/{length:.3f}")
+        px, py = f"({fx:.4f}+{ax - fx:.4f}*{s})", f"({fy:.4f}+{ay - fy:.4f}*{s})"
+    else:
+        px, py = f"{ax:.4f}", f"{ay:.4f}"
+    shake_x = shake_y = ""
+    if move == "jerk":   # a short decaying shake as the camera lands on the detail
+        env = f"{JERK_SHAKE_PX}*exp(-({u}-{JERK_RAMP})/0.12)*gte({u},{JERK_RAMP})*lt({u},{JERK_RAMP + JERK_SHAKE_S})"
+        shake_x, shake_y = f"+{env}*sin(2*PI*13*{u})", f"+{env}*cos(2*PI*11*{u})"
+    # spare room from z itself, not iw/ih: crop keeps the input size it saw on the first frame
+    room_x, room_y = f"(trunc({width}*{z}/2)*2-{width})", f"(trunc({height}*{z}/2)*2-{height})"
+    x = f"clip({px}*{room_x}{shake_x},0,{room_x})"
+    y = f"clip({py}*{room_y}{shake_y},0,{room_y})"
+    return (f"scale=w='trunc({width}*{z}/2)*2':h='trunc({height}*{z}/2)*2':eval=frame:flags=bicubic,"
+            f"crop={width}:{height}:x='{x}':y='{y}'")
+
+
+CHUNK_SECONDS = 4.0
+_HASH_MEMO: dict[tuple[str, int, int], str] = {}
+CHUNK_STATS = {"reused": 0, "rendered": 0}
+DEFAULT_CHUNK_CACHE = Path(__file__).resolve().parents[1] / "job" / "render-cache"
+CHUNK_CACHE_DIR = DEFAULT_CHUNK_CACHE   # --chunk-cache-dir: the studio keeps one folder per project
+
+
+def window_timeline(timeline: list[dict[str, Any]], start: float, end: float) -> list[dict[str, Any]]:
+    """The part of the timeline that fills output time [start, end): segments clipped, camera kept (camera_filter
+    counts time from segment['start'], so a clipped segment carries on its move where it was)."""
+    out, offset = [], 0.0
+    for segment in timeline:
+        length = segment["end"] - segment["start"]
+        lo, hi = max(start, offset), min(end, offset + length)
+        if hi - lo > 1e-6:
+            piece = dict(segment)
+            piece["start"], piece["end"] = segment["start"] + (lo - offset), segment["start"] + (hi - offset)
+            out.append(piece)
+        offset += length
+    return out
+
+
+def _ass_seconds(stamp: str) -> float:
+    h, m, rest = stamp.strip().split(":")
+    return int(h) * 3600 + int(m) * 60 + float(rest)
+
+
+def ass_window(text: str, start: float, end: float) -> str:
+    """Keep the header and only the subtitle lines on screen inside [start, end) of output time."""
+    kept = []
+    for line in text.splitlines():
+        if line.startswith("Dialogue:"):
+            fields = line[len("Dialogue:"):].split(",", 3)
+            if not (_ass_seconds(fields[1]) < end and _ass_seconds(fields[2]) > start):
+                continue
+        kept.append(line)
+    return "\n".join(kept) + "\n"
+
+
+SHIFT_TOKEN = "@CHUNKSHIFT@"
+
+
+def ass_shift(text: str, shift: float) -> str:
+    """Subtitle lines with times counted from `shift` (used only for the cache key, may be negative)."""
+    out = []
+    for line in text.splitlines():
+        if line.startswith("Dialogue:"):
+            fields = line[len("Dialogue:"):].split(",", 3)
+            fields[1] = f"{_ass_seconds(fields[1]) - shift:.2f}"
+            fields[2] = f"{_ass_seconds(fields[2]) - shift:.2f}"
+            line = "Dialogue:" + ",".join(fields)
+        out.append(line)
+    return "\n".join(out)
+
+
+def _file_hash(path: Path) -> str:
+    stat = path.stat()
+    key = (str(path), stat.st_size, stat.st_mtime_ns)
+    if key not in _HASH_MEMO:
+        _HASH_MEMO[key] = sha256(path)
+    return _HASH_MEMO[key]
+
+
+def _ffmpeg_version() -> str:
+    if "ffmpeg" not in _HASH_MEMO:
+        _HASH_MEMO["ffmpeg"] = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True).stdout.split("\n")[0]  # type: ignore[index]
+    return _HASH_MEMO["ffmpeg"]  # type: ignore[index]
+
+
+def run_cached(command: list[str], output: Path, temp: Path, shift: float = 0.0) -> bool:
+    """Run one chunk command, or copy its earlier result. The key is what the chunk is made of: the command with
+    every input replaced by the hash of its content (only inputs the filter graph really uses), the files written
+    for it (subtitles, title texts) and the FFmpeg build. Returns True when the cached file was reused."""
+    filter_text = command[command.index("-filter_complex") + 1]
+    used = {int(n) for n in re.findall(r"\[(\d+):[va]\]", filter_text)}
+    normal, inputs = [], 0
+    for i, arg in enumerate(command):
+        if i and command[i - 1] == "-i":
+            normal.append(f"#{inputs}:{_file_hash(Path(arg)) if inputs in used else 'unused'}")
+            inputs += 1
+        elif arg == str(output):
+            normal.append("OUT")
+        else:
+            normal.append(arg.replace(str(temp), "TMP").replace(f"PTS+{shift:.6f}/TB", "PTS+SHIFT/TB")
+                          .replace(f"PTS-{shift:.6f}/TB", "PTS-SHIFT/TB"))
+    # what is drawn, not where: subtitle times count from the chunk start, so a chunk that only moved is reused
+    written = {f.name: hashlib.sha256((ass_shift(f.read_text(encoding="utf-8"), shift) if f.suffix == ".ass"
+                                       else f.read_text(encoding="utf-8", errors="replace")).encode()).hexdigest()
+               for f in sorted(temp.iterdir()) if f.is_file()}
+    key = hashlib.sha256(json.dumps([normal, written, _ffmpeg_version(), CACHE_FORMAT],
+                                    ensure_ascii=False).encode()).hexdigest()[:32]
+    cache = CHUNK_CACHE_DIR / f"{key}{output.suffix}"
+    if cache.is_file():
+        shutil.copyfile(cache, output)
+        CHUNK_STATS["reused"] += 1
+        return True
+    run(command)
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(output, cache.with_suffix(".tmp"))
+    cache.with_suffix(".tmp").replace(cache)
+    CHUNK_STATS["rendered"] += 1
+    return False
+
+
+CACHE_FORMAT = "chunk-cache-v1"
+
+
+def chunk_plan(timeline: list[dict[str, Any]], fps: int, seconds: float) -> list[tuple[tuple[int, int], list[dict[str, Any]]]]:
+    """Chunks follow the RECORDING, not the finished reel: a chunk is everything kept from one stretch of `seconds`
+    of source time. Changing a cut then touches only the chunk that holds it; the rest only move in time.
+    Returns ((first frame, end frame) in output time, timeline pieces) per chunk."""
+    pieces: list[tuple[int, dict[str, Any]]] = []
+    for segment in timeline:
+        start = segment["start"]
+        while segment["end"] - start > 1e-6:
+            bucket = int(math.floor(start / seconds + 1e-9))
+            end = min(segment["end"], (bucket + 1) * seconds)
+            pieces.append((bucket, {**segment, "start": start, "end": end}))
+            start = end
+    chunks, offset = [], 0.0
+    for bucket in sorted({b for b, _ in pieces}, key=lambda b: next(i for i, (x, _) in enumerate(pieces) if x == b)):
+        group = [piece for b, piece in pieces if b == bucket]
+        length = sum(p["end"] - p["start"] for p in group)
+        first, last = int(round(offset * fps)), int(round((offset + length) * fps))
+        offset += length
+        if last > first:
+            chunks.append(((first, last), group))
+    return chunks
+
+
+def render_chunked(args: argparse.Namespace, output: Path, output_duration: float, fps: int,
+                   timeline: list[dict[str, Any]]) -> None:
+    """Render the reel in chunks of output time (video) plus one audio track, reusing every chunk whose content did
+    not change since an earlier render (job/render-cache). The same subtitle lock and checks run for every part."""
+    import contextlib
+    import copy
+    import io
+    chunks = chunk_plan(timeline, fps, float(getattr(args, "chunk_seconds", None) or CHUNK_SECONDS))
+    windows = [window for window, _ in chunks]
+    global CHUNK_CACHE_DIR
+    CHUNK_CACHE_DIR = Path(getattr(args, "chunk_cache_dir", None) or DEFAULT_CHUNK_CACHE)
+    CHUNK_STATS.update(reused=0, rendered=0)
+    progress = Path(args.progress_file) if getattr(args, "progress_file", None) else None
+
+    def report(done: int) -> None:   # real progress for a caller (the studio shows "N of M parts")
+        if progress:
+            tmp = progress.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"total": len(windows) + 1, "done": done, "reused": CHUNK_STATS["reused"]}))
+            tmp.replace(progress)
+    with tempfile.TemporaryDirectory(prefix="video-chunks-") as work_name:
+        work = Path(work_name)
+        parts = []
+        report(0)
+        for n, window in enumerate([*windows, None]):
+            sub = copy.copy(args)
+            sub.chunk_cache, sub.target_lufs = False, None
+            sub._window, sub._part = (window, "video") if window else (None, "audio")
+            sub._pieces = chunks[n][1] if window else None
+            sub.output = str(work / (f"v{n:04d}.mp4" if window else "audio.m4a"))
+            with contextlib.redirect_stdout(io.StringIO()):
+                command_render(sub)
+            parts.append(Path(sub.output))
+            report(len(parts))
+        listing = work / "chunks.txt"
+        listing.write_text("".join(f"file '{p}'\n" for p in parts[:-1]), encoding="utf-8")
+        run(["ffmpeg", "-hide_banner", "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-i", str(parts[-1]),
+             "-map", "0:v", "-map", "1:a", "-c", "copy", "-fflags", "+bitexact", "-map_metadata", "-1",
+             "-movflags", "+faststart", str(output)])
+    target = getattr(args, "target_lufs", None)
+    if target is not None:
+        preview = bool(getattr(args, "preview", False))
+        loud = normalize_loudness(output, float(target), float(getattr(args, "true_peak", -1.0)), "96k" if preview else "192k")
+        print(f"Loudness: {loud['before_lufs']} → {loud['after_lufs']} LUFS (target {loud['target_lufs']}), "
+              f"true peak {loud['after_true_peak_db']} dBTP")
+    print(f"Rendered{' PREVIEW (540x960, not for delivery)' if getattr(args, 'preview', False) else ''}: {output}")
+    print(f"Chunks: {len(windows)} video + 1 audio; reused {CHUNK_STATS['reused']}, rendered {CHUNK_STATS['rendered']} "
+          f"(cache {CHUNK_CACHE_DIR})")
+    print(f"Duration after cuts: {output_duration:.2f}s")
+    print("Next: run the validate command, then send the MP4 as an attachment in this same Claude Code chat.")
 
 
 def ffmpeg_escape_path(path: Path) -> str:
@@ -590,6 +984,55 @@ def check_render_lock(source: Path, approval_path: Path, subtitle_path: Path | N
 
 
 SFX_LIMIT = 0.95
+# «Чистий голос» (plan "voice": {"clean": true}): rumble cut, a gentle de-esser, less boxiness, a little presence,
+# a soft compressor. Same EQ and compressor as V2 look.VOICE_CLEAN plus the de-esser. Speed and length never change;
+# loudness is set afterwards by --target-lufs (two-pass loudnorm), so the compressor's makeup gain is not the level.
+VOICE_CLEAN = ("highpass=f=80,deesser=i=0.4:m=0.5:f=0.5,equalizer=f=250:t=q:w=1.2:g=-2.5,"
+               "equalizer=f=3500:t=q:w=1.0:g=2,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2")
+
+
+def _graphics_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("motion_graphics", Path(__file__).resolve().parent / "motion_graphics.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def prepare_graphics(plan: dict[str, Any], output_duration: float, fps: int) -> tuple[list[dict[str, Any]], list[Path]]:
+    """Check plan.graphics and render (or reuse) their transparent clips before the main render starts."""
+    if not plan.get("graphics"):
+        return [], []
+    gfx = _graphics_module()
+    try:
+        checked = gfx.validate(plan["graphics"], output_duration, fps)
+        clips = gfx.render_clips(checked, Path(__file__).resolve().parents[1] / "job" / "graphics-cache")
+    except gfx.GraphicsError as exc:
+        raise ToolkitError(f"Animated graphics: {exc}") from exc
+    for item in checked:
+        print(f"Graphic: {gfx.NAMES[item['type']]} {item['start']:.2f}–{item['end']:.2f}s")
+    return checked, clips
+
+
+def graphics_matte(source: Path, graphics: list[dict[str, Any]]) -> Path | None:
+    """The person matte file of this exact source when a graphic goes behind the speaker (computed beforehand by
+    `motion_effects.py matte --input <source>`, with its QA sheet checked by eye)."""
+    if not any(g.get("behind_person") or g.get("type") == "orbit" for g in graphics):
+        return None
+    try:
+        pm = _media_module("person_matte")
+        meta = pm.require_matte(source, Path(__file__).resolve().parents[1] / "job")
+    except Exception as exc:   # person_matte raises its own copy of ToolkitError
+        raise ToolkitError(f"Animated graphics behind the person: {exc}") from exc
+    print(f"Person matte: {meta['dir']} ({meta.get('model', '?')}); check its QA sheet by eye")
+    return Path(meta["dir"]) / meta.get("file", "matte.mkv")
+
+
+def check_voice(plan: dict[str, Any]) -> bool:
+    voice = plan.get("voice", {})
+    if not isinstance(voice, dict) or set(voice) - {"clean"} or not isinstance(voice.get("clean", False), bool):
+        raise ToolkitError('"voice" must be {"clean": true|false}')
+    return voice.get("clean", False)
 
 
 def build_audio_filter(sfx_events: list[dict[str, Any]], sfx_input_indices: list[int]) -> list[str]:
@@ -631,7 +1074,109 @@ def build_audio_filter(sfx_events: list[dict[str, Any]], sfx_input_indices: list
     return parts
 
 
+LOUDNESS_TOLERANCE_LU = 1.5   # validate --target-lufs: integrated loudness within ±1.5 LU of the target
+
+
+def measure_loudness(path: Path) -> dict[str, float]:
+    """EBU R128 integrated loudness (LUFS), true peak (dBTP), loudness range and threshold of the audio track."""
+    result = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0",
+                  "-af", "loudnorm=print_format=json", "-f", "null", "-"], capture=True)
+    text = result.stderr or ""
+    start = text.rfind("{")
+    if start < 0:
+        raise ToolkitError("Could not measure loudness (FFmpeg loudnorm printed no report)")
+    data = json.loads(text[start:text.rfind("}") + 1])
+    return {k: float(data[k]) for k in ("input_i", "input_tp", "input_lra", "input_thresh")}
+
+
+def normalize_loudness(path: Path, target_lufs: float, true_peak: float = -1.0, bitrate: str = "192k") -> dict[str, float]:
+    """Two-pass EBU R128 loudness normalisation of a rendered MP4, in place. The picture is copied untouched;
+    only the audio is re-encoded (AAC). Instagram does not publish a loudness spec; -14 LUFS / -1 dBTP is the
+    level most guides give for Reels, so a reel neither sounds quiet next to others nor gets turned down."""
+    before = measure_loudness(path)
+    if before["input_i"] == float("-inf") or before["input_i"] < -70:
+        raise ToolkitError("The audio is silent: nothing to normalise")
+    lra = max(7.0, min(20.0, before["input_lra"] + 1.0))
+    af = (f"loudnorm=I={target_lufs}:TP={true_peak}:LRA={lra}:measured_I={before['input_i']}:"
+          f"measured_TP={before['input_tp']}:measured_LRA={before['input_lra']}:measured_thresh={before['input_thresh']}:"
+          f"linear=true:print_format=summary,aresample=48000,aformat=channel_layouts=mono|stereo")  # FFmpeg 5.1 needs the layout named
+    temp = path.with_name(path.stem + ".loudnorm.tmp.mp4")
+    run(["ffmpeg", "-hide_banner", "-y", "-i", str(path), "-map", "0:v:0", "-map", "0:a:0", "-c:v", "copy",
+         "-af", af, "-c:a", "aac", "-b:a", bitrate, "-movflags", "+faststart", str(temp)], capture=True)
+    temp.replace(path)
+    after = measure_loudness(path)
+    return {"before_lufs": round(before["input_i"], 1), "after_lufs": round(after["input_i"], 1),
+            "after_true_peak_db": round(after["input_tp"], 1), "target_lufs": target_lufs}
+
+
+def _kept_ranges(duration: float, cuts: list[dict[str, Any]]) -> list[tuple[float, float]]:
+    out, cursor = [], 0.0
+    for c in sorted(cuts, key=lambda c: float(c["start"])):
+        if float(c["start"]) > cursor:
+            out.append((cursor, float(c["start"])))
+        cursor = max(cursor, float(c["end"]))
+    if cursor < duration:
+        out.append((cursor, duration))
+    return out
+
+
+def _out_to_src(t: float, duration: float, cuts: list[dict[str, Any]]) -> float:
+    acc = 0.0
+    for a, b in _kept_ranges(duration, cuts):
+        if t <= acc + (b - a) + 1e-9:
+            return a + (t - acc)
+        acc += b - a
+    return duration
+
+
+def _src_to_out(t: float, cuts: list[dict[str, Any]], after: bool) -> float:
+    """Output time of source time t; inside a cut it moves to the cut's far (after) or near edge."""
+    removed = 0.0
+    for c in sorted(cuts, key=lambda c: float(c["start"])):
+        a, b = float(c["start"]), float(c["end"])
+        if a < t < b:
+            t = b if after else a
+        if b <= t:
+            removed += b - a
+    return t - removed
+
+
+def retime_plan(plan: dict[str, Any], duration: float, new_cuts: list[dict[str, Any]]) -> dict[str, Any]:
+    """The plan with new cuts and its titles, animated graphics and SFX moved with the speech: each output-time
+    item goes back to source time under the old cuts and forward under the new ones, so it stays on the same words.
+    An edge inside a new cut moves to the cut's edge; a title or graphic left shorter than 1 s keeps 1 s."""
+    old = plan.get("cuts", [])
+    out = json.loads(json.dumps(plan))
+    out["cuts"] = sorted(new_cuts, key=lambda c: float(c["start"]))
+    total = sum(b - a for a, b in _kept_ranges(duration, out["cuts"]))
+    for key in ("titles", "graphics"):
+        for item in out.get(key, []):
+            a = _src_to_out(_out_to_src(float(item["start"]), duration, old), out["cuts"], True)
+            b = _src_to_out(_out_to_src(float(item["end"]), duration, old), out["cuts"], False)
+            if b - a < 1.0:
+                b = min(total, a + 1.0)
+                a = max(0.0, b - 1.0)
+            item["start"], item["end"] = round(a, 3), round(b, 3)
+    for event in out.get("sfx", []):
+        at = _src_to_out(_out_to_src(float(event["at"]), duration, old), out["cuts"], True)
+        event["at"] = round(min(at, max(0.0, total - 0.05)), 3)
+    return out
+
+
+def command_retime(args: argparse.Namespace) -> None:
+    source_info = probe_video(Path(args.input).expanduser().resolve())
+    plan = load_json(Path(args.plan).expanduser().resolve())
+    cuts = load_json(Path(args.cuts).expanduser().resolve())
+    cuts = cuts.get("cuts", cuts) if isinstance(cuts, dict) else cuts
+    out = retime_plan(plan, float(source_info["duration_seconds"]), cuts)
+    write_json(Path(args.output).expanduser().resolve(), out)
+    print(f"Plan with new cuts: {args.output}; titles {len(out.get('titles', []))}, graphics "
+          f"{len(out.get('graphics', []))}, SFX {len(out.get('sfx', []))} moved with the speech")
+
+
 def command_render(args: argparse.Namespace) -> None:
+    global ALLOW_CUTS_INSIDE_SUBTITLES
+    ALLOW_CUTS_INSIDE_SUBTITLES = bool(getattr(args, "cuts_inside_subtitles", False))
     require_tool("ffmpeg")
     source = Path(args.input).expanduser().resolve()
     source_info = probe_video(source)
@@ -666,8 +1211,9 @@ def command_render(args: argparse.Namespace) -> None:
         volume = float(event.get("volume", 0.18))
         if at < 0 or at >= output_duration or not 0 <= volume <= 1:
             raise ToolkitError(f"SFX event {index} has invalid output-timeline time or volume")
+    voice_clean = check_voice(plan)
     fps = int(plan.get("fps", 30))
-    config = load_json(Path(args.config).expanduser().resolve()) if args.config else load_json(DEFAULT_CONFIG)
+    config = load_style_config(args.config)
     width, height = config.get("canvas", {}).get("width", 1080), config.get("canvas", {}).get("height", 1920)
     if (width, height) != (1080, 1920):
         raise ToolkitError("V1 currently supports the approved 1080x1920 vertical 9:16 canvas")
@@ -679,34 +1225,101 @@ def command_render(args: argparse.Namespace) -> None:
     overlay_job = None
     if plan.get("version") == 2:
         overlay_job = prepare_overlays(plan, source, args, config, (width, height), output_duration, output)
+    graphics, graphic_clips = prepare_graphics(plan, output_duration, fps)
+    graphic_matte = graphics_matte(source, graphics)
+    window = getattr(args, "_window", None)   # (first frame, end frame) of one chunk: render only those frames
+    part = getattr(args, "_part", "all")      # all | video | audio (parts of a chunked render)
+    if getattr(args, "chunk_cache", False) and part == "all":
+        if overlay_job and overlay_job["overlays"]:
+            print("Chunk cache: not used for plans with V2 overlays; rendering in one pass")
+        else:
+            render_chunked(args, output, output_duration, fps, timeline)
+            return
+    want_video, want_audio = part in ("all", "video"), part in ("all", "audio")
+    segments = timeline
+    shift = 0.0    # output time of this chunk's first frame: everything timed below is drawn relative to it
+    seek = 0.0     # the chunk reads the recording from here (only its own stretch, not from the start)
+    if window is not None:   # only what this chunk shows: its stretch of the timeline and the items inside it
+        start_s, end_s = window[0] / fps, window[1] / fps
+        shift = start_s
+        segments = getattr(args, "_pieces", None) or window_timeline(timeline, start_s, end_s)
+        seek = max(0.0, math.floor(min(seg["start"] for seg in segments) * 1000) / 1000)
+        if graphics:
+            gfx = _graphics_module()
+            flat, keep, keep_clips = list(graphic_clips), [], []
+            for item in graphics:
+                clips = [flat.pop(0) for _ in gfx.layers(item)]
+                if item["start"] < end_s and item["end"] > start_s:
+                    keep.append({**item, "start": item["start"] - shift, "end": item["end"] - shift})
+                    keep_clips.extend(clips)
+            graphics, graphic_clips = keep, keep_clips
+            if not any(gfx.needs_person(g) for g in graphics):
+                graphic_matte = None
+        if cover_job and cover_job["duration"] <= start_s:
+            cover_job = None
+    if not want_video:
+        graphics, graphic_clips, graphic_matte, cover_job = [], [], None, None
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="video-toolkit-") as temp_name:
         temp = Path(temp_name)
         filter_parts = []
         concat_labels = []
-        for index, segment in enumerate(timeline):
-            start, end, zoom = segment["start"], segment["end"], segment["zoom"]
-            filter_parts.append(
-                f"[0:v]trim=start={start:.3f}:end={end:.3f},setpts=PTS-STARTPTS,"
-                f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
-                f"scale=ceil(iw*{zoom:.4f}/2)*2:ceil(ih*{zoom:.4f}/2)*2,crop={width}:{height},"
-                f"fps={fps},setsar=1[v{index}]"
-            )
-            filter_parts.append(
-                f"[0:a]atrim=start={start:.3f}:end={end:.3f},asetpts=PTS-STARTPTS[a{index}]"
-            )
-            concat_labels.extend([f"[v{index}]", f"[a{index}]"])
-        filter_parts.append("".join(concat_labels) + f"concat=n={len(timeline)}:v=1:a=1[vcat][acat]")
+        for index, segment in enumerate(segments):
+            start, end = segment["start"], segment["end"]
+            if want_video:
+                filter_parts.append(
+                    f"[0:v]trim=start={start - seek:.3f}:end={end - seek:.3f},setpts=PTS-STARTPTS,"
+                    f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
+                    f"{camera_filter(segment, width, height)},"
+                    f"fps={fps},setsar=1[v{index}]"
+                )
+                concat_labels.append(f"[v{index}]")
+            if want_audio:
+                filter_parts.append(
+                    f"[0:a]atrim=start={start:.3f}:end={end:.3f},asetpts=PTS-STARTPTS[a{index}]"
+                )
+                concat_labels.append(f"[a{index}]")
+        vcat = "vcatraw" if window is not None else "vcat"
+        outs = ((f"[{vcat}]" if want_video else "") + (("[avoice]" if voice_clean else "[acat]") if want_audio else ""))
+        filter_parts.append("".join(concat_labels) + f"concat=n={len(segments)}:v={int(want_video)}:a={int(want_audio)}{outs}")
+        if want_audio and voice_clean:   # the source file is never changed: the chain runs on the cut voice only
+            filter_parts.append(f"[avoice]{VOICE_CLEAN}[acat]")
+        if window is not None:
+            filter_parts.append("[vcatraw]null[vcat]")
 
         video_label = "vcat"
+        person_label = None
+        if graphic_matte is not None:   # the speaker cut out of the same cut/zoomed frames, for behind_person graphics
+            mlabels = []   # the matte's input number is known only once all inputs are listed: filled in below
+            for index, segment in enumerate(segments):
+                filter_parts.append(
+                    f"[MATTE_INPUT:v]trim=start={segment['start'] - seek:.3f}:end={segment['end'] - seek:.3f},setpts=PTS-STARTPTS,"
+                    f"scale={width}:{height}:flags=bilinear,{camera_filter(segment, width, height)},"
+                    f"fps={fps},setsar=1,format=gray[m{index}]")
+                mlabels.append(f"[m{index}]")
+            filter_parts.append("".join(mlabels) + f"concat=n={len(segments)}:v=1:a=0[mcat]")
+            filter_parts.append("[vcat]split=2[vcatmain][vcatperson]")
+            filter_parts.append("[vcatperson][mcat]alphamerge,format=yuva420p[vperson]")
+            video_label, person_label = "vcatmain", "vperson"
         overlay_inputs: list[str] = []
-        if overlay_job and overlay_job["overlays"]:
+        if overlay_job and overlay_job["overlays"] and want_video:
             overlay_inputs, overlay_parts, video_label = overlay_job["module"].build_graph(
                 overlay_job["overlays"], overlay_job["verified"], first_input=1 + len(plan.get("sfx", [])),
                 video_label=video_label, width=width, height=height, fps=fps)
             filter_parts.extend(overlay_parts)
-        title_events = plan.get("titles", [])
+        if graphics:   # animated graphics (Remotion clips) under titles and subtitles
+            gfx = _graphics_module()
+            first = 1 + len(plan.get("sfx", [])) + overlay_inputs.count("-i")
+            parts, video_label = gfx.overlay_parts(graphics, first, video_label, person_label)
+            filter_parts.extend(parts)
+        title_events = plan.get("titles", []) if want_video else []
+        if window is not None:
+            # same frames as the one-pass render, which compares t with the times rounded to 1 ms
+            title_events = [{**t, "start": round(float(t["start"]), 3) - shift - 1e-6,
+                             "end": round(float(t["end"]), 3) - shift + 1e-6} for t in title_events
+                            if float(t["start"]) < window[1] / fps and float(t["end"]) > window[0] / fps]
         title_font = config.get("graphics", {}).get("font_file", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+        tfmt = ".7f" if window is not None else ".3f"
         for index, title in enumerate(title_events):
             text_path = temp / f"title-{index}.txt"
             text_path.write_text(str(title.get("text", "")), encoding="utf-8")
@@ -732,19 +1345,26 @@ def command_render(args: argparse.Namespace) -> None:
                 f"[{video_label}]drawtext=textfile='{ffmpeg_escape_path(text_path)}':"
                 f"fontfile='{ffmpeg_escape_path(font_path)}':fontsize={int(title.get('font_size', 70))}:"
                 f"fontcolor={title_color}:borderw=4:bordercolor=black@0.75:line_spacing=12:"
-                f"x=(w-text_w)/2:y={y_expr}:enable='between(t,{float(title['start']):.3f},{float(title['end']):.3f})'[{next_label}]"
+                f"x=(w-text_w)/2:y={y_expr}:enable='between(t,{float(title['start']):{tfmt}},{float(title['end']):{tfmt}})'[{next_label}]"
             )
             video_label = next_label
 
-        if subtitles is not None:
+        if subtitles is not None and want_video:
             ass_path = temp / "captions.ass"
-            ass_path.write_text(subtitle_ass(subtitles, config, cuts), encoding="utf-8")
+            ass_text = subtitle_ass(subtitles, config, cuts)
+            if window is not None:
+                ass_text = ass_window(ass_text, window[0] / fps, window[1] / fps)
+            ass_path.write_text(ass_text, encoding="utf-8")
             next_label = "vsubtitles"
-            filter_parts.append(f"[{video_label}]ass='{ffmpeg_escape_path(ass_path)}'[{next_label}]")
+            if window is not None:   # subtitle times stay as in the whole reel: frames get their output time just for this step
+                filter_parts.append(f"[{video_label}]setpts=PTS+{SHIFT_TOKEN}/TB,ass='{ffmpeg_escape_path(ass_path)}',"
+                                    f"setpts=PTS-{SHIFT_TOKEN}/TB[{next_label}]")
+            else:
+                filter_parts.append(f"[{video_label}]ass='{ffmpeg_escape_path(ass_path)}'[{next_label}]")
             video_label = next_label
 
         sfx_events = plan.get("sfx", [])
-        inputs = ["-i", str(source)]
+        inputs = [*(["-ss", f"{seek:.3f}"] if seek else []), "-i", str(source)]
         for event in sfx_events:
             sfx_path = Path(event["path"]).expanduser().resolve()
             if not sfx_path.is_file():
@@ -756,30 +1376,72 @@ def command_render(args: argparse.Namespace) -> None:
         filter_parts.extend(build_audio_filter(sfx_events, sfx_input_indices))
 
         inputs.extend(overlay_inputs)  # after the SFX inputs, so SFX input numbers stay unchanged
+        for clip in graphic_clips:
+            inputs.extend(["-i", str(clip)])
+        if graphic_matte is not None:
+            matte_input = inputs.count("-i")
+            inputs.extend([*(["-ss", f"{seek:.3f}"] if seek else []), "-i", str(graphic_matte)])
+            filter_parts = [part.replace("[MATTE_INPUT:v]", f"[{matte_input}:v]") for part in filter_parts]
         if cover_job:
             # Approved cover on top of everything for the first seconds (it never hides a subtitle: checked above).
-            cover_index = 1 + len(sfx_events) + overlay_inputs.count("-i")
-            inputs.extend(["-loop", "1", "-t", f"{cover_job['duration']:.3f}", "-i", str(cover_job["image"])])
+            cover_index = (1 + len(sfx_events) + overlay_inputs.count("-i") + len(graphic_clips)
+                           + (1 if graphic_matte is not None else 0))
+            inputs.extend(["-loop", "1", "-t", f"{cover_job['duration'] - shift:.3f}", "-i", str(cover_job["image"])])
             filter_parts.append(f"[{cover_index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                                 f"crop={width}:{height},fps={fps},setsar=1,format=yuva420p[coverimg]")
             filter_parts.append(f"[{video_label}][coverimg]overlay=0:0:eof_action=pass[vcover]")
             video_label = "vcover"
+        preview = bool(getattr(args, "preview", False))
+        if preview and want_video:
+            # Fast low-cost preview: the same composition (cuts, zoom, titles, subtitles, SFX) scaled to
+            # half size at the very end, so layout matches the final; cheaper encoder settings. Not for delivery.
+            filter_parts.append(f"[{video_label}]scale={PREVIEW_SIZE[0]}:{PREVIEW_SIZE[1]}:flags=bilinear[vpreview]")
+            video_label = "vpreview"
+        video_codec = (["-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-pix_fmt", "yuv420p"] if preview else
+                       ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p"])
+        if window is not None:   # exactly this chunk's frames (a last frame is repeated if rounding left one short)
+            frames = window[1] - window[0]
+            filter_parts.append(f"[{video_label}]setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=1,"
+                                f"trim=end_frame={frames}[vchunk]")
+            video_label = "vchunk"
+        if not want_audio:
+            filter_parts = [p for p in filter_parts if "[acat]" not in p and "[aout]" not in p and ":a]" not in p]
         filter_complex = ";".join(filter_parts)
-        command = ["ffmpeg", "-hide_banner", "-y", *inputs,
-                   "-filter_complex", filter_complex,
-                   "-map", f"[{video_label}]", "-map", "[aout]",
-                   *(["-t", f"{output_duration:.3f}"] if overlay_inputs or cover_job else []),
-                   "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
-                   "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(output)]
-        run(command)
+        audio_codec = ["-c:a", "aac", "-b:a", "96k" if preview else "192k"]
+        if part == "all":
+            command = ["ffmpeg", "-hide_banner", "-y", *inputs,
+                       "-filter_complex", filter_complex,
+                       "-map", f"[{video_label}]", "-map", "[aout]",
+                       *(["-t", f"{output_duration:.3f}"] if overlay_inputs or cover_job else []),
+                       *video_codec, *audio_codec, "-movflags", "+faststart", str(output)]
+            run(command)
+        else:
+            maps = (["-map", f"[{video_label}]", *video_codec, "-an"] if part == "video" else
+                    ["-map", "[aout]", "-t", f"{output_duration:.3f}", *audio_codec, "-vn"])
+            command = ["ffmpeg", "-hide_banner", "-y", *inputs, "-filter_complex", filter_complex, *maps,
+                       "-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact",
+                       "-map_metadata", "-1", str(output)]
+            if window is not None:
+                command = [arg.replace(SHIFT_TOKEN, f"{shift:.6f}") for arg in command]
+            run_cached(command, output, temp, shift)
+            return
+        target = getattr(args, "target_lufs", None)
+        if target is not None:
+            loud = normalize_loudness(output, float(target), float(getattr(args, "true_peak", -1.0)),
+                                      "96k" if preview else "192k")
+            print(f"Loudness: {loud['before_lufs']} → {loud['after_lufs']} LUFS (target {loud['target_lufs']}), "
+                  f"true peak {loud['after_true_peak_db']} dBTP")
 
-    print(f"Rendered: {output}")
+    print(f"Rendered{' PREVIEW (540x960, not for delivery)' if getattr(args, 'preview', False) else ''}: {output}")
     print(f"Duration after cuts: {sum(s['end'] - s['start'] for s in timeline):.2f}s")
     if overlay_job and overlay_job["overlays"]:
         print(f"Overlays: {len(overlay_job['overlays'])} (approved composition {overlay_job['composition_sha256'][:12]})")
         for note in overlay_job["module"].license_notes(overlay_job["verified"]):
             print(f"Note: {note}")
-    print("Next: run the validate command, then send the MP4 as an attachment in this same Claude Code chat.")
+    if getattr(args, "preview", False):
+        print("Next: show this preview only to check the edit; render again without --preview for the final MP4.")
+    else:
+        print("Next: run the validate command, then send the MP4 as an attachment in this same Claude Code chat.")
 
 
 def command_assemble_voiceover(args: argparse.Namespace) -> None:
@@ -1096,6 +1758,10 @@ def command_validate(args: argparse.Namespace) -> None:
     }
     if expected is not None:
         checks["duration_matches_plan"] = abs(duration - float(expected)) <= DURATION_TOLERANCE
+    target = getattr(args, "target_lufs", None)
+    loudness = measure_loudness(path) if (target is not None and audio is not None) else None
+    if target is not None:
+        checks["loudness_on_target"] = loudness is not None and abs(loudness["input_i"] - float(target)) <= LOUDNESS_TOLERANCE_LU
     report = {
         "file": str(path),
         "duration_seconds": info["duration_seconds"],
@@ -1115,6 +1781,8 @@ def command_validate(args: argparse.Namespace) -> None:
         "black_tail_seconds": tail,
         "audio_peak_db": None if peak is None or peak == float("-inf") else peak,
         **({"expected_duration_seconds": float(expected)} if expected is not None else {}),
+        **({"loudness": {"integrated_lufs": round(loudness["input_i"], 1), "true_peak_db": round(loudness["input_tp"], 1),
+                         "target_lufs": float(target)}} if loudness else {}),
         "checks": checks,
         "status": "PASS" if all(checks.values()) else "FAIL",
     }
@@ -1152,6 +1820,177 @@ def parse_silencedetect(stderr: str) -> list[tuple[float, float]]:
     if start is not None:
         silences.append((start, float("inf")))
     return silences
+
+
+def tighten_segments(segments: list[dict[str, Any]], *, split_gap: float = 0.35) -> list[dict[str, Any]]:
+    """Draft phrases that hug the voice, so pauses can be cut between them.
+
+    Whisper segments often start early and end late (they swallow the silence around words), and
+    one segment can hold a long pause mid-sentence. Both keep pauses out of reach of suggest-cuts,
+    which never cuts inside a phrase. Here every segment with word timings is trimmed to its first
+    and last word and split where the gap between two words is at least `split_gap` seconds.
+    This only shapes the draft: the person still approves the subtitles. split_gap <= 0 keeps the
+    original segmentation (only the bounds are trimmed).
+    """
+    result: list[dict[str, Any]] = []
+    for segment in segments:
+        words = [w for w in (segment.get("words") or []) if str(w.get("text", "")).strip()]
+        if not words:
+            result.append(segment)
+            continue
+        groups = [[words[0]]]
+        for word in words[1:]:
+            filler_edge = split_gap > 0 and (_is_filler(word) or _is_filler(groups[-1][-1]))
+            if split_gap > 0 and float(word["start"]) - float(groups[-1][-1]["end"]) >= split_gap or filler_edge:
+                groups.append([word])
+            else:
+                groups[-1].append(word)
+        for group in groups:
+            text = "".join(str(w["text"]) for w in group).strip() if len(groups) > 1 else str(segment.get("text", "")).strip()
+            result.append({**segment, "start": float(group[0]["start"]), "end": float(group[-1]["end"]),
+                           "text": text, "words": group})
+    return result
+
+
+def _is_filler(word: dict[str, Any]) -> bool:
+    return _norm_word(str(word.get("text", ""))) in ALL_FILLERS
+
+
+def removed_filler_spans(transcript: dict[str, Any] | None, subtitles: dict[str, Any] | None) -> list[tuple[float, float]]:
+    """Filler words («еее», «um») the person deleted from the approved subtitles: their sound can go.
+
+    tighten_segments drafts every filler as its own phrase, so deleting it at approval is one step.
+    A filler still inside an approved subtitle is never touched.
+    """
+    if not transcript or not subtitles:
+        return []
+    kept = speech_segments(subtitles)
+    spans = []
+    for segment in transcript.get("segments", []):
+        for word in segment.get("words") or []:
+            if _is_filler(word):
+                a, b = float(word["start"]), float(word["end"])
+                if not any(x < b and y > a for x, y in kept):
+                    spans.append((a, b))
+    return spans
+
+
+def word_gap_silences(data: dict[str, Any] | None, min_gap: float) -> list[tuple[float, float]]:
+    """Pauses between phrases taken from word timings: found even when room noise hides the silence."""
+    if not data:
+        return []
+    bounds = []
+    for segment in data.get("segments", []):
+        words = segment.get("words") or []
+        first = float(words[0]["start"]) if words else float(segment["start"])
+        last = float(words[-1]["end"]) if words else float(segment["end"])
+        bounds.append((max(first, float(segment["start"])), min(last, float(segment["end"]))))
+    bounds.sort()
+    gaps = []
+    if bounds and bounds[0][0] >= min_gap:
+        gaps.append((0.0, bounds[0][0]))
+    for (_, end), (start, _) in zip(bounds, bounds[1:]):
+        if start - end >= min_gap:
+            gaps.append((end, start))
+    return gaps
+
+
+def union_spans(spans: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    merged: list[tuple[float, float]] = []
+    for a, b in sorted(spans):
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        else:
+            merged.append((a, b))
+    return merged
+
+
+def measure_noise_floor(source: Path) -> dict[str, float]:
+    """Room noise and voice level of a recording, from 50 ms windows of its audio.
+
+    Noise = the 10th percentile window loudness (the quietest moments), voice = the 90th.
+    The silence threshold sits 8 dB above the noise and at least 12 dB below the voice,
+    clamped to -55…-25 dB, so pauses are found on quiet and on noisy recordings alike.
+    """
+    import array
+    import math
+    rate = 16000
+    proc = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(source), "-map", "0:a:0",
+                           "-ac", "1", "-ar", str(rate), "-f", "s16le", "-"], capture_output=True)
+    if proc.returncode != 0:
+        raise ToolkitError(f"Could not read the audio to measure room noise: {proc.stderr.decode(errors='replace')[-800:]}")
+    samples = array.array("h")
+    samples.frombytes(proc.stdout[: len(proc.stdout) // 2 * 2])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    step = rate // 20
+    levels = []
+    for i in range(0, len(samples) - step + 1, step):
+        window = samples[i:i + step]
+        rms = math.sqrt(sum(v * v for v in window) / step) / 32768.0
+        levels.append(20 * math.log10(rms) if rms > 1e-6 else -120.0)
+    if not levels:
+        raise ToolkitError("The audio is empty: cannot measure the room noise")
+    levels.sort()
+    noise = levels[int(len(levels) * 0.10)]
+    voice = levels[min(len(levels) - 1, int(len(levels) * 0.90))]
+    threshold = max(-55.0, min(-25.0, noise + 8.0, voice - 12.0))
+    return {"noise_db": round(noise, 1), "voice_db": round(voice, 1), "threshold_db": round(threshold, 1)}
+
+
+def resolve_noise_db(value: str | float, source: Path) -> tuple[float, str]:
+    """--noise-db: a number in dB, or 'auto' to measure this recording's room noise."""
+    if str(value).strip().lower() != "auto":
+        return float(value), f"{float(value)} dB (задано вручну)"
+    m = measure_noise_floor(source)
+    return m["threshold_db"], (f"{m['threshold_db']} dB (авто: шум кімнати {m['noise_db']} dB, "
+                               f"голос {m['voice_db']} dB)")
+
+
+def find_pauses(source: Path, noise_db: float, min_pause: float) -> list[tuple[float, float]]:
+    result = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(source), "-map", "0:a:0",
+                  "-af", f"silencedetect=noise={noise_db}dB:d={min_pause}", "-f", "null", "-"], capture=True)
+    return parse_silencedetect(result.stderr or "")
+
+
+def command_check_pace(args: argparse.Namespace) -> None:
+    """Listen to a rendered reel and list every pause longer than the limit, before delivery."""
+    require_tool("ffmpeg")
+    video = Path(args.video).expanduser().resolve()
+    info = probe_video(video)
+    if not info["has_audio"]:
+        raise ToolkitError("The video has no audio: the pace check listens to the sound")
+    duration = float(info["duration_seconds"])
+    noise_db, noise_note = resolve_noise_db(args.noise_db, video)
+    rows = []
+    for start, end in find_pauses(video, noise_db, args.max_pause):
+        end = min(end, duration)
+        if end >= duration - 0.05:
+            if end - start <= args.max_tail:
+                continue
+            where = "кінець"
+        elif start <= 0.05:
+            where = "початок"
+        else:
+            where = "між фразами"
+        rows.append({"start": round(start, 2), "end": round(end, 2), "length": round(end - start, 2), "where": where})
+    lines = [f"# Перевірка темпу: {video.name}", "",
+             f"Ліміт паузи: {args.max_pause} с. Поріг тиші: {noise_note}.", ""]
+    if rows:
+        lines += ["| # | Час | Довжина | Де |", "|---|---|---|---|"]
+        lines += [f"| {i} | {fmt_time(r['start'])}–{fmt_time(r['end'])} | {r['length']:.2f} с | {r['where']} |"
+                  for i, r in enumerate(rows, 1)]
+        lines += ["", f"FAIL: {len(rows)} пауз(и) довші за {args.max_pause} с. Прибери їх у плані (cuts) і перерендери до показу."]
+    else:
+        lines.append(f"PASS: пауз довших за {args.max_pause} с немає.")
+    text = "\n".join(lines) + "\n"
+    if args.report:
+        Path(args.report).expanduser().resolve().write_text(text, encoding="utf-8")
+    if args.json:
+        write_json(Path(args.json), {"video": video.name, "max_pause": args.max_pause, "noise_db": noise_db, "pauses": rows})
+    print(text)
+    if rows:
+        raise SystemExit(1)
 
 
 def speech_segments(data: dict[str, Any] | None) -> list[tuple[float, float]]:
@@ -1273,12 +2112,15 @@ def command_suggest_cuts(args: argparse.Namespace) -> None:
     if not info["has_audio"]:
         raise ToolkitError("The input video has no audio stream; silence detection needs audio")
     duration = float(info["duration_seconds"])
-    result = run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(source), "-map", "0:a:0",
-                  "-af", f"silencedetect=noise={args.noise_db}dB:d={args.min_silence}", "-f", "null", "-"], capture=True)
-    silences = parse_silencedetect(result.stderr or "")
+    noise_db, noise_note = resolve_noise_db(args.noise_db, source)
+    silences = find_pauses(source, noise_db, args.min_silence)
     transcript = load_json(Path(args.transcript).expanduser().resolve()) if args.transcript else None
     subtitles = load_json(Path(args.subtitles).expanduser().resolve()) if args.subtitles else None
     protect = speech_segments(subtitles) or speech_segments(transcript)
+    # Gaps between words of the full transcript are real silence (every spoken word is in it),
+    # unlike gaps between approved subtitles, which can hide a removed take.
+    fillers = removed_filler_spans(transcript, subtitles)
+    silences = union_spans(silences + word_gap_silences(transcript, args.min_silence) + fillers)
     cuts = silences_to_cuts(silences, duration, padding=args.padding, min_cut=args.min_cut, protect=protect)
     take_rows: list[dict[str, Any]] = []
     if args.take_analysis:
@@ -1311,7 +2153,8 @@ def command_suggest_cuts(args: argparse.Namespace) -> None:
         "",
         "Автоматична пропозиція, а не погоджений монтаж. Покажи її людині й зміни за її правками.",
         f"Вихідна тривалість: {duration:.2f} с → після склейок ≈ {duration - removed:.2f} с (−{removed:.2f} с).",
-        f"Параметри: тиша тихіша за {args.noise_db} dB довше {args.min_silence} с; запас біля слів {args.padding} с.",
+        f"Параметри: тиша тихіша за {noise_note}, довше {args.min_silence} с; запас біля слів {args.padding} с.",
+        (f"Слова-паразити, видалені з погоджених субтитрів, вирізаються разом із паузою навколо: {len(fillers)}." if fillers else "Слова-паразити: у погоджених субтитрах не видалено жодного (у чернетці кожне «еее» — окрема фраза)."),
         "Склейки не перетинають сегменти субтитрів" + (" (погоджені субтитри)." if subtitles else " (транскрипція)." if transcript else ": субтитрів/транскрипції не передано — перевір вручну."),
         "",
         "| # | Вирізати | Тривалість | Причина |",
@@ -1657,7 +2500,7 @@ def prepare_overlays(plan: dict[str, Any], source: Path, args: argparse.Namespac
 
 
 def _load_config(args: argparse.Namespace) -> dict[str, Any]:
-    return load_json(Path(args.config).expanduser().resolve()) if getattr(args, "config", None) else load_json(DEFAULT_CONFIG)
+    return load_style_config(getattr(args, "config", None))
 
 
 @_media_errors_as_toolkit_errors
@@ -1836,6 +2679,11 @@ def build_parser() -> argparse.ArgumentParser:
     transcribe.add_argument("--glossary", help="Plain-text glossary: terms/names, and 'wrong -> Right' replacements")
     transcribe.add_argument("--uncertain-threshold", type=float, default=0.6, help="Words below this probability are shown [in brackets]")
     transcribe.add_argument("--review", help="Where to write the Markdown review table (default: <output>.review.md)")
+    transcribe.add_argument("--split-gap", type=float, default=0.35,
+                            help="Split a draft phrase where words are this far apart, so the pause can be cut (0: never split)")
+    transcribe.add_argument("--whole-file", action="store_true",
+                            help="One Whisper pass over the whole file (old behaviour). Default: each speech region on its "
+                                 "own, so identical retakes are all kept")
     transcribe.set_defaults(func=command_transcribe)
 
     review = sub.add_parser("review", help="Rebuild the subtitle review table from an existing transcript")
@@ -1853,10 +2701,12 @@ def build_parser() -> argparse.ArgumentParser:
     suggest.add_argument("--subtitles", help="Approved subtitles JSON: cuts never intersect these segments")
     suggest.add_argument("--take-analysis", help="take_selector.py JSON: dropped takes absent from approved subtitles become draft cuts")
     suggest.add_argument("--mistakes", help="mistake_finder.py JSON: stutters/false starts outside approved subtitles become draft cuts")
-    suggest.add_argument("--noise-db", type=float, default=-35.0)
-    suggest.add_argument("--min-silence", type=float, default=0.6)
+    suggest.add_argument("--noise-db", default="auto",
+                         help="Silence threshold in dB, or 'auto' (default): measured from this recording's room noise")
+    suggest.add_argument("--min-silence", type=float, default=0.3,
+                         help="Pauses from this length are cut (default 0.3 s: tight pace, nothing longer stays)")
     suggest.add_argument("--padding", type=float, default=0.15)
-    suggest.add_argument("--min-cut", type=float, default=0.3)
+    suggest.add_argument("--min-cut", type=float, default=0.1)
     suggest.set_defaults(func=command_suggest_cuts)
 
     graphic = sub.add_parser("check-graphic-plan", help="Validate the 4-column Graphic Plan table")
@@ -1891,7 +2741,16 @@ def build_parser() -> argparse.ArgumentParser:
     approve.add_argument("--approval", default="job/subtitle-approval.json")
     approve.add_argument("--no-subtitles", action="store_true")
     approve.add_argument("--confirm-user-approval", action="store_true")
+    approve.add_argument("--approval-source", choices=["claude_code_chat", "video_studio_ui"], default="claude_code_chat",
+                         help="Where the explicit approval was collected; default preserves Claude Code chat behavior")
     approve.set_defaults(func=command_approve)
+
+    retime = sub.add_parser("retime", help="Change the cuts of a plan and move titles, graphics and SFX with the speech")
+    retime.add_argument("--input", required=True, help="Source video (for its duration)")
+    retime.add_argument("--plan", required=True)
+    retime.add_argument("--cuts", required=True, help="JSON list of the new cuts (or a plan whose cuts to take)")
+    retime.add_argument("--output", required=True)
+    retime.set_defaults(func=command_retime)
 
     render = sub.add_parser("render", help="Render approved edit plan to vertical MP4")
     render.add_argument("--input", required=True)
@@ -1900,6 +2759,19 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("--approval", default="job/subtitle-approval.json")
     render.add_argument("--output", required=True)
     render.add_argument("--config")
+    render.add_argument("--target-lufs", type=float,
+                        help="Normalise loudness after rendering (two-pass EBU R128), e.g. -14 for Instagram Reels")
+    render.add_argument("--true-peak", type=float, default=-1.0, help="True-peak ceiling for --target-lufs, dBTP")
+    render.add_argument("--cuts-inside-subtitles", action="store_true",
+                        help="Allow cuts inside approved subtitle segments (pauses between words of one phrase). "
+                             "Only together with a word check of every cut (V2 check-words on the source audio).")
+    render.add_argument("--chunk-cache", action="store_true",
+                        help="Render in chunks of output time and reuse unchanged chunks from job/render-cache (M9)")
+    render.add_argument("--progress-file", help="With --chunk-cache: keep {total, done, reused} parts in this JSON file")
+    render.add_argument("--chunk-cache-dir", help="Folder for --chunk-cache (default VIDEO-EDITING-TOOLKIT/job/render-cache)")
+    render.add_argument("--chunk-seconds", type=float, default=CHUNK_SECONDS, help="Chunk length for --chunk-cache")
+    render.add_argument("--preview", action="store_true",
+                        help="Fast low-cost preview: same edit at 540x960, faster encoder; never a deliverable (validate refuses it)")
     render.add_argument("--assets", help="Media manifest (only for version 2 plans with overlays)")
     render.add_argument("--overlay-approval", help="Overlay approval (only for version 2 plans with overlays)")
     render.add_argument("--cover-approval", default="job/cover-approval.json",
@@ -1963,11 +2835,21 @@ def build_parser() -> argparse.ArgumentParser:
     cover_ok.add_argument("--confirm-user-approval", action="store_true")
     cover_ok.set_defaults(func=command_cover_approve)
 
+    pace = sub.add_parser("check-pace", help="List pauses longer than the limit in a rendered reel (run before delivery)")
+    pace.add_argument("--video", required=True)
+    pace.add_argument("--max-pause", type=float, default=0.3, help="Longest pause allowed, seconds (default ~0.3)")
+    pace.add_argument("--max-tail", type=float, default=0.6, help="Silence allowed at the very end, seconds")
+    pace.add_argument("--noise-db", default="auto", help="Silence threshold in dB, or 'auto' (default)")
+    pace.add_argument("--report", help="Markdown report path")
+    pace.add_argument("--json", help="JSON with the pauses found")
+    pace.set_defaults(func=command_check_pace)
+
     validate = sub.add_parser("validate", help="Validate final MP4 streams and format")
     validate.add_argument("--input", required=True)
     validate.add_argument("--output")
     validate.add_argument("--expected-duration", type=float,
                           help="Seconds the approved plan gives (render prints «duration after cuts»); checked ±0.25 s")
+    validate.add_argument("--target-lufs", type=float, help="Check integrated loudness is within ±1.5 LU of this target")
     validate.set_defaults(func=command_validate)
 
     queries = sub.add_parser("meme-queries", help="Deterministic EN/UK search ideas for a reaction/emotion (no network)")

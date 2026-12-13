@@ -5,13 +5,23 @@ No media files are committed to this repository. Before adding an SFX, font or g
 | Asset | Source / creator | Licence / permission | Attribution required | Date checked |
 |---|---|---|---|---|
 | Great Vibes font | Google Fonts / The Great Vibes Pro Project Authors | SIL Open Font License 1.1 | Keep licence with font when redistributing | 2026-11-29 |
-| AI LAB font library: Montserrat, Manrope, Onest, Playfair Display, Lora, Cormorant Garamond, Unbounded, Oswald, Fira Sans Extra Condensed, Caveat, Marck Script, Pacifico | Google Fonts (github.com/google/fonts, `ofl/`) / each font's authors | SIL Open Font License 1.1 | Keep licence with font when redistributing; the files are not redistributed here | 2026-12-06 |
+| AI LAB font library: Montserrat, Manrope, Onest, Playfair Display, Lora, Cormorant Garamond, Unbounded, Oswald, Fira Sans Extra Condensed, Caveat, Marck Script, Pacifico; added 2026-12-13: Inter Tight, Golos Text, Rubik, Nunito, Raleway, Comfortaa, Tenor Sans, Prata, Yeseva One, Forum, Russo One, Days One, Exo 2, Yanone Kaffeesatz, Amatic SC, Lobster, Bad Script | Google Fonts (github.com/google/fonts, `ofl/`) / each font's authors | SIL Open Font License 1.1 | Keep licence with font when redistributing; the files are not redistributed here | 2026-12-06 |
 
 Great Vibes is downloaded at setup time; its binary font file is not committed to this repository. Source and licence: https://github.com/googlefonts/great-vibes and https://github.com/googlefonts/great-vibes/blob/master/OFL.txt.
 
 The font library files are downloaded by `fonts/font_library.py install` from the URLs in `fonts/font-library.json`,
 each pinned by SHA-256 and checked for the Ukrainian letters і ї є ґ (capitals too); nothing is committed.
 Licence texts: the `OFL.txt` next to each font in https://github.com/google/fonts/tree/main/ofl.
+
+## Central asset registry
+
+`python3 VIDEO-EDITING-TOOLKIT/scripts/asset_registry.py list` shows every asset of the video studio in one view
+(fonts, sound groups, V2 effects and transitions, Motion Effects, Motion Library, committed vendor files and models)
+with licence, source, availability and implementation status. It reads the catalogs that already own the assets and
+`assets/external-assets.json` for the rest. `asset_registry.py check` fails when an asset has no licence or source, a
+licence file is missing, a committed file is missing or its SHA-256 changed, or a media file is committed under
+`VIDEO-EDITING-TOOLKIT/` or `08-VIDEO-STUDIO/` without being registered. A new asset is added to its catalog, or to
+`assets/external-assets.json`, and to the tables above.
 
 ## AI LAB sound library — REEL AI STUDIO V2
 
@@ -52,6 +62,44 @@ sounds stay in a person's private library. Add them to the archive, then to `v2/
 | `click` | клік звичайний | 5 | клік по кнопці, вибір |
 | `pop` | поп | 2 | на екрані зʼявляється емодзі, стікер, значок чи маленька плашка |
 | `fail` | фейл | 1 | «не вийшло», розчарування, «ой» (не більше двох разом із глітчем і склом) |
+
+## CC0 sound library (Kenney) — REEL AI STUDIO V2
+
+| Asset | Source / creator | Licence / permission | Attribution required | Date checked |
+|---|---|---|---|---|
+| 166 sound effects in 20 groups (table below), from [Interface Sounds](https://kenney.nl/assets/interface-sounds) (67), [UI Audio](https://kenney.nl/assets/ui-audio) (5), [Impact Sounds](https://kenney.nl/assets/impact-sounds) (45), [Digital Audio](https://kenney.nl/assets/digital-audio) (33), [Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds) (16) | Kenney (www.kenney.nl), original packs downloaded from kenney.nl by the owner on 2026-12-13 | CC0 1.0 (`License.txt` in each pack: «Creative Commons Zero, CC0 … personal and commercial projects») | No (credit to Kenney is welcome, not required) | 2026-12-13 |
+
+A second library next to the owner's, catalog `v2/sfx-catalog-cc0.json`; group names start with `cc0-`, the same rules
+«коли який звук», levels and preparation apply. The audio files are **not committed**. kenney.nl refuses downloads by
+programs, so the owner downloaded the five packs once; they are kept as one archive `kenney-cc0.zip` (only `Audio/*.ogg`
+and each pack's `License.txt`, no other changes) in the project's shared files (`/mnt/project-files/sound-packs/`,
+or `REEL_SFX_PACKS`) and on the owner's Google Drive («Усі, хто має посилання», link in the catalog) for every participant. `python3 VIDEO-EDITING-TOOLKIT/v2/sfx_library.py setup` installs it only if the archive's SHA-256
+and every sound's own SHA-256 are the pinned ones; `setup --only cc0` installs this library alone. No sound comes from
+the third-party studio archive reviewed in Phase 1. To rebuild the archive: download the packs from the pages above,
+keep `Audio/` and `License.txt` per pack under `kenney_<pack>/`; files whose SHA-256 differs are refused.
+
+| Group | Name | Sounds | When it is used |
+|---|---|---|---|
+| `cc0-click` | клік інтерфейсу | 10 | клік по кнопці, вибір варіанта (тихіший і коротший за `click`) |
+| `cc0-tick` | тік, перемикач | 7 | галочка в списку, пункт зʼявляється, перемикач |
+| `cc0-confirm` | підтвердження | 4 | «готово», правильна відповідь, пункт виконано |
+| `cc0-error` | помилка інтерфейсу | 8 | неправильна відповідь, «так не кажуть» (мʼякше за `fail`) |
+| `cc0-question` | питання | 4 | на екрані зʼявляється питання чи квіз |
+| `cc0-drop` | поп, крапля | 6 | емодзі, стікер чи значок зʼявляється (короткий поп) |
+| `cc0-open` | вікно відкривається | 9 | картка чи вікно розгортається поверх кадру |
+| `cc0-close` | вікно згортається | 9 | картка чи вікно зникає |
+| `cc0-scroll` | прокрутка | 5 | скриншот чи список прокручується (довжина = скільки крутиться) |
+| `cc0-glitch` | глітч короткий | 4 | мікроперешкода на зміні кадру, тема технологій |
+| `cc0-glass` | дзвін скла | 6 | легкий «дзинь»: ідея, інсайт |
+| `cc0-bell` | дзвін | 5 | важливий факт, «запамʼятайте» |
+| `cc0-punch` | удар | 10 | різкий акцент, «бах» на ключовому слові |
+| `cc0-metal` | удар по металу | 15 | жорсткий акцент, «стоп» |
+| `cc0-wood` | удар по дереву | 15 | мʼякий акцент, стук, «тук-тук» |
+| `cc0-power-up` | наростання | 19 | рівень вище, прогрес, «до» → «після» |
+| `cc0-power-down` | спад | 5 | рівень нижче, «не працює», розчарування |
+| `cc0-laser` | лазер | 14 | тема ШІ, технологій, ігор (рідко) |
+| `cc0-computer` | компʼютерний шум | 4 | тема ШІ, екрани, дані (довжина = скільки показуємо) |
+| `cc0-explosion` | вибух | 7 | «вибухова» новина, бас-акцент (рідко) |
 
 ## Extra sounds per job — Skill `extra-sfx` (Video Studio)
 

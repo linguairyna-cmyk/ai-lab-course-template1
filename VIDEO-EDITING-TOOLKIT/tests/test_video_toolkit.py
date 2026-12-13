@@ -29,6 +29,20 @@ class TimelineTests(unittest.TestCase):
         with self.assertRaises(vt.ToolkitError):
             vt.map_subtitles(data, [{"start": 5.0, "end": 5.5}])
 
+    def test_cut_inside_subtitle_allowed_only_with_the_flag(self):
+        # render --cuts-inside-subtitles (Video Studio runtime, gated by check-words): the line keeps its text
+        # and shrinks; an edge inside a cut moves to where the cut begins.
+        data = {"segments": [{"start": 4.0, "end": 6.0, "text": "spoken words"}, {"start": 7.2, "end": 8.0, "text": "next"}]}
+        vt.ALLOW_CUTS_INSIDE_SUBTITLES = True
+        try:
+            mapped = vt.map_subtitles(data, [{"start": 5.0, "end": 5.5}, {"start": 7.0, "end": 7.4}])
+        finally:
+            vt.ALLOW_CUTS_INSIDE_SUBTITLES = False
+        self.assertEqual([(m["start"], m["end"], m["text"]) for m in mapped],
+                         [(4.0, 5.5, "spoken words"), (6.5, 7.1, "next")])
+        with self.assertRaises(vt.ToolkitError):
+            vt.map_subtitles(data, [{"start": 5.0, "end": 5.5}])
+
     def test_zoom_timeline_splits_kept_segments(self):
         result = vt.make_timeline(10.0, [], [{"start": 3.0, "end": 6.0, "zoom": 1.1}])
         self.assertEqual(len(result), 3)
@@ -60,6 +74,70 @@ class SubtitleTests(unittest.TestCase):
         ]}
         with self.assertRaises(vt.ToolkitError):
             vt.validate_subtitle_data(data)
+
+    def test_default_colours_unchanged(self):
+        data = {"version": 1, "segments": [{"start": 0.5, "end": 1.5, "text": "Hi"}]}
+        ass = vt.subtitle_ass(data, {"subtitles": {}}, [])
+        self.assertIn("Style: Gold,DejaVu Sans,58,&H005CC9FF,", ass)
+        self.assertIn("Style: Default,DejaVu Sans,58,&H00FFFFFF,", ass)
+
+    def test_configured_colours_and_fonts_are_used(self):
+        data = {"version": 1, "segments": [{"start": 0.5, "end": 1.5, "text": "Hi"}]}
+        config = {"subtitles": {"font_name": "Example Sans", "gold_color_hex": "#112233",
+                                "text_color_hex": "#ABCDEF", "outline_hex": "#000000"}}
+        ass = vt.subtitle_ass(data, config, [])
+        self.assertIn("Style: Gold,Example Sans,58,&H00332211,", ass)
+        self.assertIn("Style: Default,Example Sans,58,&H00EFCDAB,", ass)
+
+    def test_style_override_merges_with_defaults(self):
+        base = vt.load_json(vt.DEFAULT_CONFIG)
+        merged = vt.deep_merge(base, {"subtitles": {"font_name": "Example Sans"}})
+        self.assertEqual(merged["subtitles"]["font_name"], "Example Sans")
+        self.assertEqual(merged["subtitles"]["margin_v"], base["subtitles"]["margin_v"])
+        self.assertEqual(merged["canvas"], base["canvas"])
+
+
+class ValidationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.output = Path(self.temp.name) / "final.mp4"
+        self.output.write_bytes(b"synthetic-video")
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def make_info(self, pixel_format="yuv420p"):
+        return {
+            "duration_seconds": 12.0,
+            "video": {
+                "codec_name": "h264",
+                "width": 1080,
+                "height": 1920,
+                "pix_fmt": pixel_format,
+                "avg_frame_rate": "30/1",
+            },
+            "audio": {
+                "codec_name": "aac",
+                "sample_rate": "48000",
+                "channels": 2,
+            },
+        }
+
+    def make_args(self):
+        return type("Args", (), {"input": str(self.output), "output": None})()
+
+    def test_validate_passes_for_yuv420p_vertical_h264_aac(self):
+        with patch.object(vt, "probe_video", return_value=self.make_info()), \
+                patch.object(vt, "black_tail_seconds", return_value=0.0), patch.object(vt, "audio_peak_db", return_value=-12.0):
+            with contextlib.redirect_stdout(io.StringIO()):
+                vt.command_validate(self.make_args())
+
+    def test_validate_rejects_non_yuv420p_pixel_format(self):
+        with patch.object(vt, "probe_video", return_value=self.make_info("yuv444p")), \
+                patch.object(vt, "black_tail_seconds", return_value=0.0), patch.object(vt, "audio_peak_db", return_value=-12.0):
+            with contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(vt.ToolkitError):
+                    vt.command_validate(self.make_args())
 
 
 
@@ -158,3 +236,28 @@ class FinalFileChecksTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is required")
+class LoudnessTests(unittest.TestCase):
+    """A quiet clip is brought to the target loudness (Instagram Reels level) and validate checks it."""
+
+    def test_quiet_clip_is_normalised_to_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            clip = Path(tmp) / "quiet.mp4"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=gray:s=1080x1920:r=30:d=6",
+                            "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=6,volume=0.01",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ac", "2", "-shortest", str(clip)],
+                           check=True)
+            self.assertLess(vt.measure_loudness(clip)["input_i"], -30)
+            vt.normalize_loudness(clip, -14.0, -1.0)
+            after = vt.measure_loudness(clip)
+            self.assertLessEqual(abs(after["input_i"] + 14), vt.LOUDNESS_TOLERANCE_LU)
+            self.assertLessEqual(after["input_tp"], -0.5)
+            args = type("Args", (), {"input": str(clip), "output": None, "target_lufs": -14.0})()
+            with contextlib.redirect_stdout(io.StringIO()):
+                vt.command_validate(args)
+            args.target_lufs = -30.0
+            with contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(vt.ToolkitError):
+                    vt.command_validate(args)

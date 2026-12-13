@@ -85,6 +85,14 @@ if [ -f "$EXTRA_SFX" ]; then
     || echo "WARNING: earshot/uisfx not installed; the AI LAB library and Openverse still work. Retry: python3 .claude/skills/extra-sfx/extra_sfx.py install" >&2
 fi
 
+# Animated graphics (M8, Remotion): pinned npm packages; the render uses the browser already on the machine.
+if command -v npm >/dev/null 2>&1; then
+  (cd "$TOOLKIT_DIR/motion-remotion" && npm ci --no-audit --no-fund >/dev/null 2>&1) \
+    || echo "WARNING: Remotion not installed; animated graphics are unavailable. Retry: (cd VIDEO-EDITING-TOOLKIT/motion-remotion && npm ci)" >&2
+else
+  echo "WARNING: Node.js/npm not found; animated graphics (Remotion) are unavailable." >&2
+fi
+
 # Speech model for transcription (large-v3-turbo, ~1.6 GB, MIT): fetched once into the Hugging Face cache.
 # A failure only warns: `transcribe` then falls back to the smaller model.
 "$TOOLKIT_DIR/.venv/bin/python" -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo', device='cpu', compute_type='int8')" >/dev/null 2>&1 \

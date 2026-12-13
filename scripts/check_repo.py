@@ -44,6 +44,12 @@ LINK_ALLOWLIST = {
     "scripts/sync_template.sh",
     "scripts/template_lag.py",
     "PERSONAL-PROFILES/OWNER-WORKING-RULES.md",
+    # Optional personal file: the person's own subtitle look, created only if they fix one on purpose.
+    "PERSONAL-PROFILES/video-subtitle-brand.json",
+    # Optional Motion Library: registered by asset_registry.py only where 08-VIDEO-STUDIO/motion-library exists.
+    "08-VIDEO-STUDIO/motion-library/tests/smoke_motion_pipeline.sh",
+    "08-VIDEO-STUDIO/motion-library/README.md",
+    "08-VIDEO-STUDIO/motion-library/registry.json",
 }
 # Files whose references are kept verbatim from upstream sources (provenance) and are not checked.
 LINK_SKIP_PREFIXES = (
@@ -73,6 +79,8 @@ PRIVACY_PATTERNS = {
 # with every participant (licence recorded in VIDEO-EDITING-TOOLKIT/ASSET-LICENSES.md); any other Drive link fails.
 PUBLIC_DRIVE_ALLOW = {
     ("VIDEO-EDITING-TOOLKIT/v2/sfx-catalog.json", "drive.google.com/file/d/1EKlCqzlD4rO1lePSOEC8NsaFHcYehVod"),
+    # CC0 Kenney packs, shared by the course owner for participants (2026-12-13)
+    ("VIDEO-EDITING-TOOLKIT/v2/sfx-catalog-cc0.json", "drive.google.com/file/d/1Ng_fJpO8-UFZ83pKAmTcfP73Sin9wkjw"),
 }
 EMAIL_ALLOW = re.compile(r"(?:noreply@|no-reply@|@example\.(?:com|org)|@users\.noreply\.github\.com|git@github\.com)", re.I)
 

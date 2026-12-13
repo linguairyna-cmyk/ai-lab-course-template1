@@ -1,0 +1,19 @@
+{
+  "name": "ai-lab-motion-remotion",
+  "private": true,
+  "type": "module",
+  "description": "AI LAB animated graphics (M8): transparent 1080x1920 clips rendered with Remotion, laid over the reel by the Toolkit. Own code.",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "@remotion/bundler": "4.0.549",
+    "@remotion/renderer": "4.0.549",
+    "@remotion/three": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549",
+    "three": "0.187.0"
+  }
+}
