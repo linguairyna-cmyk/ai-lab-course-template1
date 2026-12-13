@@ -49,22 +49,15 @@ The person does not know the page exists unless Claude says so. Mention it at th
 
 ## Visible editing progress with percentages (mandatory)
 
-The person cannot see the work behind the edit, so Claude shows it the whole time, in Ukrainian:
+The person cannot see the work behind the edit, so Claude shows it the whole time, in Ukrainian. The page carries the full picture; the chat stays short.
 
-- **Checklist in chat — the same 7 steps every time:** Підготовка відео, Хук, Вигляд ролика, Редактор, Перебивки й ефекти, Звук, Збірка ролика. The current step carries its own percentage and a few words on what is happening now (e.g. «Звук — 60 %: ставлю звуки на склейки»). A step that this reel does not need (for example no hook) is marked done with «не потрібно».
-- **Overall line above the checklist:** «Монтаж: ▓▓▓▓░░░░ 45 % · зараз: … · лишилось ~N хв». Step weights in the overall percentage: preparation 20, hook 5, look 10, editor 10, interruptions and effects 15, sound 10, assembly 30.
-- **After every step — also a separate short chat message**, so the person does not have to scroll back to the checklist: the line «Монтаж: ▓▓▓░░ N % · зараз: …» and under it the full list of steps with their status (✓ готово, ✱ зараз, ○ далі). Example:
-  > Монтаж: ▓▓▓▓▓░░░░░ 50 % · зараз: перебивки й ефекти · лишилось ~6 хв
-  > ✓ Підготовка відео
-  > ✓ Хук
-  > ✓ Вигляд ролика
-  > ✓ Редактор
-  > ✱ Перебивки й ефекти
-  > ○ Звук
-  > ○ Збірка ролика
-- Run long commands (transcription, render) in the background and update the line about every 30 s. Render percentage = seconds of the reel already rendered against its length; if that is not visible, elapsed time against the expected time, marked «≈».
-- While waiting for the subtitle approval the percentage does not grow, and the line says «чекаю на твоє погодження субтитрів».
-- **Honest numbers only:** 100 % only for a finished and checked MP4. If the review page shows progress, write the same line there too (db `state/progress`).
+- **One source for the numbers:** `python3 VIDEO-EDITING-TOOLKIT/v2/v2_toolkit.py progress --step <prep|hook|look|editor|inserts|sound|build> --step-percent N [--now "<кілька слів>"] [--eta-min N] [--version N] [--skip <step>] [--frame <step>=/_blob/<id>] [--status working|waiting|done]`. It prints the `state/progress` doc for the page and the one-line chat status. The 7 steps and their weights in the overall percentage: Підготовка відео 20, Хук 5, Вигляд ролика 10, Редактор 10, Перебивки й ефекти 15, Звук 10, Збірка ролика 30. A step this reel does not need (for example no hook) goes to `--skip` and shows as «не потрібно».
+- **On the page — the «Хід монтажу» card** above the player (ring with the percentage, «Готую → Монтую → Збираю», the 7 steps, minutes left). Write the doc to the page database as `state/progress` at the start of every step and about every 30 s during long commands. To make this visible for version 1 too, **publish the page before the first render starts** (with `state/source` if there is a cut to show) and tell the person in one line that the progress is on the page. When the version is in the player, write `--status done`: the card turns into «Версія N готова» and the whole page (player, comments, tabs) is there for the person's edits as before.
+- **Stills of finished steps (optional, only after the subtitle approval):** when a step leaves something to see (hook, subtitle look, an insert), upload one frame of it as a page asset and pass it with `--frame`; the card shows them under «Що вже видно в ролику». Pass all frames of this version every time. A still is a frame of the approved work, never a way around the render lock.
+- **In chat — one short line per step**, the one the command prints, e.g. «Монтаж 58 % · перебивки й ефекти · ~4 хв». Show the full list of the 7 steps (✓ готово, ✱ зараз, ○ далі) only twice: at the start of the edit and with the finished version. If the page cannot be used, fall back to the full list in chat after every step.
+- Run long commands (transcription, render) in the background. Render percentage = seconds of the reel already rendered against its length; if that is not visible, elapsed time against the expected time, marked «≈» in `--now`.
+- While waiting for the subtitle approval (or any other answer) use `--status waiting --now "чекаю на твоє погодження субтитрів"`: the percentage does not grow and the page says the edit is paused.
+- **Honest numbers only:** `--status done` (100 %) only for a finished and checked MP4 that is already in the page player. If writing `state/progress` failed, say so in chat instead of pointing the person to the page.
 
 ## Subtitle style choice before the first version
 
@@ -109,7 +102,7 @@ Same approach as the subtitles: **measure → structured description → reprodu
 
 ## REEL AI STUDIO review page (primary review surface)
 
-Template: `assets/reel-ai-studio.html` (next to this file). Layout: stages «Правки → Фінал» on top (subtitles and their style are settled in chat before); on the left the player and one action card («Застосувати правки (N)», «Готово, надіслати ролик»); on the right four tabs: «Коментарі» («Що вирізано: паузи й склейки» on top, then the comment form and the list), «Субтитри» (the approved subtitle words to tap and mark «кольором і жирним» = gold or «рукописом» = script or back to normal, plus accent colour, size and letter case, saved with «Додати до правок» as one comment), «Ефекти» («Додати ефект» at the current moment: «Додати вставку»; an interruption or a transition is added with «Додати» next to it in «Усі перебивки й переходи» or next to a sample from «Приміряти на моєму відео», which opens the fields of that effect only), «Картинка і звук». When you tell the person where something is, name the tab. Artifact title «REEL AI STUDIO», page heading «Перегляд ролика». Capabilities: `assets`, `comments`, `db`, `user`. Light theme: light-grey background, white cards, graphite buttons, gold accents.
+Template: `assets/reel-ai-studio.html` (next to this file). Layout: stages «Правки → Фінал» on top, under them the «Хід монтажу» card while a version is being made (subtitles and their style are settled in chat before); on the left the player and one action card («Застосувати правки (N)», «Готово, надіслати ролик»); on the right four tabs: «Коментарі» («Що вирізано: паузи й склейки» on top, then the comment form and the list), «Субтитри» (the approved subtitle words to tap and mark «кольором і жирним» = gold or «рукописом» = script or back to normal, plus accent colour, size and letter case, saved with «Додати до правок» as one comment), «Ефекти» («Додати ефект» at the current moment: «Додати вставку»; an interruption or a transition is added with «Додати» next to it in «Усі перебивки й переходи» or next to a sample from «Приміряти на моєму відео», which opens the fields of that effect only), «Картинка і звук». When you tell the person where something is, name the tab. Artifact title «REEL AI STUDIO», page heading «Перегляд ролика». Capabilities: `assets`, `comments`, `db`, `user`. Light theme: light-grey background, white cards, graphite buttons, gold accents.
 
 Data in the page database:
 - `review_comments/<id>`: `{t, text, status: new|sent|done|blocked, reply?, createdAt, by}`; `t` is final-timeline seconds or `null` for a general comment.
@@ -119,6 +112,7 @@ Data in the page database:
 - `state/video`: `{url: "/_blob/<id>", version, note}`; the player always shows this version. An older `clean` field is ignored: the page has no subtitle preview.
   Optional `effect` comes from «Додати» next to an effect in the «Ефекти» tab: an interruption `{type: circle|square|bg-only, duration, text?, color?}` starts at `t` and lasts `duration` seconds; a transition `{type: dip|dissolve|whip|iris|zoom}` goes on the cut nearest to `t` (the page offers the cuts as chips from `state/cuts`). Add it to the Effects Plan and get the plan approved in chat before rendering (see «Effects in V2» and «Transitions in V2»).
 - `state/fix`: `{status: requested|working|done|blocked, message?}`.
+- `state/progress`: `{status: working|waiting|done, version?, percent, step, step_percent, now, eta_min?, skipped, frames: [{step, url}], updatedAt}` from `v2_toolkit.py progress` (see «Visible editing progress»); the page shows it as the «Хід монтажу» card and never writes it. If `updatedAt` is older than 10 minutes while `working`, the card tells the person to ask in chat.
 - `state/final`: `{status: requested|done|blocked, version, message?}`.
 - `state/look`: `{subtitle_preset, text_case, subtitle_scale, accent, shade, shade_strength, brightness, contrast, voice_clean, sfx, status: new|sent|done, applied}` from the page's «Вигляд» card (see «Look layer» below). `status: new` enables «Застосувати правки» even with no comments; on «Застосувати правки» the page sets `sent`. After the render, write `status: done` and `applied` = the values actually rendered, so the page preview stays relative to the current version.
 - `versions/<n>`: `{url, version, note}` for every version shown on the page, so «Порівняти версії» can play an earlier version next to the current one. Write it together with `state/video` for each version; the page also records the version it shows if the doc is missing. Never delete these docs while the job is open.

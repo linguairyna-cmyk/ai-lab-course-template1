@@ -1,5 +1,5 @@
 <title>REEL AI STUDIO</title>
-<meta name="reel-studio-template" content="2026-12-08s">
+<meta name="reel-studio-template" content="2026-12-13a">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -439,6 +439,56 @@ body:not(.lockCustom) #ctorBox,body:not(.lockCustom) #wordBox{display:none!impor
 .top .cmpBtn{margin-left:auto;min-height:36px;padding:0 14px}
 .top .cmpBtn:not([hidden])+.ver{margin-left:0}
 @media (max-width:819px){ body.compact .player .actions .final{display:none} .pane{padding:12px} }
+/* «Хід монтажу»: Claude writes state/progress (v2_toolkit.py progress); shown while a version is being made */
+.prog{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:grid;gap:14px}
+.prog .pgHead{display:flex;align-items:center;gap:14px}
+.pgRing{position:relative;width:84px;height:84px;flex:none}
+.pgRing svg{width:100%;height:100%;transform:rotate(-90deg)}
+.pgRing circle{fill:none;stroke-width:9}
+.pgRing .tr{stroke:#eceef2}
+.pgRing .fl{stroke:var(--play);stroke-linecap:round;transition:stroke-dashoffset .5s ease,stroke .3s}
+.prog.done .pgRing .fl{stroke:var(--ok)}
+.prog.waiting .pgRing .fl{stroke:var(--faint)}
+.pgPct{position:absolute;inset:0;display:grid;place-items:center;font:700 19px/1 var(--f-mono);font-variant-numeric:tabular-nums}
+.pgNow{min-width:0;flex:1}
+.pgNow .t{font-weight:700;font-size:16px;line-height:1.25}
+.pgNow .s{color:var(--muted);font-size:13.5px;margin-top:2px;overflow-wrap:anywhere}
+.pgNow .eta{display:inline-block;margin-top:7px;font:500 12px var(--f-mono);color:var(--gold);background:var(--gold-bg);padding:5px 10px;border-radius:999px}
+.pgNow .eta:empty{display:none}
+.pgHide{align-self:flex-start;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px;min-height:40px;font-size:13px;font-weight:600;cursor:pointer}
+.pgPhases{display:grid;grid-template-columns:20fr 50fr 30fr;gap:6px}
+.pgPh .bar{height:8px;border-radius:999px;background:#eceef2;overflow:hidden}
+.pgPh .bar i{display:block;height:100%;width:0;background:var(--play);border-radius:999px;transition:width .5s ease}
+.pgPh.done .bar i{background:var(--ok)}
+.pgPh .lbl{font-size:12.5px;font-weight:600;margin-top:5px;color:var(--faint)}
+.pgPh.on .lbl{color:var(--fg)}.pgPh.done .lbl{color:var(--ok)}
+.pgAll{border-top:1px solid var(--line);padding-top:4px}
+.pgAll summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:8px 0;font-size:13.5px;font-weight:600;color:var(--muted);min-height:40px}
+.pgAll summary::-webkit-details-marker{display:none}
+.pgAll summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;flex:none}
+.pgAll[open] summary::before{transform:rotate(45deg)}
+.pgStep{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0}
+.pgStep .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;line-height:1;color:#fff}
+.pgStep.done .dot{background:var(--ok);border-color:var(--ok)}.pgStep.done .dot::after{content:"✓"}
+.pgStep.skip .dot{background:#e9ebef;border-color:#e9ebef;color:var(--muted)}.pgStep.skip .dot::after{content:"–"}
+.pgStep.on .dot{border-color:var(--play);animation:pgPulse 1.4s ease-in-out infinite}
+.pgStep.on .dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--play)}
+.prog.waiting .pgStep.on .dot{animation:none}
+@keyframes pgPulse{50%{box-shadow:0 0 0 6px rgba(224,180,76,.22)}}
+.pgStep .nm{font-size:14px;color:var(--faint)}
+.pgStep.on .nm{color:var(--fg);font-weight:600}.pgStep.done .nm{color:var(--fg)}.pgStep.skip .nm{color:var(--muted)}
+.pgStep .sub{display:block;font-size:12.5px;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+.pgStep .sp{font:500 12px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.pgFrames{border-top:1px solid var(--line);padding-top:12px}
+.pgFrames h3{margin:0 0 8px;font:600 12px var(--f-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.pgFrames .row{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.pgFrames figure{flex:none;width:88px;margin:0}
+.pgFrames img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:10px;background:#25282e}
+.pgFrames figcaption{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.25}
+.prog.done .pgPhases,.prog.done .pgAll{display:none}
+.prog.done .pgRing{width:56px;height:56px}.prog.done .pgPct{font-size:13px}
+.prog.done .pgHide{align-self:center}
+@media (prefers-reduced-motion:reduce){.pgRing .fl,.pgPh .bar i{transition:none}.pgStep.on .dot{animation:none}}
 </style>
 
 <div class="cmp" id="cmp" hidden role="dialog" aria-modal="true" aria-labelledby="cmpH">
@@ -458,6 +508,33 @@ body:not(.lockCustom) #ctorBox,body:not(.lockCustom) #wordBox{display:none!impor
   <ol class="stages" id="stages" aria-label="Етапи монтажу">
     <li data-s="edits">Правки</li><li data-s="final">Фінал</li>
   </ol>
+  <section class="prog" id="prog" aria-labelledby="pgT" hidden>
+    <div class="pgHead">
+      <div class="pgRing" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="42"/><circle class="fl" id="pgFl" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg>
+        <div class="pgPct" id="pgPct">0 %</div>
+      </div>
+      <div class="pgNow" aria-live="polite">
+        <div class="t" id="pgT">Монтаж</div>
+        <div class="s" id="pgS"></div>
+        <span class="eta" id="pgEta"></span>
+      </div>
+      <button class="pgHide" id="pgHide" type="button" hidden>Сховати</button>
+    </div>
+    <div class="pgPhases" id="pgPhases">
+      <div class="pgPh"><div class="bar"><i></i></div><div class="lbl">Готую</div></div>
+      <div class="pgPh"><div class="bar"><i></i></div><div class="lbl">Монтую</div></div>
+      <div class="pgPh"><div class="bar"><i></i></div><div class="lbl">Збираю</div></div>
+    </div>
+    <details class="pgAll" id="pgAll">
+      <summary>Усі 7 кроків</summary>
+      <div id="pgSteps" role="list"></div>
+    </details>
+    <div class="pgFrames" id="pgFrames" hidden>
+      <h3>Що вже видно в ролику</h3>
+      <div class="row" id="pgRow"></div>
+    </div>
+  </section>
   <details class="howto" id="howto" open>
     <summary>Як користуватися</summary>
     <div class="lead steps">
@@ -2000,6 +2077,68 @@ function render(){
   updateFix(); updateFinal(); renderCuts();
 }
 
+// «Хід монтажу»: state/progress {status: working|waiting|done, version, percent, step, step_percent, now, eta_min, skipped, frames, updatedAt}
+// from v2_toolkit.py progress. The page only shows it; the numbers are Claude's.
+const PG_STEPS = [["prep","Підготовка відео",20,0],["hook","Хук",5,1],["look","Вигляд ролика",10,1],["editor","Редактор",10,1],
+  ["inserts","Перебивки й ефекти",15,1],["sound","Звук",10,1],["build","Збірка ролика",30,2]];
+const PG_PHASES = [20, 50, 30], PG_STALE_MS = 10 * 60 * 1000;
+let pgDoc = null, pgHidden = "";
+function pgNum(x, lo, hi){ x = Number(x); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : lo; }
+function renderProgress(){
+  const box = $("prog"), d = pgDoc, st = d && d.status;
+  if (!d || !["working","waiting","done"].includes(st) || (st === "done" && pgHidden === String(d.updatedAt || ""))) { box.hidden = true; return; }
+  const done = st === "done", ver = d.version ? " " + d.version : "";
+  const pct = done ? 100 : Math.round(pgNum(d.percent, 0, 99));
+  box.hidden = false; box.className = "prog " + st;
+  $("pgPct").textContent = pct + " %";
+  $("pgFl").style.strokeDashoffset = 263.9 * (1 - pct / 100);
+  const skipped = Array.isArray(d.skipped) ? d.skipped : [];
+  const cur = PG_STEPS.findIndex(s => s[0] === d.step);
+  const stale = st === "working" && d.updatedAt && Date.now() - Date.parse(d.updatedAt) > PG_STALE_MS;
+  const now = typeof d.now === "string" ? d.now.slice(0, 120) : "";
+  $("pgT").textContent = done ? "Версія" + ver + " готова" : st === "waiting" ? "Монтаж на паузі" : "Монтую версію" + ver;
+  $("pgS").textContent = done ? "Дивіться ролик нижче й залишайте правки."
+    : st === "waiting" ? (now || "Чекаю на ваше погодження в чаті.")
+    : stale ? "Давно не було оновлень. Запитайте в чаті, як справи."
+    : (cur >= 0 ? "Зараз: " + PG_STEPS[cur][1].toLowerCase() + (now ? " — " + now : "") : now);
+  const eta = Number(d.eta_min);
+  $("pgEta").textContent = done ? "перевірено" : st === "working" && !stale && isFinite(eta) && eta > 0 ? "лишилось ~" + Math.round(eta) + " хв" : "";
+  $("pgHide").hidden = !done;
+  const wrap = $("pgSteps"); wrap.textContent = "";
+  PG_STEPS.forEach((s, i) => {
+    const skip = skipped.includes(s[0]), isDone = !skip && (done || (cur >= 0 && i < cur)), on = !done && !skip && i === cur;
+    const row = document.createElement("div"); row.setAttribute("role", "listitem");
+    row.className = "pgStep" + (skip ? " skip" : isDone ? " done" : on ? " on" : "");
+    const dot = document.createElement("span"); dot.className = "dot"; dot.setAttribute("aria-hidden", "true");
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = s[1];
+    const sub = document.createElement("span"); sub.className = "sub";
+    sub.textContent = skip ? "не потрібно" : on && st === "working" ? now : ""; nm.append(sub);
+    const sp = document.createElement("span"); sp.className = "sp";
+    sp.textContent = on && st === "working" ? Math.round(pgNum(d.step_percent, 0, 100)) + " %" : "";
+    row.append(dot, nm, sp); wrap.append(row);
+  });
+  let acc = 0;
+  [...$("pgPhases").children].forEach((el, i) => {
+    const f = Math.max(0, Math.min(1, (pct - acc) / PG_PHASES[i])); acc += PG_PHASES[i];
+    el.querySelector("i").style.width = f * 100 + "%";
+    el.className = "pgPh" + (f >= 1 ? " done" : f > 0 ? " on" : "");
+  });
+  const frames = (Array.isArray(d.frames) ? d.frames : []).filter(x => x && typeof x.url === "string" && x.url.startsWith("/_blob/")).slice(0, 7);
+  $("pgFrames").hidden = !frames.length;
+  const key = frames.map(x => x.url).join("|"), rowEl = $("pgRow");
+  if (rowEl.dataset.key !== key) {
+    rowEl.dataset.key = key; rowEl.textContent = "";
+    frames.forEach(x => {
+      const name = (PG_STEPS.find(s => s[0] === x.step) || [0, "Кадр"])[1];
+      const fig = document.createElement("figure"), im = document.createElement("img"), cap = document.createElement("figcaption");
+      im.src = x.url; im.alt = "Кадр: " + name.toLowerCase(); im.loading = "lazy"; cap.textContent = name;
+      fig.append(im, cap); rowEl.append(fig);
+    });
+  }
+}
+$("pgHide").addEventListener("click", () => { pgHidden = String(pgDoc && pgDoc.updatedAt || ""); renderProgress(); });
+setInterval(renderProgress, 30000);
+
 function updateFix(){
   const pending = items.filter(i => (i.status || "new") === "new").length + (lookPending() ? 1 : 0) + (pausePending() ? 1 : 0);
   const msg = $("fixMsg"), btn = $("fixBtn");
@@ -2296,6 +2435,7 @@ swRender();
   }, () => {});
   db.doc("state/pauses_list").onSnapshot(s => { const d = s.exists ? s.data() : null; pzList = d && Array.isArray(d.removed) && Array.isArray(d.kept) && typeof d.cuts_key === "string" ? d : null; pzFromDoc(); updateFix(); updateFinal(); }, () => {});
   db.doc("state/pauses").onSnapshot(s => { pzDoc = s.exists ? s.data() : null; pzFromDoc(); updateFix(); updateFinal(); }, () => {});
+  db.doc("state/progress").onSnapshot(s => { pgDoc = s.exists ? s.data() : null; renderProgress(); }, () => {});
   db.doc("state/fix").onSnapshot(s => { fixState = s.exists ? s.data() : null; updateFix(); updateFinal(); }, () => {});
   updateFix(); updateFinal();
 })();
