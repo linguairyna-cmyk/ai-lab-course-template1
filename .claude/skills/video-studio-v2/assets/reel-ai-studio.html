@@ -1,5 +1,5 @@
 <title>REEL AI STUDIO</title>
-<meta name="reel-studio-template" content="2026-12-13a">
+<meta name="reel-studio-template" content="2026-12-13b">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -921,7 +921,7 @@ body:not(.lockCustom) #ctorBox,body:not(.lockCustom) #wordBox{display:none!impor
 <script>
 { const h = document.getElementById("howto");
   try { if (localStorage.getItem("howto") === "closed") h.open = false; } catch(_){}
-  h.addEventListener("toggle", () => { try { localStorage.setItem("howto", h.open ? "open" : "closed"); } catch(_){} }); }
+  h.addEventListener("toggle", () => { if (h.dataset.auto) { delete h.dataset.auto; return; } h.dataset.byHand = "1"; try { localStorage.setItem("howto", h.open ? "open" : "closed"); } catch(_){} }); }
 const INS = { card: "картка", full: "на весь екран", pip: "маленьке вікно" };
 const BOX_DEFAULT = { card: { x: .056, y: .12, w: .889, h: .323 }, pip: { x: .585, y: .12, w: .37, h: .271 } };
 const ZONES = { "верхня панель": [0, 0, 1, .11], "підпис і кнопки внизу": [0, .79, 1, .21], "кнопки справа": [.88, .45, .12, .34] };
@@ -2082,10 +2082,18 @@ function render(){
 const PG_STEPS = [["prep","Підготовка відео",20,0],["hook","Хук",5,1],["look","Вигляд ролика",10,1],["editor","Редактор",10,1],
   ["inserts","Перебивки й ефекти",15,1],["sound","Звук",10,1],["build","Збірка ролика",30,2]];
 const PG_PHASES = [20, 50, 30], PG_STALE_MS = 10 * 60 * 1000;
-let pgDoc = null, pgHidden = "";
+let pgDoc = null, pgHidden = "", pgBusy = false, pgClosedHowto = false;
+// While a version is being made the «Як користуватися» block folds itself (and comes back after), unless the person touched it meanwhile.
+function pgHowto(busy){
+  if (busy === pgBusy) return; pgBusy = busy;
+  const h = $("howto");
+  if (busy) { delete h.dataset.byHand; pgClosedHowto = h.open; if (h.open) { h.dataset.auto = "1"; h.open = false; } }
+  else if (pgClosedHowto && !h.dataset.byHand && !h.open) { h.dataset.auto = "1"; h.open = true; }
+}
 function pgNum(x, lo, hi){ x = Number(x); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : lo; }
 function renderProgress(){
   const box = $("prog"), d = pgDoc, st = d && d.status;
+  pgHowto(st === "working" || st === "waiting");
   if (!d || !["working","waiting","done"].includes(st) || (st === "done" && pgHidden === String(d.updatedAt || ""))) { box.hidden = true; return; }
   const done = st === "done", ver = d.version ? " " + d.version : "";
   const pct = done ? 100 : Math.round(pgNum(d.percent, 0, 99));
@@ -2138,6 +2146,7 @@ function renderProgress(){
 }
 $("pgHide").addEventListener("click", () => { pgHidden = String(pgDoc && pgDoc.updatedAt || ""); renderProgress(); });
 setInterval(renderProgress, 30000);
+vid.addEventListener("play", () => { if (pgDoc && pgDoc.status === "done") { pgHidden = String(pgDoc.updatedAt || ""); renderProgress(); } });
 
 function updateFix(){
   const pending = items.filter(i => (i.status || "new") === "new").length + (lookPending() ? 1 : 0) + (pausePending() ? 1 : 0);
