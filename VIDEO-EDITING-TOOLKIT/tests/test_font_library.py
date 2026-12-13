@@ -62,3 +62,34 @@ class CatalogTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DownloadRetryTests(unittest.TestCase):
+    """A damaged transfer is retried; a file that stays wrong is refused. Fake network, no real download."""
+
+    def _run(self, payloads):
+        import hashlib
+        import io
+        import tempfile
+        from unittest import mock
+        good = b"good font bytes"
+        calls = iter(payloads)
+        fake = lambda *a, **k: io.BytesIO(next(calls))  # noqa: E731
+        with tempfile.TemporaryDirectory() as d, \
+                mock.patch.object(fl.urllib.request, "urlopen", fake), mock.patch.object(fl.time, "sleep"):
+            target = Path(d) / "F.ttf"
+            try:
+                fl._download("https://example.invalid/F.ttf", hashlib.sha256(good).hexdigest(), target)
+                return target.read_bytes(), sorted(p.name for p in Path(d).iterdir())
+            except fl.FontLibraryError as exc:
+                return str(exc), sorted(p.name for p in Path(d).iterdir())
+
+    def test_damaged_then_good_is_installed(self):
+        data, files = self._run([b"cut off", b"good font bytes"])
+        self.assertEqual(data, b"good font bytes")
+        self.assertEqual(files, ["F.ttf"])
+
+    def test_always_wrong_is_refused_and_leaves_nothing(self):
+        msg, files = self._run([b"x", b"y", b"z"])
+        self.assertIn("SHA-256 does not match", msg)
+        self.assertEqual(files, [])
