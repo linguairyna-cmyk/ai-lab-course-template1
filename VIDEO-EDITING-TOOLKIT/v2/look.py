@@ -838,7 +838,7 @@ def missing_fonts(families: list[str]) -> list[str]:
 
 # ---------------------------------------------------------------- audio
 
-VOICE_CLEAN = ("highpass=f=80,afftdn=nr=12:nf=-42:tn=1,equalizer=f=250:t=q:w=1.2:g=-2.5,"
+VOICE_CLEAN = ("highpass=f=80,equalizer=f=250:t=q:w=1.2:g=-2.5,"
                "equalizer=f=3500:t=q:w=1.0:g=2,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2")
 
 WHOOSH_SRC = ("anoisesrc=d=0.5:c=pink:a=0.9:r=48000,bandpass=f=1400:width_type=o:w=2.5,"
