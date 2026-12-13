@@ -43,13 +43,17 @@ jobs:
 
       - name: Install optional matte packages (no model weights)
         # Person-matte unit tests use synthetic masks; the model is never downloaded in CI.
-        run: python -m pip install -r VIDEO-EDITING-TOOLKIT/requirements-matte.txt
+        # Installed together with the cover packages, so OpenCV stays on 4.x (it still bundles the Haar cascades).
+        run: python -m pip install -r VIDEO-EDITING-TOOLKIT/requirements-matte.txt -r VIDEO-EDITING-TOOLKIT/requirements-cover.txt
+
+      - name: Install subtitle fonts (open licences, pinned by SHA-256)
+        run: bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh
 
       - name: Run unit tests
         run: python -m unittest discover -s VIDEO-EDITING-TOOLKIT/tests -v
 
       - name: Run V2 insert tests
-        # V2 is experimental and exists only in the owner's working repo (not in the participant template).
+        # REEL AI STUDIO V2 (review page «Перегляд ролика») is the main editing workflow.
         if: hashFiles('VIDEO-EDITING-TOOLKIT/v2/tests/*.py') != ''
         run: python -m unittest discover -s VIDEO-EDITING-TOOLKIT/v2/tests -v
 
