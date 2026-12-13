@@ -312,6 +312,410 @@
         "400": "Pacifico Regular"
       },
       "size_scale": 1.2
+    },
+    {
+      "key": "intertight",
+      "family": "Inter Tight",
+      "group": "sans",
+      "description": "Щільніший брат Inter, сучасний і чіткий для субтитрів і заголовків",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Inter+Tight",
+      "files": [
+        {
+          "name": "InterTight[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/intertight/InterTight%5Bwght%5D.ttf",
+          "sha256": "b81b73dcb64df3c230cabade7df6c5773bf863233f24c9ee51087519f1f88b6f",
+          "italic": false
+        },
+        {
+          "name": "InterTight-Italic[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/intertight/InterTight-Italic%5Bwght%5D.ttf",
+          "sha256": "15d3edf0c3d2560658529b8c4c7398d06c730a4695484c680b6c9ca9e4385be2",
+          "italic": true
+        }
+      ],
+      "instances": {
+        "100": "Inter Tight Thin",
+        "200": "Inter Tight ExtraLight",
+        "300": "Inter Tight Light",
+        "400": "Inter Tight Regular",
+        "500": "Inter Tight Medium",
+        "600": "Inter Tight SemiBold",
+        "700": "Inter Tight Bold",
+        "800": "Inter Tight ExtraBold",
+        "900": "Inter Tight Black"
+      }
+    },
+    {
+      "key": "golos",
+      "family": "Golos Text",
+      "group": "sans",
+      "description": "Спокійний нейтральний, створений для кирилиці, добре читається дрібно",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Golos+Text",
+      "files": [
+        {
+          "name": "GolosText[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/golostext/GolosText%5Bwght%5D.ttf",
+          "sha256": "7beaf350d662e9304e61f0781d90ff340ed013c04b2e56607a160db444be2a4c",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Golos Text Regular",
+        "500": "Golos Text Medium",
+        "600": "Golos Text SemiBold",
+        "700": "Golos Text Bold",
+        "800": "Golos Text ExtraBold",
+        "900": "Golos Text Black"
+      }
+    },
+    {
+      "key": "rubik",
+      "family": "Rubik",
+      "group": "sans",
+      "description": "Трохи заокруглений, дружній і щільний",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Rubik",
+      "files": [
+        {
+          "name": "Rubik[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/Rubik%5Bwght%5D.ttf",
+          "sha256": "1b3a7437ba2af80e465e773ed60c5036d1ba6ace492d89046dbcf18fb31e4e88",
+          "italic": false
+        },
+        {
+          "name": "Rubik-Italic[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/rubik/Rubik-Italic%5Bwght%5D.ttf",
+          "sha256": "08c6c4018a5ada8b517407b46897e46cf6ebb106853fbd3e89addb51d3b59c62",
+          "italic": true
+        }
+      ],
+      "instances": {
+        "300": "Rubik Light",
+        "400": "Rubik Regular",
+        "500": "Rubik Medium",
+        "600": "Rubik SemiBold",
+        "700": "Rubik Bold",
+        "800": "Rubik ExtraBold",
+        "900": "Rubik Black"
+      }
+    },
+    {
+      "key": "nunito",
+      "family": "Nunito",
+      "group": "sans",
+      "description": "М'який заокруглений, легкий і приязний",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Nunito",
+      "files": [
+        {
+          "name": "Nunito[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito%5Bwght%5D.ttf",
+          "sha256": "bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207",
+          "italic": false
+        },
+        {
+          "name": "Nunito-Italic[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito-Italic%5Bwght%5D.ttf",
+          "sha256": "b520cc871868b0acfca1beda875df7f4a44ebce914f8a89f83977fc9c09529c8",
+          "italic": true
+        }
+      ],
+      "instances": {
+        "200": "Nunito ExtraLight",
+        "300": "Nunito Light",
+        "400": "Nunito Regular",
+        "500": "Nunito Medium",
+        "600": "Nunito SemiBold",
+        "700": "Nunito Bold",
+        "800": "Nunito ExtraBold",
+        "900": "Nunito Black"
+      }
+    },
+    {
+      "key": "raleway",
+      "family": "Raleway",
+      "group": "sans",
+      "description": "Елегантний тонкий без засічок, для стильних заголовків",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Raleway",
+      "files": [
+        {
+          "name": "Raleway[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/raleway/Raleway%5Bwght%5D.ttf",
+          "sha256": "8bbcc3eb8275c388f4bcd998832f8a4b943eadbaf6a595205312774b5951aefb",
+          "italic": false
+        },
+        {
+          "name": "Raleway-Italic[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/raleway/Raleway-Italic%5Bwght%5D.ttf",
+          "sha256": "96629caf2202183fab46c70237055a7d67e6a5400b85413d45a77ed6f2a0770c",
+          "italic": true
+        }
+      ],
+      "instances": {
+        "100": "Raleway Thin",
+        "200": "Raleway ExtraLight",
+        "300": "Raleway Light",
+        "400": "Raleway Regular",
+        "500": "Raleway Medium",
+        "600": "Raleway SemiBold",
+        "700": "Raleway Bold",
+        "800": "Raleway ExtraBold",
+        "900": "Raleway Black"
+      }
+    },
+    {
+      "key": "comfortaa",
+      "family": "Comfortaa",
+      "group": "sans",
+      "description": "Круглий геометричний, легкий і мрійливий",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Comfortaa",
+      "files": [
+        {
+          "name": "Comfortaa[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/comfortaa/Comfortaa%5Bwght%5D.ttf",
+          "sha256": "0fc3f45dc48b614db9c39181502544b37217ecbf8bee2fb35886992bc96c5bd3",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "300": "Comfortaa Light",
+        "400": "Comfortaa Regular",
+        "500": "Comfortaa Medium",
+        "600": "Comfortaa SemiBold",
+        "700": "Comfortaa Bold"
+      }
+    },
+    {
+      "key": "tenor",
+      "family": "Tenor Sans",
+      "group": "sans",
+      "description": "Витончений світлий без засічок, у стилі журналів",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Tenor+Sans",
+      "files": [
+        {
+          "name": "TenorSans-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/tenorsans/TenorSans-Regular.ttf",
+          "sha256": "350c882fa9f19927ed108371691d393d5dc1c209edde8472cab8aa8013241366",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Tenor Sans"
+      }
+    },
+    {
+      "key": "prata",
+      "family": "Prata",
+      "group": "serif",
+      "description": "Контрастний класичний із засічками, для обкладинок",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Prata",
+      "files": [
+        {
+          "name": "Prata-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/prata/Prata-Regular.ttf",
+          "sha256": "3b2b880737be3bda5f03554297b758516876157c88f9e3b3bae8fa1fc96a2c2c",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Prata Regular"
+      }
+    },
+    {
+      "key": "yeseva",
+      "family": "Yeseva One",
+      "group": "serif",
+      "description": "Жирний виразний із засічками, жіночний і помітний",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Yeseva+One",
+      "files": [
+        {
+          "name": "YesevaOne-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/yesevaone/YesevaOne-Regular.ttf",
+          "sha256": "88362b33820f0011e163e67b1d570fecd442aa8c05eaac89d5162f9c40d9dac3",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Yeseva One Regular"
+      }
+    },
+    {
+      "key": "forum",
+      "family": "Forum",
+      "group": "serif",
+      "description": "Античний урочистий, як напис на камені, для великих заголовків",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Forum",
+      "files": [
+        {
+          "name": "Forum-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/forum/Forum-Regular.ttf",
+          "sha256": "5c9fbe9c4ce76d0269f5088d921d57e58082fd9c28433eacb6de95baf938adf8",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Forum"
+      },
+      "size_scale": 1.15
+    },
+    {
+      "key": "russo",
+      "family": "Russo One",
+      "group": "accent",
+      "description": "Широкий жирний технічний, для гучних коротких слів",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Russo+One",
+      "files": [
+        {
+          "name": "RussoOne-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/russoone/RussoOne-Regular.ttf",
+          "sha256": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Russo One"
+      }
+    },
+    {
+      "key": "daysone",
+      "family": "Days One",
+      "group": "accent",
+      "description": "Масивний округлий, для коротких гасел",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Days+One",
+      "files": [
+        {
+          "name": "DaysOne-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/daysone/DaysOne-Regular.ttf",
+          "sha256": "7b5a0e6d88696e43e95f6320613908e53d36ad854b4a18e4a1b8d1c19fdbf1fe",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Days One"
+      }
+    },
+    {
+      "key": "exo2",
+      "family": "Exo 2",
+      "group": "accent",
+      "description": "Футуристичний, від тонкого до дуже жирного",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Exo+2",
+      "files": [
+        {
+          "name": "Exo2[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/exo2/Exo2%5Bwght%5D.ttf",
+          "sha256": "205a448676a2586f9c57c25f3d5c58ca8db7e6cf5edf7506783a010c6fe2bfb5",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "100": "Exo 2 Thin",
+        "200": "Exo 2 ExtraLight",
+        "300": "Exo 2 Light",
+        "400": "Exo 2 Regular",
+        "500": "Exo 2 Medium",
+        "600": "Exo 2 SemiBold",
+        "700": "Exo 2 Bold",
+        "800": "Exo 2 ExtraBold",
+        "900": "Exo 2 Black"
+      },
+      "size_scale": 1.05
+    },
+    {
+      "key": "yanone",
+      "family": "Yanone Kaffeesatz",
+      "group": "accent",
+      "description": "Вузький невимушений, вміщає довгі фрази в рядок",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Yanone+Kaffeesatz",
+      "files": [
+        {
+          "name": "YanoneKaffeesatz[wght].ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/yanonekaffeesatz/YanoneKaffeesatz%5Bwght%5D.ttf",
+          "sha256": "17e3bd546d57d2c41200866ac310bd76b8c59c44cd738f6ca402a285f45e97b8",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "200": "Yanone Kaffeesatz ExtraLight",
+        "300": "Yanone Kaffeesatz Light",
+        "400": "Yanone Kaffeesatz Regular",
+        "500": "Yanone Kaffeesatz Medium",
+        "600": "Yanone Kaffeesatz SemiBold",
+        "700": "Yanone Kaffeesatz Bold"
+      },
+      "size_scale": 1.2
+    },
+    {
+      "key": "amatic",
+      "family": "Amatic SC",
+      "group": "script",
+      "description": "Високий вузький, наче намальований маркером, лише великі літери",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Amatic+SC",
+      "files": [
+        {
+          "name": "AmaticSC-Bold.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/amaticsc/AmaticSC-Bold.ttf",
+          "sha256": "d367beadee66efbb657d24d3d8f30f3b60633e9d5c8ded7385541cf775cabb4d",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "700": "Amatic SC Bold"
+      },
+      "size_scale": 1.3
+    },
+    {
+      "key": "lobster",
+      "family": "Lobster",
+      "group": "script",
+      "description": "Жирний рукописний із нахилом, ретро-вивіска",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Lobster",
+      "files": [
+        {
+          "name": "Lobster-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/lobster/Lobster-Regular.ttf",
+          "sha256": "d6568e697fd50cedc0be04d8aae4127fe95add607e7bff954ca88604be80c205",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Lobster Regular"
+      },
+      "size_scale": 1.05
+    },
+    {
+      "key": "badscript",
+      "family": "Bad Script",
+      "group": "script",
+      "description": "Легкий рукописний, як підпис ручкою",
+      "licence": "OFL-1.1",
+      "source": "https://fonts.google.com/specimen/Bad+Script",
+      "files": [
+        {
+          "name": "BadScript-Regular.ttf",
+          "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/badscript/BadScript-Regular.ttf",
+          "sha256": "40ec737eee65ec4efbc24ae636fa31d7d84d1ccca83ab54cd555edb72cb3eaf0",
+          "italic": false
+        }
+      ],
+      "instances": {
+        "400": "Bad Script Regular"
+      },
+      "size_scale": 1.25
     }
   ]
 }

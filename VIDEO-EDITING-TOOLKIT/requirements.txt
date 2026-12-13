@@ -1,3 +1,4 @@
 # Core renderer uses Python standard library plus FFmpeg/FFprobe system packages.
 # Cover Studio (cover, cover-edit, cover-frames) draws text with Pillow.
 Pillow>=10,<14            # MIT-CMU (HPND)
+fonttools>=4.50,<5         # MIT: letter outlines for 3D glass text (scripts/glyph_outlines.py)

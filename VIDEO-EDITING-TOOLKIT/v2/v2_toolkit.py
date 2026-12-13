@@ -427,7 +427,7 @@ def loudnorm_two_pass(path: Path) -> None:
     af = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
           f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
     tmp = path.with_name(path.stem + ".loud" + path.suffix)
-    vt.run(["ffmpeg", "-hide_banner", "-y", "-i", str(path), "-c:v", "copy", "-af", af + ",aresample=48000",
+    vt.run(["ffmpeg", "-hide_banner", "-y", "-i", str(path), "-c:v", "copy", "-af", af + ",aresample=48000,aformat=channel_layouts=mono|stereo",
             "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp)])
     tmp.replace(path)
 
@@ -1242,7 +1242,9 @@ def command_pause_data(args: argparse.Namespace) -> None:
         raise ToolkitError("The video has no audio: pauses are found by listening to the sound")
     plan = vt.load_json(Path(args.plan).expanduser().resolve())
     duration = float(info["duration_seconds"])
-    data = pauses.build(duration, plan.get("cuts", []), _silences(source, args.noise_db, 0.2),
+    noise_db, noise_note = vt.resolve_noise_db(args.noise_db, source)
+    print(f"Silence threshold: {noise_note}")
+    data = pauses.build(duration, plan.get("cuts", []), _silences(source, noise_db, 0.2),
                         _pause_protect(args), padding=args.padding)
     Path(args.output).expanduser().resolve().write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     n_pause = sum(1 for r in data["removed"] if r["kind"] == "pause")
@@ -1521,7 +1523,7 @@ def build_parser() -> argparse.ArgumentParser:
     pd.add_argument("--plan", required=True, help="edit plan of the current version")
     pd.add_argument("--subtitles", help="approved subtitles: pauses inside a phrase are never offered")
     pd.add_argument("--transcript", help="transcript, when there are no subtitles")
-    pd.add_argument("--noise-db", type=float, default=-35.0)
+    pd.add_argument("--noise-db", default="auto", help="Silence threshold in dB, or 'auto' (default): measured from the room noise")
     pd.add_argument("--padding", type=float, default=pauses.PADDING)
     pd.add_argument("--output", required=True)
     pd.set_defaults(func=command_pause_data)

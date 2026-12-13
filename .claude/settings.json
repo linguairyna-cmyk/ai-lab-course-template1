@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/memory.py\" sync --if-changed --hook stop",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/VIDEO-EDITING-TOOLKIT/scripts/job_memory.py\" autosave >/dev/null 2>&1; python3 \"$CLAUDE_PROJECT_DIR/scripts/memory.py\" sync --if-changed --hook stop",
             "timeout": 90
           }
         ]

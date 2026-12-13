@@ -6,6 +6,9 @@
   iris      «Діафрагма з точки» the new shot opens in a growing circle from the centre
   zoom      «Зум-перехід»       a punch-in with blur through the cut
   strip     «Проїзд стрічкою»   the shot shrinks into a film frame, the strip rolls up to the new shot, it grows back
+  slide     «Зсув угору»        the new shot pushes the old one up and out, one eased move, no blur
+  wipe      «Шторка»            a soft slanted edge sweeps across and uncovers the new shot
+  pixel     «Розсипання»        the old shot breaks into growing squares and falls away to the new one
   flash     «Спалах»            a short flash to white across the cut
 
 Optional "duration" (seconds, the whole transition) overrides the default length, e.g. the length measured in a
@@ -21,11 +24,15 @@ from __future__ import annotations
 from typing import Any
 
 W, H = 1080, 1920
-TRANSITIONS = ("dip", "dissolve", "whip", "iris", "zoom", "strip", "flash")
+TRANSITIONS = ("dip", "dissolve", "whip", "iris", "zoom", "strip", "slide", "wipe", "pixel", "flash")
 NAMES = {"dip": "Спокійна зміна", "dissolve": "Перетікання", "whip": "Ривок убік", "iris": "Діафрагма з точки",
-         "zoom": "Зум-перехід", "strip": "Проїзд стрічкою", "flash": "Спалах"}
+         "zoom": "Зум-перехід", "strip": "Проїзд стрічкою", "slide": "Зсув угору", "wipe": "Шторка",
+         "pixel": "Розсипання", "flash": "Спалах"}
 SNAP = 0.35
-HALF = {"dip": 0.18, "dissolve": 0.35, "whip": 0.14, "iris": 0.4, "zoom": 0.22, "strip": 0.32, "flash": 0.1}  # window around the cut
+AFTER_CUT = ("dissolve", "iris", "wipe", "pixel")     # overlay the old shot continued past the cut
+BOTH_SIDES = ("whip", "strip", "slide")               # rebuild the cut from the old and the new shot side by side
+HALF = {"dip": 0.18, "dissolve": 0.35, "whip": 0.14, "iris": 0.4, "zoom": 0.22, "strip": 0.32,
+        "slide": 0.2, "wipe": 0.35, "pixel": 0.4, "flash": 0.1}  # window around the cut
 DURATION_RANGE = (0.12, 1.2)   # allowed "duration" (whole transition, seconds)
 
 
@@ -64,9 +71,9 @@ def validate(transitions: list[dict[str, Any]], timeline: list[dict[str, float]]
             half = round(dur / 2, 3)
         if near["at"] - half < 0 or near["at"] + half > output_duration:
             raise error(f"Transition {index}: too close to the start or end of the video")
-        if kind in ("dissolve", "iris") and near["a_end"] + half > source_duration:
+        if kind in AFTER_CUT and near["a_end"] + half > source_duration:
             raise error(f"Transition {index}: {NAMES[kind]} needs a little footage after the old shot; use another transition")
-        if kind in ("whip", "strip") and (near["b_start"] - half < 0 or near["a_end"] + half > source_duration):
+        if kind in BOTH_SIDES and (near["b_start"] - half < 0 or near["a_end"] + half > source_duration):
             raise error(f"Transition {index}: {NAMES[kind]} needs a little footage on both sides of the cut")
         if near["a_end"] - half < 0:
             raise error(f"Transition {index}: not enough footage around the cut")
@@ -117,9 +124,9 @@ def main_filters(checked: list[dict[str, Any]]) -> list[str]:
 def needs_inputs(tr: dict[str, Any]) -> list[tuple[float, float]]:
     """(source start, length) of each extra read of the source this transition needs."""
     h = tr["half"]
-    if tr["type"] in ("dissolve", "iris"):
+    if tr["type"] in AFTER_CUT:
         return [(tr["a_end"], h + 0.1)]                     # the old shot continued past the cut
-    if tr["type"] in ("whip", "strip"):
+    if tr["type"] in BOTH_SIDES:
         return [(tr["a_end"] - h, 2 * h), (tr["b_start"] - h, 2 * h)]  # old and new shot around the cut, side by side
     return []
 
@@ -142,6 +149,27 @@ def overlay_chain(tr: dict[str, Any], inputs: list[int], label: str, fps: int, c
         return parts
     if tr["type"] == "strip":
         return strip_chain(tr, inputs, label, canvas)
+    if tr["type"] == "wipe":   # the old shot stays left of an edge that runs from right to left, slanted, 60 px soft
+        edge = f"({W + 400}*(1-T/{h:.3f})-200+(Y-{H / 2})*0.2)"
+        parts.append(f"{canvas(inputs[0])},trim=duration={h:.3f},format=rgba,"
+                     f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*clip(({edge}-X)/60,0,1)',"
+                     f"setpts=PTS-STARTPTS+{at:.3f}/TB[{label}]")
+        return parts
+    if tr["type"] == "pixel":  # squares grow from 1 to 90 px while the old shot fades out
+        size = f"(1+89*pow(T/{h:.3f},1.5))"
+        cell = f"floor(X/{size})*{size},floor(Y/{size})*{size}"
+        parts.append(f"{canvas(inputs[0])},trim=duration={h:.3f},format=rgba,"
+                     f"geq=r='r({cell})':g='g({cell})':b='b({cell})':a='255*clip(1.15-1.15*T/{h:.3f},0,1)',"
+                     f"setpts=PTS-STARTPTS+{at:.3f}/TB[{label}]")
+        return parts
+    if tr["type"] == "slide":  # old over new, the column moves up by one screen
+        d = 2 * h
+        ease = f"(0.5-0.5*cos(PI*clip(t/{d:.3f},0,1)))"
+        parts.append(f"{canvas(inputs[0])},trim=duration={d:.3f},setpts=PTS-STARTPTS[{label}a]")
+        parts.append(f"{canvas(inputs[1])},trim=duration={d:.3f},setpts=PTS-STARTPTS[{label}b]")
+        parts.append(f"[{label}a][{label}b]vstack=inputs=2,crop={W}:{H}:x=0:y='{H}*{ease}',"
+                     f"format=rgba,setpts=PTS-STARTPTS+{at - h:.3f}/TB[{label}]")
+        return parts
     # whip: the old and the new shot side by side, panned left in one fast eased move with motion blur
     d = 2 * h
     ease = f"(0.5-0.5*cos(PI*clip(t/{d:.3f},0,1)))"
@@ -179,7 +207,7 @@ def strip_chain(tr: dict[str, Any], inputs: list[int], label: str, canvas: Any) 
 
 
 def window(tr: dict[str, Any]) -> tuple[float, float]:
-    if tr["type"] in ("whip", "strip"):
+    if tr["type"] in BOTH_SIDES:
         return tr["at"] - tr["half"], tr["at"] + tr["half"]
     return tr["at"], tr["at"] + tr["half"]
 

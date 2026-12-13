@@ -16,6 +16,30 @@
         "additionalProperties": false
       }
     },
+    "graphics": {
+      "type": "array",
+      "description": "Animated graphics (Remotion, M8) in OUTPUT time, one at a time, under titles and subtitles. Each item is checked in scripts/motion_graphics.py (text limits, real numbers only, fonts from the AI LAB font library).",
+      "items": {
+        "type": "object",
+        "required": ["type", "start", "end", "params"],
+        "properties": {
+          "type": {"enum": ["words", "marker", "counter", "chart", "cards", "glass", "orbit", "phone"], "description": "glass, orbit, phone are 3D (three.js). orbit always goes around the speaker (needs the person matte), its items are texts or {image, text} with the person's own photo; phone params.image = the person's own picture file, params.frame = silver|deep_blue|orange|black."},
+          "start": {"type": "number", "minimum": 0},
+          "end": {"type": "number", "exclusiveMinimum": 0},
+          "position": {"enum": ["top", "center", "bottom"]},
+          "behind_person": {"type": "boolean", "description": "Lay the graphic between the room and the speaker (needs the person matte of this source: motion_effects.py matte)."},
+          "params": {"type": "object"},
+          "style": {"type": "object"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "voice": {
+      "type": "object",
+      "description": "«Чистий голос»: clean = true runs rumble cut, de-esser, EQ and a soft compressor on the voice inside the render; the source is never changed, speed and length stay the same. Leave out or false for the original sound.",
+      "properties": {"clean": {"type": "boolean"}},
+      "additionalProperties": false
+    },
     "zoom_events": {
       "type": "array",
       "items": {
@@ -24,7 +48,10 @@
         "properties": {
           "start": {"type": "number"},
           "end": {"type": "number"},
-          "zoom": {"type": "number", "minimum": 1.0, "maximum": 1.25}
+          "zoom": {"type": "number", "minimum": 1.0, "maximum": 1.25},
+          "move": {"enum": ["hold", "push", "pull", "jerk", "pan"], "description": "Camera move over the event. hold = static zoom (default); push = slow push-in up to zoom; pull = from zoom back to 1.0; jerk = fast 0.3 s punch-in with a short shake; pan = travel across at fixed zoom from from_anchor to anchor. push/pull/jerk/pan need zoom >= 1.05."},
+          "anchor": {"type": "object", "required": ["x", "y"], "properties": {"x": {"type": "number", "minimum": 0, "maximum": 1}, "y": {"type": "number", "minimum": 0, "maximum": 1}}, "additionalProperties": false, "description": "Point of interest (0..1 of the frame) that stays in place while the picture grows; default centre."},
+          "from_anchor": {"type": "object", "required": ["x", "y"], "properties": {"x": {"type": "number", "minimum": 0, "maximum": 1}, "y": {"type": "number", "minimum": 0, "maximum": 1}}, "additionalProperties": false, "description": "Where a pan starts; only with move: pan."}
         },
         "additionalProperties": false
       }
