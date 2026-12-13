@@ -124,7 +124,7 @@ V1 навмисно є простим монтажним інструменто�
 
    **Рух камери.** Подія `zoom_events` може мати `move`: `hold` (звичайне наближення, як раніше), `push` (повільний наїзд до `zoom`), `pull` (від'їзд з `zoom` до 1.0), `jerk` (ривок до деталі за 0.3 с із коротким трусінням), `pan` (панорама при сталому `zoom` від `from_anchor` до `anchor`). `anchor` — точка інтересу `{"x": 0–1, "y": 0–1}`, яка лишається на місці, поки кадр збільшується (за замовчуванням центр). Рух потребує `zoom` ≥ 1.05, ривок — щонайменше 0.5 с. Приклад: `{"start": 4.0, "end": 5.2, "zoom": 1.2, "move": "jerk", "anchor": {"x": 0.7, "y": 0.35}}`. Рух малює V1 `render` (і рушій); V2 `render` поки показує такі події як звичайне наближення в центр.
 
-   **Чистий голос.** `"voice": {"clean": true}` у плані вмикає обробку голосу під час рендера: зріз гулу нижче 80 Гц, м'який де-есер, менше «бубнявості» (250 Гц), трохи чіткості (3,5 кГц) і м'який компресор. Вихідне відео не змінюється, швидкість і тривалість теж; без поля або з `false` лишається оригінальний звук (так і скасовують). Гучність після цього вирівнює `--target-lufs -14`. Перевірено лише на синтетичному звуці; на справжньому голосі треба послухати.
+   **Чистий голос.** `"voice": {"clean": true}` у плані вмикає обробку голосу під час рендера: зріз гулу нижче 80 Гц, м'який де-есер, менше «бубнявості» (250 Гц), трохи чіткості (3,5 кГц) і м'який компресор. Вихідне відео не змінюється, швидкість і тривалість теж; без поля або з `false` лишається оригінальний звук (так і скасовують). Шумоподавлення немає: воно змінює сам голос. Гучність після цього вирівнює `--target-lufs -14` (−14 LUFS, пік −1 dBTP — рівень, який найчастіше радять для Instagram Reels; офіційної вимоги Instagram не публікує). Перевірено лише на синтетичному звуці; на справжньому голосі треба послухати.
 
    **Чернетка склейок.** Після погодження субтитрів:
 
@@ -158,7 +158,7 @@ V1 навмисно є простим монтажним інструменто�
 
    Запусти рендер та перевір MP4 (`validate` також ловить чорний хвіст наприкінці, тишу замість звуку й тривалість, що не збігається з планом):
 
-    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py render --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --subtitles VIDEO-EDITING-TOOLKIT/job/approved_subtitles.json --approval VIDEO-EDITING-TOOLKIT/job/subtitle-approval.json --output VIDEO-EDITING-TOOLKIT/dist/final.mp4
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py render --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --subtitles VIDEO-EDITING-TOOLKIT/job/approved_subtitles.json --approval VIDEO-EDITING-TOOLKIT/job/subtitle-approval.json --output VIDEO-EDITING-TOOLKIT/dist/final.mp4 --target-lufs -14
     VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py validate --input VIDEO-EDITING-TOOLKIT/dist/final.mp4 --output VIDEO-EDITING-TOOLKIT/dist/qc-report.json --expected-duration <тривалість після склейок>
 
    Додатково (порадча перевірка, не замінює `validate`): що відбувається з картинкою й звуком у часі. Статичний кадр довше 4 с, застиглі кадри, різкий спалах, тиша посеред ролика й гучність поза −14 LUFS ±2 — WARN; чорна вставка посеред ролика від 0,5 с, true peak вище −0,5 dBTP, розбіжність тривалості звуку й відео, змінна частота кадрів — FAIL. Статичний план — дозволене творче рішення, тому лише WARN. Пороги статичного кадру підібрано на синтетичних кліпах; на справжніх записах їх ще треба звірити:
@@ -264,7 +264,7 @@ V1 навмисно є простим монтажним інструменто�
     # 2. Погоджена в чаті монтажна таблиця -> job/montage-plan.json; склейка
     python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py assemble-voiceover --voice job/voice.m4a --montage job/montage-plan.json --subtitles job/approved_subtitles.json --approval job/subtitle-approval.json --output job/assembled.mp4 --derived-approval job/assembled-approval.json --confirm-montage-approval --confirm-rights
     # 3. Звичайний рендер склеєного файлу з похідним погодженням
-    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py render --input job/assembled.mp4 --plan job/edit-plan.json --subtitles job/approved_subtitles.json --approval job/assembled-approval.json --output dist/final.mp4
+    python3 VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py render --input job/assembled.mp4 --plan job/edit-plan.json --subtitles job/approved_subtitles.json --approval job/assembled-approval.json --output dist/final.mp4 --target-lufs -14
 
 Монтажна таблиця (`schemas/montage-plan.schema.json`):
 
@@ -390,7 +390,7 @@ PNG-обкладинка 1080×1920 з кадру відео, власного �
 **Вставки у відео (edit plan версії 2):** додай `overlays` до `edit-plan.json` і зміни `version` на 2 (формат — `TECHNICAL-NOTES.md`). Покажи учаснику кожну вставку (прев'ю, час, позиція, розмір). Після його явного погодження всіх вставок:
 
     VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py approve-overlays --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --approve-ids ov_01,ov_02 --confirm-user-approval
-    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py render --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --subtitles VIDEO-EDITING-TOOLKIT/job/approved_subtitles.json --approval VIDEO-EDITING-TOOLKIT/job/subtitle-approval.json --output VIDEO-EDITING-TOOLKIT/dist/final.mp4
+    VIDEO-EDITING-TOOLKIT/.venv/bin/python VIDEO-EDITING-TOOLKIT/scripts/video_toolkit.py render --input VIDEO-EDITING-TOOLKIT/job/source.mp4 --plan VIDEO-EDITING-TOOLKIT/job/edit-plan.json --subtitles VIDEO-EDITING-TOOLKIT/job/approved_subtitles.json --approval VIDEO-EDITING-TOOLKIT/job/subtitle-approval.json --output VIDEO-EDITING-TOOLKIT/dist/final.mp4 --target-lufs -14
 
 - `render` спершу перевіряє Hard Render Lock субтитрів, потім погодження вставок: точний набір `id` і `composition_sha256` (вставки, склейки, zoom, fps, titles, шрифт, вихідне відео, SHA-256 assets). Будь-яка зміна — `E_APPROVAL_STALE`; `overlay-status` показує це до рендера.
 - Вставки беззвучні; мікс SFX не змінюється. Субтитри й titles завжди поверх вставок. Після рендера перевір `contact-sheet`, чи вставка не закриває обличчя або субтитри.
