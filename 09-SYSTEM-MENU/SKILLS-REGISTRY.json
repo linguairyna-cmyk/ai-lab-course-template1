@@ -525,6 +525,21 @@
         "real-sound"
       ],
       "route_via": "video-studio"
+    },
+    {
+      "name": "video-link-analysis",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "AI LAB (особистий Skill власниці)",
+      "purpose": "Переглянути відео за посиланням (Reels, YouTube, TikTok) чи готовий файл: завантажити, нарізати кадри, взяти опис/субтитри чи розпізнати мовлення й розібрати ролик; запасні шляхи — vidIQ і файл з Drive",
+      "triggers": [
+        "глянь рілс",
+        "розбери відео",
+        "про що це відео",
+        "що тут чіпляє",
+        "посилання на відео для розбору"
+      ]
     }
   ]
 }
