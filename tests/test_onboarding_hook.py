@@ -222,5 +222,23 @@ class OnboardingHookTest(unittest.TestCase):
         research = self.marketing("які заперечення в аудиторії", {"status": "completed"})
         self.assertNotIn("ig-human", research)
 
+    def test_video_links_route_to_video_link_analysis(self):
+        for prompt in ["https://www.instagram.com/reel/ABC123/", "глянь https://youtu.be/xyz",
+                       "розбери це відео", "про що цей рілс?", "https://vm.tiktok.com/ZM123/"]:
+            with self.subTest(prompt=prompt):
+                result = run_hook(prompt, self.project)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                ctx = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("[AI LAB — ПЕРЕГЛЯД ВІДЕО]", ctx)
+                self.assertIn("video-link-analysis/SKILL.md", ctx)
+
+    def test_video_editing_and_profiles_are_not_video_link_analysis(self):
+        for prompt in ["додай кліп за посиланням у моє відео https://youtu.be/x", "змонтуй моє відео",
+                       "встав кліп з TikTok на 3 секунді https://www.tiktok.com/@a/video/1",
+                       "https://www.instagram.com/someexpert/"]:
+            with self.subTest(prompt=prompt):
+                self.assertNotIn("ПЕРЕГЛЯД ВІДЕО", run_hook(prompt, self.project).stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

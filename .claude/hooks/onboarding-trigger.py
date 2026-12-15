@@ -179,6 +179,38 @@ def open_session_items(root: Path) -> list[str]:
     return items[:MAX_ITEMS]
 
 
+# Video link (or a plain "watch / break down this video") -> video-link-analysis runs on its own.
+VIDEO_URL_RE = re.compile(
+    r"https?://(?:www\.|m\.|vm\.|vt\.)?(?:instagram\.com/(?:[\w.]+/)?(?:reels?|p|tv)/|instagr\.am/(?:reels?|p)/|"
+    r"youtube\.com/(?:watch|shorts/|live/)|youtu\.be/|tiktok\.com/|vimeo\.com/\d|"
+    r"facebook\.com/(?:reel|watch)|fb\.watch/|(?:x|twitter)\.com/\w+/status/)",
+    re.IGNORECASE,
+)
+VIDEO_LOOK_RE = re.compile(
+    r"(?<!\w)(?:глянь|подивис\w*|переглянь|розбер\w*|проаналізу\w*|аналіз\w*|про що|перекаж\w*|що тут)"
+    r"(?:\s+\w+){0,4}?\s+(?:відео\w*|рілс\w*|ролик\w*|reels?|тікток\w*|tiktok|шортс\w*|ютуб\w*|youtube)"
+)
+# Putting a clip into the person's own video is editing (/video-studio), not watching.
+VIDEO_EDIT_RE = re.compile(r"змонту\w*|монтаж\w*|встав\w*|наріж\w*|склей\w*|додай\w*\s+(?:\w+\s+){0,3}(?:у|в)\s+(?:моє|мій|мої)")
+VIDEO_LINK_CONTEXT = (
+    "[AI LAB — ПЕРЕГЛЯД ВІДЕО]\n"
+    "The message has a video link or asks to watch / break down a video. Open "
+    ".claude/skills/video-link-analysis/SKILL.md and follow it now, without asking first: run "
+    ".claude/skills/video-link-analysis/scripts/analyze_link.py on the link (or ask for the link if there is none), look at the contact sheets "
+    "and hook frames before answering, then delete the temporary files. If the site blocks the download, use the "
+    "skill's fallbacks (vidIQ after a price check, or a Drive file); never work around the block. If the person "
+    "also wants content from it (e.g. «зроби такий самий рілс»), do the breakdown first, then the content route. "
+    "An Instagram profile or username (no /reel/ or /p/) is competitor research, not this skill."
+)
+
+
+def video_link_request(prompt: str) -> bool:
+    text = normalize_greeting(prompt)
+    if VIDEO_EDIT_RE.search(text):
+        return False
+    return bool(VIDEO_URL_RE.search(prompt) or VIDEO_LOOK_RE.search(text))
+
+
 def content_request(text: str) -> bool:
     if NOT_CONTENT_RE.search(text):
         return False
@@ -259,6 +291,10 @@ def main() -> int:
         return 0
     if CONTENT_PLAN_RE.match(normalize_greeting(prompt)):
         emit(CONTENT_PLAN_CONTEXT + "\n" + marketing_context(prompt, content_plan=True))
+        return 0
+    if video_link_request(prompt):
+        extra = marketing_context(prompt)
+        emit(VIDEO_LINK_CONTEXT + ("\n" + extra if extra else ""))
         return 0
     if normalize_greeting(prompt) not in GREETINGS:
         context = marketing_context(prompt)
