@@ -525,6 +525,42 @@
         "real-sound"
       ],
       "route_via": "video-studio"
+    },
+    {
+      "name": "hyperframes",
+      "group": "experimental",
+      "status": "experimental",
+      "source": "HyperFrames (npx hyperframes skills update), скопійовано без змін; вичитано лише описи, скрипти не аудитовано",
+      "user_facing_command": false,
+      "purpose": "Відео з HTML-композицій (титри, заставки, графіки, вертикальні кліпи) за допомогою HyperFrames; експериментальний, лише за явним запитом власника",
+      "triggers": [
+        "HyperFrames",
+        "hyperframes"
+      ]
+    },
+    {
+      "name": "hyperframes-cli",
+      "group": "experimental",
+      "status": "experimental",
+      "source": "HyperFrames (npx hyperframes skills update), скопійовано без змін; вичитано лише описи, скрипти не аудитовано",
+      "user_facing_command": false,
+      "purpose": "CLI HyperFrames: scaffold, check, preview, render; допоміжний Skill для hyperframes",
+      "triggers": [
+        "hyperframes-cli"
+      ],
+      "route_via": "hyperframes"
+    },
+    {
+      "name": "hyperframes-registry",
+      "group": "experimental",
+      "status": "experimental",
+      "source": "HyperFrames (npx hyperframes skills update), скопійовано без змін; вичитано лише описи, скрипти не аудитовано",
+      "user_facing_command": false,
+      "purpose": "Каталог ~450 готових блоків HyperFrames (переходи, титри, кінетичний текст, графіки); допоміжний Skill для hyperframes",
+      "triggers": [
+        "hyperframes-registry"
+      ],
+      "route_via": "hyperframes"
     }
   ]
 }
