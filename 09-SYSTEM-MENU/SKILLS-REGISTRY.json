@@ -333,7 +333,7 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Swipe file сильних Reels у ніші",
-      "triggers": [],
+      "triggers": ["що заходить у ніші", "вірусні рілси", "що зараз працює в рілсах", "свайп-файл рілсів", "тренди в рілсах"],
       "route_via": "instagram-content"
     },
     {

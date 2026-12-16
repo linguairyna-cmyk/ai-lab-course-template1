@@ -240,5 +240,22 @@ class OnboardingHookTest(unittest.TestCase):
                 self.assertNotIn("ПЕРЕГЛЯД ВІДЕО", run_hook(prompt, self.project).stdout)
 
 
+    def test_whats_working_in_niche_routes_to_ig_viral(self):
+        for prompt in ["що зараз заходить у моїй ніші?", "покажи вірусні рілси про англійську",
+                       "які рілси залітають у викладачів", "збери приклади сильних рілсів у ніші",
+                       "які тренди в рілсах зараз", "зроби свайп-файл"]:
+            with self.subTest(prompt=prompt):
+                result = run_hook(prompt, self.project)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                ctx = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("[AI LAB — ЩО ЗАХОДИТЬ У НІШІ]", ctx)
+                self.assertIn("ig-viral/SKILL.md", ctx)
+
+    def test_ig_viral_route_does_not_catch_other_requests(self):
+        for prompt in ["що працює в цій сесії?", "напиши рілс про часи", "як працює ця функція",
+                       "глянь рілс https://www.instagram.com/reel/abc/", "додай маршрут для скіла ig-viral"]:
+            with self.subTest(prompt=prompt):
+                self.assertNotIn("ЩО ЗАХОДИТЬ У НІШІ", run_hook(prompt, self.project).stdout)
+
 if __name__ == "__main__":
     unittest.main()
