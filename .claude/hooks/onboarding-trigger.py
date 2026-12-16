@@ -204,6 +204,43 @@ VIDEO_LINK_CONTEXT = (
 )
 
 
+# "What is working in my niche right now" -> ig-viral (swipe file of outlier reels), not a writing request.
+VIRAL_WORD_RE = _words(r"вірусн\w*", r"віральн\w*", r"свайп\s*файл\w*", r"swipe\s*file", r"viral\w*",
+                       r"що\s+залітає", r"що\s+стріляє", r"які\s+рілс\w*\s+залітають")
+VIRAL_ASK_RE = re.compile(
+    r"(?<!\w)(?:що|які|яка|який)\s+(?:\w+\s+){0,2}?(?:заходит\w*|заходят\w*|залітає|залітают\w*|"
+    r"набирає|набирают\w*|працює|працюют\w*|стріляє|стріляют\w*|в\s+тренді)"
+    r"|тренд\w*\s+(?:\w+\s+){0,2}?(?:рілс\w*|reels?|ніш\w*)|(?:рілс\w*|reels?)\s+(?:\w+\s+){0,2}?тренд\w*"
+    r"|(?:збер\w*|знайд\w*|підбер\w*)\s+(?:\w+\s+){0,2}?(?:сильн\w*|успішн\w*|найкращ\w*|топов\w*)\s+"
+    r"(?:\w+\s+){0,1}?(?:рілс\w*|reels?|ролик\w*)"
+)
+VIRAL_TOPIC_RE = re.compile(r"ніш|рілс|reels?|ролик|інстаграм|instagram|інста|конкурент|зараз|тренд|сильн|успішн|топов")
+VIRAL_NOT_RE = re.compile(r"skill|скіл|hook|репозитор|гілк|commit|коміт|скрипт|сесі|середовищ|маршрут")
+VIRAL_CONTEXT = (
+    "[AI LAB — ЩО ЗАХОДИТЬ У НІШІ]\n"
+    "The person asks what reels are working right now in their niche (viral / outlier reels, trends, a swipe file). "
+    "Open .claude/skills/ig-viral/SKILL.md and follow it through the /instagram-content coordinator; answer in "
+    "Ukrainian. Niche, audience and own account size come only from .user-profile/; if the profile is missing, ask "
+    "one question at a time. Step 1: agree on 6-12 accounts (direct, adjacent, a few bigger ones for format only) "
+    "before looking. Read only public pages through a browser tool this chat actually has (Claude in Chrome on the "
+    "person's computer); never log in, never ask for a password, no mass collection. In a cloud chat without a "
+    "browser, ask the person to send links, screenshots or numbers instead. Never invent views, medians or links: "
+    "mark estimates with ≈ and say what is missing. Rank by the outlier multiple (views / the account's own median), "
+    "take the format and hook mechanics, never copy someone's text. Save the swipe file only in "
+    ".user-profile/ and, if the person wants ideas from it, hand over to /instagram-content (topic repetition "
+    "check first). A single video link is video-link-analysis; a competitor profile URL is competitor-research.\n"
+)
+
+
+def viral_request(prompt: str) -> bool:
+    text = normalize_greeting(prompt)
+    if VIRAL_NOT_RE.search(text):
+        return False
+    if VIRAL_WORD_RE.search(text):
+        return True
+    return bool(VIRAL_ASK_RE.search(text) and VIRAL_TOPIC_RE.search(text))
+
+
 def video_link_request(prompt: str) -> bool:
     text = normalize_greeting(prompt)
     if VIDEO_EDIT_RE.search(text):
@@ -295,6 +332,9 @@ def main() -> int:
     if video_link_request(prompt):
         extra = marketing_context(prompt)
         emit(VIDEO_LINK_CONTEXT + ("\n" + extra if extra else ""))
+        return 0
+    if viral_request(prompt):
+        emit(VIRAL_CONTEXT)
         return 0
     if normalize_greeting(prompt) not in GREETINGS:
         context = marketing_context(prompt)
