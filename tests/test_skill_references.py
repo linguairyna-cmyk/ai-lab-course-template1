@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 SKILLS = Path(__file__).resolve().parent.parent / ".claude" / "skills"
-SPLIT_SKILLS = {"video-studio": 32_000, "carousel-studio": 36_000}   # bytes
+SPLIT_SKILLS = {"video-studio": 32_000, "video-studio-v2": 32_000, "carousel-studio": 36_000}   # bytes
 
 
 class SkillReferenceTests(unittest.TestCase):
