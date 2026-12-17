@@ -74,11 +74,28 @@ CONTENT_PLAN_RE = re.compile(
     r"(?:\s+на\s+(?:тиждень|місяць|два\s+тижні|2\s+тижні|наступний\s+тиждень))?"
     r"(?:\s+(?:з\s+текстами|будь\s+ласка))?$"
 )
-# A content plan named anywhere in a longer request («контент-план для Instagram і Telegram»,
+# A content plan named in a short request («контент-план для Instagram і Telegram»,
 # «склади мені контент план про англійську», «контент-план з текстами для різних платформ»).
+# Only short requests count, and not talk about the repository itself («звузь хук контент-плану»,
+# «онови AI LAB … контент-планом»): there it is a mention, not a request for a plan.
 CONTENT_PLAN_ANYWHERE_RE = re.compile(
     r"(?:\bконтент\s+план\w*|\bплан\w*\s+контенту|\bконтент\s+(?:в|у)\s+артефакті)"
 )
+CONTENT_PLAN_MAX_WORDS = 14
+CONTENT_PLAN_META_RE = re.compile(
+    r"\b(?:хук\w*|репозитор\w*|pull\s+request\w*|pr|правил\w*|інструкц\w*|skill\w*|скрипт\w*|"
+    r"файл\w*|шаблон\w*|онов\w*|оновлен\w*|артефакт\w*\s+з\s+назв\w*|claude\.md|github|гілк\w*|комміт\w*|коміт\w*)\b"
+)
+
+
+def content_plan_request(text: str) -> bool:
+    if CONTENT_PLAN_RE.match(text):
+        return True
+    if not CONTENT_PLAN_ANYWHERE_RE.search(text):
+        return False
+    return len(text.split()) <= CONTENT_PLAN_MAX_WORDS and not CONTENT_PLAN_META_RE.search(text)
+
+
 # Marketing Skills picked by plain words (stems, matched after normalize_greeting).
 # Mirrors the routing table in 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md.
 MARKETING_TRIGGERS: list[tuple[str, str, tuple[str, ...]]] = [
@@ -332,7 +349,7 @@ def main() -> int:
     if not isinstance(prompt, str):
         return 0
     normalized = normalize_greeting(prompt)
-    if CONTENT_PLAN_RE.match(normalized) or CONTENT_PLAN_ANYWHERE_RE.search(normalized):
+    if content_plan_request(normalized):
         emit(CONTENT_PLAN_CONTEXT + "\n" + marketing_context(prompt, content_plan=True))
         return 0
     if video_link_request(prompt):
