@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Оновлення власної копії AI LAB з шаблону.
 
-    python3 scripts/update_ai_lab.py --source <шлях-або-git-URL-шаблону> [--ref main] [--apply] [--force]
+    python3 scripts/update_ai_lab.py [--source <шлях-або-git-URL-шаблону>] [--ref main] [--apply] [--force]
 
 За замовчуванням нічого не змінює: лише показує план (dry run).
 З --apply переносить системні файли нової версії у поточну папку. Нічого не комітить і не пушить.
@@ -38,6 +38,7 @@ import tempfile
 from pathlib import Path
 
 MANIFEST = ".ai-lab-version.json"
+DEFAULT_TEMPLATE_URL = "https://github.com/linguairyna-cmyk/ai-lab-course-template1"
 
 
 class UpdateError(Exception):
@@ -206,7 +207,8 @@ def print_plan(plan: dict, applied: bool, force: bool) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Оновити власну копію AI LAB з шаблону")
-    ap.add_argument("--source", required=True, help="шлях до папки або git-URL шаблону AI LAB")
+    ap.add_argument("--source", default=DEFAULT_TEMPLATE_URL,
+                    help="шлях до папки або git-URL шаблону AI LAB (за замовчуванням — офіційний шаблон)")
     ap.add_argument("--ref", default="main", help="гілка шаблону (за замовчуванням main)")
     ap.add_argument("--target", default=".", help="папка власної копії (за замовчуванням поточна)")
     ap.add_argument("--apply", action="store_true", help="застосувати план")
