@@ -35,6 +35,10 @@ class CloudPrepTests(unittest.TestCase):
         self.ready.start()
 
     def tearDown(self):
+        # A background run still writing into .git would make the folder removal race ("Directory not empty").
+        root = Path(self.tmp.name)
+        if (root / ".git").exists() and cp.status(root).get("status") == "running":
+            cp.wait(root, timeout=20, poll=0.1)
         self.ready.stop()
         self.env.stop()
         self.tmp.cleanup()
@@ -60,6 +64,8 @@ class CloudPrepTests(unittest.TestCase):
         self.assertEqual(cp.wait(root, timeout=20, poll=0.2)["status"], "failed")
         self.assertEqual(ec.cloud_prep_status(root), "failed")
         self.assertEqual(cp.start(root)["status"], "running")           # a failed run may be retried
+        # The restarted run is a detached process writing into .git; let it finish before tearDown removes the folder.
+        self.assertEqual(cp.wait(root, timeout=20, poll=0.2)["status"], "failed")
 
     def test_not_needed_outside_cloud_when_ready_or_off(self):
         root = make_repo(Path(self.tmp.name), "exit 0\n")
