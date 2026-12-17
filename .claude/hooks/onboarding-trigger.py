@@ -74,6 +74,11 @@ CONTENT_PLAN_RE = re.compile(
     r"(?:\s+на\s+(?:тиждень|місяць|два\s+тижні|2\s+тижні|наступний\s+тиждень))?"
     r"(?:\s+(?:з\s+текстами|будь\s+ласка))?$"
 )
+# A content plan named anywhere in a longer request («контент-план для Instagram і Telegram»,
+# «склади мені контент план про англійську», «контент-план з текстами для різних платформ»).
+CONTENT_PLAN_ANYWHERE_RE = re.compile(
+    r"(?:\bконтент\s+план\w*|\bплан\w*\s+контенту|\bконтент\s+(?:в|у)\s+артефакті)"
+)
 # Marketing Skills picked by plain words (stems, matched after normalize_greeting).
 # Mirrors the routing table in 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md.
 MARKETING_TRIGGERS: list[tuple[str, str, tuple[str, ...]]] = [
@@ -326,7 +331,8 @@ def main() -> int:
     prompt = payload.get("prompt")
     if not isinstance(prompt, str):
         return 0
-    if CONTENT_PLAN_RE.match(normalize_greeting(prompt)):
+    normalized = normalize_greeting(prompt)
+    if CONTENT_PLAN_RE.match(normalized) or CONTENT_PLAN_ANYWHERE_RE.search(normalized):
         emit(CONTENT_PLAN_CONTEXT + "\n" + marketing_context(prompt, content_plan=True))
         return 0
     if video_link_request(prompt):
