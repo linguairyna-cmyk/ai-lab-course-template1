@@ -260,10 +260,28 @@ def check_chrome() -> dict:
                 "Напиши /chrome у чаті Claude Code; налаштування — 00-START-HERE/CLAUDE-IN-CHROME-SETUP_UA.md")
 
 
+def check_update(root: Path, hook_mode: bool) -> dict | None:
+    """A newer template version, found by scripts/update_check.py (cached result; no network here).
+    In the session-start hook the same update is announced once (and again after a week)."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import update_check
+        state = update_check.pending(root, mark_announced=hook_mode)
+    except Exception:
+        return None
+    if not state:
+        return None
+    count, new, upd = state.get("count", 0), state.get("add", 0), state.get("update", 0)
+    return item("update", "Нова версія AI LAB", "info",
+                f"У шаблоні є оновлення: {count} файл(ів) (нових {new}, змінених {upd}). Нічого не змінено.",
+                "Скажи «онови AI LAB»: Claude покаже план і застосує його лише після твого «так».")
+
+
 def run_checks(root: Path, hook_mode: bool = False) -> list[dict]:
     gdir = git_dir(root)
     items = [check_session(), check_hooks(root, hook_mode, gdir), check_memory(root, gdir), check_profile(root),
-             check_video(root), check_cloud_environment(root), check_effects(root), check_previews(), check_chrome()]
+             check_video(root), check_cloud_environment(root), check_effects(root), check_previews(), check_chrome(),
+             check_update(root, hook_mode)]
     return [i for i in items if i]
 
 
@@ -291,7 +309,10 @@ def hook_context(items: list[dict]) -> str:
         "інструментів (mcp__claude-in-chrome__*), а не за цим звітом; якщо їх немає в чаті на комп'ютері, "
         "підкажи людині одну дію: написати /chrome і повторити запит. Не обіцяй того, що тут позначено як недоступне.\n"
         "Пункт «Окреме середовище «AI LAB»» не згадуй на старті: запропонуй його один раз, коли людина вперше "
-        "береться за монтаж у такому чаті, за 00-START-HERE/CLOUD-ENVIRONMENT_UA.md (розділ «Для Claude»)."
+        "береться за монтаж у такому чаті, за 00-START-HERE/CLOUD-ENVIRONMENT_UA.md (розділ «Для Claude»).\n"
+        "Пункт «Нова версія AI LAB» (якщо є): у першій відповіді цього чату додай наприкінці один короткий рядок "
+        "українською: є нова версія AI LAB (скільки файлів) і можна сказати «онови AI LAB». Нічого не оновлюй без "
+        "«так» людини й не повторюй цей рядок у наступних відповідях."
     )
 
 
