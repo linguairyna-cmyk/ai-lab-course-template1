@@ -138,6 +138,24 @@ def check_memory(root: Path, gdir: Path | None) -> dict:
                 "Якщо новий чат тебе не пам'ятає — фраза «Увімкни мою пам'ять AI LAB».")
 
 
+def check_client(root: Path) -> dict | None:
+    """Multi-client mode (ai-lab-clients.json): whose profile this chat holds. None when the mode is off."""
+    path = root / "ai-lab-clients.json"
+    if not path.is_file():
+        return None
+    title = "Клієнт"
+    clients = read_json(path).get("clients")
+    if not isinstance(clients, dict) or not clients:
+        return item("client", title, "fail", "Файл ai-lab-clients.json пошкоджений: пам'ять клієнтів не запускається.",
+                    'Потрібен вигляд {"clients": {"anna": "Анна"}} (00-START-HERE/MULTIPLE-CLIENTS_UA.md).')
+    owner = read_json(root / ".user-profile" / ".memory-state.json").get("client")
+    if owner in clients:
+        return item("client", title, "ok", f"{clients[owner] or owner} ({owner}): у цьому чаті профіль саме цього клієнта.")
+    names = ", ".join(f"{cid} ({name})" for cid, name in clients.items())
+    return item("client", title, "warn", "Режим кількох клієнтів: клієнта в цьому чаті ще не названо, профіль не відновлено.",
+                f"Запусти python3 scripts/memory.py sync --client <ім'я> з Project instructions цього клієнта. Клієнти: {names}.")
+
+
 def check_profile(root: Path) -> dict:
     status = read_json(root / ".user-profile" / "onboarding-status.json")
     title = "Особистий профіль"
@@ -279,7 +297,7 @@ def check_update(root: Path, hook_mode: bool) -> dict | None:
 
 def run_checks(root: Path, hook_mode: bool = False) -> list[dict]:
     gdir = git_dir(root)
-    items = [check_session(), check_hooks(root, hook_mode, gdir), check_memory(root, gdir), check_profile(root),
+    items = [check_session(), check_hooks(root, hook_mode, gdir), check_memory(root, gdir), check_client(root), check_profile(root),
              check_video(root), check_cloud_environment(root), check_effects(root), check_previews(), check_chrome(),
              check_update(root, hook_mode)]
     return [i for i in items if i]

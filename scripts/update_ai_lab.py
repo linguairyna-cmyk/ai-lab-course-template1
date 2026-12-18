@@ -9,6 +9,7 @@
 Ніколи не чіпає:
   - .user-profile/ (особисті дані), .env*, .git/
   - PROJECTS/ (власні проєкти), крім PROJECTS/README.md і PROJECTS/_TEMPLATES/
+  - ai-lab-clients.json (список клієнтів у режимі кількох клієнтів)
   - PERSONAL-PROFILES/: оновлюються лише README.md і файли *.template.*;
     особисті довідники й правила («запам'ятай») залишаються як є
 
@@ -63,6 +64,8 @@ def is_protected(rel: str) -> bool:
     if parts[0] == "PERSONAL-PROFILES":
         name = parts[-1]
         return not (rel == "PERSONAL-PROFILES/README.md" or ".template." in name)
+    if rel == "ai-lab-clients.json":
+        return True  # список клієнтів людини (00-START-HERE/MULTIPLE-CLIENTS_UA.md)
     if rel == MANIFEST:
         return True  # записується окремо після оновлення
     return False

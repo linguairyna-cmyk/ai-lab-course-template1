@@ -20,6 +20,13 @@ Safety rules (also in CLAUDE.md):
   * never saves into a public repository (checked through the GitHub API, cached for a day);
   * AI_LAB_MEMORY=off switches everything off.
 
+Several clients in one repository (multi-client mode): when the repository root holds
+``ai-lab-clients.json`` (``{"clients": {"anna": "Анна", ...}}``), every client has its own branch
+``ai-lab-memory-<id>`` and the script refuses to run until a client is named
+(``--client <id>`` or ``AI_LAB_CLIENT``). It also refuses to save a local profile that was
+restored for another client (or for nobody): a wrong or forgotten name stops the sync instead
+of mixing two people's profiles. Without the file nothing changes (one person, ``ai-lab-memory``).
+
 Merging: three-way per file against the snapshot of the last sync
 (.user-profile/.memory-state.json). A file changed in only one place wins; if both this chat and
 another chat changed the same file, this chat's version is kept and the other one is saved next
@@ -43,7 +50,11 @@ from pathlib import Path
 
 PROFILE_DIR = ".user-profile"
 STATE_FILE = ".memory-state.json"
-BRANCH = os.environ.get("AI_LAB_MEMORY_BRANCH", "ai-lab-memory")
+DEFAULT_BRANCH = os.environ.get("AI_LAB_MEMORY_BRANCH", "ai-lab-memory")
+BRANCH = DEFAULT_BRANCH  # set per run by resolve_client()
+CLIENTS_FILE = "ai-lab-clients.json"
+CLIENT_PREFIX = "ai-lab-memory-"
+CLIENT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 REMOTE = os.environ.get("AI_LAB_MEMORY_REMOTE", "origin")
 LOCAL_REF = "refs/ai-lab/memory"
 TREE_PREFIX = "profile/"
@@ -213,6 +224,69 @@ def visibility(root: Path, slug: str | None) -> str:
     return result
 
 
+# ── clients (several people in one repository) ────────────────────────────────
+
+def load_clients(root: Path) -> dict[str, str] | None:
+    """Clients of multi-client mode (id → display name), or None when the mode is off.
+
+    A broken file never falls back to the single-person branch: that would mix profiles."""
+    path = root / CLIENTS_FILE
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        clients = data["clients"]
+        if not isinstance(clients, dict) or not clients:
+            raise ValueError
+    except (OSError, ValueError, KeyError, TypeError):
+        raise MemoryError_(f"Файл {CLIENTS_FILE} пошкоджений: пам'ять не запущено, щоб не змішати профілі клієнтів. "
+                           'Потрібен вигляд {"clients": {"anna": "Анна"}}.')
+    bad = [cid for cid in clients if not isinstance(cid, str) or not CLIENT_ID_RE.match(cid)]
+    if bad:
+        raise MemoryError_(f"У {CLIENTS_FILE} неправильне ім'я клієнта: {', '.join(map(str, bad))}. "
+                           "Лише малі латинські літери, цифри й дефіс, наприклад «anna».")
+    return {cid: str(name or cid) for cid, name in clients.items()}
+
+
+def resolve_client(root: Path, client: str | None) -> tuple[str, str | None, str | None]:
+    """Branch, client id and display name for this run; raises when the client is missing or unknown."""
+    global BRANCH
+    clients = load_clients(root)
+    client = (client or os.environ.get("AI_LAB_CLIENT") or "").strip().lower() or None
+    if clients is None:
+        if client:
+            raise MemoryError_(f"Названо клієнта «{client}», але режим кількох клієнтів не ввімкнено "
+                               f"(у корені немає {CLIENTS_FILE}). Пам'ять не запущено.")
+        BRANCH = DEFAULT_BRANCH
+        return BRANCH, None, None
+    listed = ", ".join(f"{cid} ({name})" for cid, name in clients.items())
+    if not client:
+        raise MemoryError_("Увімкнено режим кількох клієнтів: пам'ять не запускається, доки не названо клієнта. "
+                           f"Запусти: python3 scripts/memory.py sync --client <ім'я>. Клієнти: {listed}.")
+    if client not in clients:
+        raise MemoryError_(f"Клієнта «{client}» немає в {CLIENTS_FILE}. Пам'ять не запущено. Клієнти: {listed}.")
+    BRANCH = CLIENT_PREFIX + client
+    return BRANCH, client, clients[client]
+
+
+def check_owner(root: Path, state: dict, has_files: bool, client: str | None, adopt: bool) -> None:
+    """Refuse to sync a local profile that belongs to someone else (multi-client mode only)."""
+    if client is None or not has_files:
+        return
+    owner = state.get("client")
+    if owner == client:
+        return
+    if owner is None and adopt:
+        return
+    if owner is None:
+        raise MemoryError_(f"У папці {PROFILE_DIR}/ є профіль, але не відомо, чий він. Нічого не збережено. "
+                           f"Якщо це точно профіль клієнта «{client}», запусти sync --client {client} --adopt; "
+                           "якщо ні — почни нову розмову в проєкті потрібного клієнта.")
+    raise MemoryError_(f"У папці {PROFILE_DIR}/ профіль клієнта «{owner}», а названо «{client}». "
+                       "Нічого не збережено й не відновлено, щоб не змішати профілі. "
+                       "Почни нову розмову в проєкті потрібного клієнта.")
+
+
 # ── local profile ──────────────────────────────────────────────────────────────
 
 def profile_files(root: Path) -> tuple[dict[str, bytes], list[str]]:
@@ -255,10 +329,10 @@ def load_state(root: Path) -> dict:
     return {"commit": None, "files": {}}
 
 
-def save_state(root: Path, commit: str | None, files: dict[str, str]) -> None:
+def save_state(root: Path, commit: str | None, files: dict[str, str], client: str | None = None) -> None:
     base = root / PROFILE_DIR
     base.mkdir(exist_ok=True)
-    (base / STATE_FILE).write_text(json.dumps({"commit": commit, "branch": BRANCH, "files": files,
+    (base / STATE_FILE).write_text(json.dumps({"commit": commit, "branch": BRANCH, "client": client, "files": files,
                                                "synced": datetime.now().isoformat(timespec="seconds")},
                                               ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -337,12 +411,16 @@ def merge(base: dict[str, str], local: dict[str, str], remote: dict[str, str]) -
     return result, conflicts
 
 
-def sync(root: Path, if_changed: bool = False, push: bool = True) -> dict:
+def sync(root: Path, if_changed: bool = False, push: bool = True, client: str | None = None,
+         adopt: bool = False) -> dict:
     report: dict = {"ok": True, "restored": [], "saved": [], "deleted": [], "skipped": [], "conflicts": [],
                     "message": ""}
     if os.environ.get("AI_LAB_MEMORY", "").lower() in {"off", "0", "false", "no"}:
         report["message"] = "Пам'ять вимкнено (AI_LAB_MEMORY=off)."
         return report
+    _branch, client, client_name = resolve_client(root, client)
+    if client:
+        report["client"] = f"{client_name} ({client})"
     if not is_git_repo(root):
         report["message"] = "Не git-репозиторій — пам'ять не підключена."
         return report
@@ -354,7 +432,8 @@ def sync(root: Path, if_changed: bool = False, push: bool = True) -> dict:
     local_bytes, skipped = profile_files(root)
     report["skipped"] = skipped
     state = load_state(root)
-    base = state["files"]
+    check_owner(root, state, bool(local_bytes), client, adopt)
+    base = state["files"] if state.get("client") == client else {}
     local = {path: hash_blob(root, data, write=False) for path, data in local_bytes.items()}
     if if_changed and local == base:
         return report
@@ -394,9 +473,9 @@ def sync(root: Path, if_changed: bool = False, push: bool = True) -> dict:
                 report["deleted"].append(path)
 
     if push or merged == remote:
-        save_state(root, commit, merged)
+        save_state(root, commit, merged, client)
     else:  # pull-only: remember what the branch holds so local edits are still saved later
-        save_state(root, remote_commit, remote)
+        save_state(root, remote_commit, remote, client)
     return report
 
 
@@ -423,13 +502,14 @@ def push_with_retry(root: Path, base: dict[str, str], local: dict[str, str], par
     raise MemoryError_("не вдалося зберегти пам'ять: гілку одночасно змінює інший чат, спробуй ще раз")
 
 
-def status(root: Path) -> dict:
+def status(root: Path, client: str | None = None) -> dict:
+    _branch, client, _name = resolve_client(root, client)
     local_bytes, skipped = profile_files(root)
     state = load_state(root)
     local = {p: hash_blob(root, d, write=False) for p, d in local_bytes.items()} if is_git_repo(root) else {}
     changed = sorted(p for p in local if state["files"].get(p) != local[p])
     deleted = sorted(p for p in state["files"] if p not in local)
-    return {"ok": True, "branch": BRANCH, "last_commit": state.get("commit"), "synced": state.get("synced"),
+    return {"ok": True, "branch": BRANCH, "client": client, "profile_client": state.get("client"), "last_commit": state.get("commit"), "synced": state.get("synced"),
             "changed": changed, "deleted": deleted, "skipped": skipped, "files": len(local)}
 
 
@@ -458,6 +538,9 @@ def hook_output(root: Path, mode: str, report: dict) -> dict | None:
             pass
     lines = []
     if mode == "session-start":
+        if report.get("client"):
+            lines.append(f"[AI LAB — КЛІЄНТ] Цей чат працює з профілем клієнта {report['client']} "
+                         f"(гілка «{BRANCH}»). Назви клієнта людині в першій відповіді.")
         if report["restored"]:
             lines.append(f"[AI LAB — ПАМ'ЯТЬ] Профіль відновлено з приватної гілки «{BRANCH}»: "
                          f"{len(report['restored'])} файл(ів). Працюй із .user-profile/ як зазвичай; "
@@ -507,6 +590,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--hook", choices=["session-start", "stop"], help="hook mode: never fails, prints hook JSON")
     parser.add_argument("--with-env-check", action="store_true",
                         help="session-start hook: run scripts/env_check.py after the sync and add its report")
+    parser.add_argument("--client", help="multi-client mode: the client whose profile this chat works with")
+    parser.add_argument("--adopt", action="store_true",
+                        help="multi-client mode: claim an unmarked local profile for --client (never a profile of another client)")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     root = Path(args.root).resolve()
@@ -517,7 +603,7 @@ def main(argv: list[str] | None = None) -> int:
         except OSError:
             pass
         try:
-            report = sync(root, if_changed=args.if_changed, push=not args.no_push)
+            report = sync(root, if_changed=args.if_changed, push=not args.no_push, client=args.client)
         except Exception as exc:  # a hook must never break the chat
             report = {"ok": False, "message": str(exc), "restored": [], "saved": [], "deleted": [],
                       "skipped": [], "conflicts": []}
@@ -536,7 +622,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        report = status(root) if args.command == "status" else sync(root, args.if_changed, not args.no_push)
+        report = (status(root, args.client) if args.command == "status"
+                  else sync(root, args.if_changed, not args.no_push, args.client, args.adopt))
     except MemoryError_ as exc:
         report = {"ok": False, "message": str(exc)}
     if args.json:
