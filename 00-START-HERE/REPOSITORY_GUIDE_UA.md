@@ -426,6 +426,7 @@ GitHub Actions перевіряє код і синтетичний рендер,
 
 - `check_repo.py` — перевірка посилань, Skills, JSON, реєстру, лічильників і приватності (без медіа, секретів, особистих посилань).
 - `update_ai_lab.py` — оновлення власної копії AI LAB з шаблону (Skill `ai-lab-update`, інструкція `00-START-HERE/UPDATE-AI-LAB_UA.md`). За замовчуванням лише показує план. Не чіпає `.user-profile/`, `PROJECTS/` і особисті правила, а системні файли, змінені людиною, не перезаписує без `--force`.
+- `clients.py` — режим кількох клієнтів: додає клієнта в `ai-lab-clients.json` і видає текст для Project instructions його проєкту (`00-START-HERE/MULTIPLE-CLIENTS_UA.md`). Нічого не комітить і не надсилає.
 - `prototype_check.mjs` — Prototype Check для App Builder і Website Builder. Відкриває прототип у браузері на телефоні (375 px) і desktop (1280 px), обходить сторінки й екрани, перевіряє мову, title, description, заголовки, alt, підписи полів, назви кнопок, посилання й якорі, горизонтальний скрол, помилки JavaScript, контраст тексту, розмір кнопок і секрети в коді. Записує `report.md` і скриншоти в `prototype-check-output/`. Режим `--release` для перевірки перед production. Потрібен Node.js і Playwright (у хмарній сесії Claude Code вже є). Не замінює Lighthouse та ручну перевірку доступності.
 
 ---
