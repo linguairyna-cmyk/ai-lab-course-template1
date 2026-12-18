@@ -112,6 +112,18 @@ class EnvCheckTests(unittest.TestCase):
         (self.root / "models" / "yunet-abc.onnx").write_bytes(b"x")
         self.assertEqual(by_key(ec.run_checks(self.root))["effects"]["status"], "ok")
 
+    def test_client_item_only_in_clients_mode(self):
+        self.assertIsNone(ec.check_client(self.root))
+        (self.root / "ai-lab-clients.json").write_text(json.dumps({"clients": {"anna": "Анна"}}), encoding="utf-8")
+        self.assertEqual(ec.check_client(self.root)["status"], "warn")
+        (self.root / ".user-profile").mkdir()
+        (self.root / ".user-profile" / ".memory-state.json").write_text(json.dumps({"client": "anna"}), encoding="utf-8")
+        item = ec.check_client(self.root)
+        self.assertEqual(item["status"], "ok")
+        self.assertIn("Анна", item["detail"])
+        (self.root / "ai-lab-clients.json").write_text("{}", encoding="utf-8")
+        self.assertEqual(ec.check_client(self.root)["status"], "fail")
+
     def test_human_report_is_ukrainian_and_offline(self):
         report = ec.human_report(ec.run_checks(self.root))
         self.assertIn("Що працює в цій сесії", report)

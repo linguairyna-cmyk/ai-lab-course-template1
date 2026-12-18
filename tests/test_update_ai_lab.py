@@ -61,6 +61,9 @@ class UpdateTests(unittest.TestCase):
         self.v2 = write(self.tmp / "v2", v2)
         (self.v2 / u.MANIFEST).write_text(json.dumps(u.build_manifest(self.v2, "v2")), encoding="utf-8")
 
+    def test_clients_list_is_protected(self):
+        self.assertTrue(u.is_protected("ai-lab-clients.json"))
+
     def test_plan_classifies_changes(self):
         plan = u.plan_update(self.local, self.v2)
         self.assertEqual(plan["add"], ["docs/new.md"])

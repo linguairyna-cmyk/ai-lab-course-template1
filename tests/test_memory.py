@@ -197,6 +197,103 @@ class MemoryTest(unittest.TestCase):
         self.assertIn("тимчасово", mod.explain(err))
         self.assertFalse(mod.is_transient("! [rejected] non-fast-forward"))
 
+    # ── several clients in one repository ─────────────────────────────────────
+
+    def clients_on(self, root, clients=None):
+        (root / "ai-lab-clients.json").write_text(json.dumps({"clients": clients or {"anna": "Анна", "olena": "Олена"}},
+                                                             ensure_ascii=False), encoding="utf-8")
+
+    def client_branch_files(self, client):
+        out = subprocess.run(["git", "--git-dir", str(self.remote), "ls-tree", "-r", "--name-only",
+                              f"ai-lab-memory-{client}"], capture_output=True, text=True)
+        return set(out.stdout.split()) if out.returncode == 0 else set()
+
+    def test_clients_mode_refuses_without_a_client(self):
+        a = self.clone("a")
+        self.clients_on(a)
+        self.write(a, "voice.md", "голос")
+        result = self.run_memory(a, "sync")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("не названо клієнта", result.stdout)
+        self.assertEqual(self.branch_files(), set())
+        self.assertEqual(self.client_branch_files("anna"), set())
+
+    def test_clients_mode_refuses_an_unknown_client(self):
+        a = self.clone("a")
+        self.clients_on(a)
+        result = self.run_memory(a, "sync", "--client", "anya")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("немає в ai-lab-clients.json", result.stdout)
+
+    def test_client_named_without_clients_mode_is_refused(self):
+        a = self.clone("a")
+        self.write(a, "voice.md", "голос")
+        result = self.run_memory(a, "sync", "--client", "anna")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.branch_files(), set())
+
+    def test_broken_clients_file_never_falls_back_to_the_shared_branch(self):
+        a = self.clone("a")
+        (a / "ai-lab-clients.json").write_text("{не json", encoding="utf-8")
+        self.write(a, "voice.md", "голос")
+        result = self.run_memory(a, "sync", extra_env={"AI_LAB_CLIENT": "anna"})
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(self.branch_files(), set())
+
+    def test_each_client_gets_own_branch_and_profile(self):
+        a = self.clone("a")
+        self.clients_on(a)
+        self.assertEqual(self.run_memory(a, "sync", "--client", "anna").returncode, 0)  # chat start: empty profile
+        self.write(a, "voice.md", "голос Анни")
+        self.assertEqual(self.run_memory(a, "sync", "--client", "anna").returncode, 0)
+        b = self.clone("b")
+        self.clients_on(b)
+        self.run_memory(b, "sync", "--client", "olena")
+        self.write(b, "voice.md", "голос Олени")
+        self.assertEqual(self.run_memory(b, "sync", "--client", "olena").returncode, 0)
+        self.assertEqual(self.client_branch_files("anna"), {"README.md", "profile/voice.md"})
+        self.assertEqual(self.branch_files(), set())
+        c = self.clone("c")
+        self.clients_on(c)
+        result = self.run_memory(c, "sync", "--hook", "session-start", extra_env={"AI_LAB_CLIENT": "olena"})
+        self.assertEqual(self.read(c, "voice.md"), "голос Олени")
+        self.assertIn("Олена", json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"])
+
+    def test_profile_of_another_client_is_never_saved(self):
+        a = self.clone("a")
+        self.clients_on(a)
+        self.assertEqual(self.run_memory(a, "sync", "--client", "anna").returncode, 0)  # chat start: empty profile
+        self.write(a, "voice.md", "голос Анни")
+        self.assertEqual(self.run_memory(a, "sync", "--client", "anna").returncode, 0)
+        result = self.run_memory(a, "sync", "--client", "olena")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("профіль клієнта «anna»", result.stdout)
+        self.assertEqual(self.client_branch_files("olena"), set())
+        self.assertEqual(self.read(a, "voice.md"), "голос Анни")
+
+    def test_unmarked_profile_needs_adopt(self):
+        a = self.clone("a")
+        self.clients_on(a)
+        self.write(a, "voice.md", "голос")
+        result = self.run_memory(a, "sync", "--client", "anna")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("не відомо, чий", result.stdout)
+        self.assertEqual(self.run_memory(a, "sync", "--client", "anna", "--adopt").returncode, 0)
+        self.assertEqual(self.client_branch_files("anna"), {"README.md", "profile/voice.md"})
+
+    def test_hook_without_client_restores_nothing(self):
+        a = self.clone("a")
+        self.clients_on(a)
+        self.run_memory(a, "sync", "--client", "anna")
+        self.write(a, "voice.md", "голос Анни")
+        self.run_memory(a, "sync", "--client", "anna")
+        b = self.clone("b")
+        self.clients_on(b)
+        result = self.run_memory(b, "sync", "--hook", "session-start")
+        self.assertEqual(result.returncode, 0)
+        self.assertFalse((b / ".user-profile" / "voice.md").exists())
+        self.assertIn("не названо клієнта", result.stdout)
+
     def test_settings_register_both_hooks(self):
         settings = json.loads((SCRIPT.parent.parent / ".claude" / "settings.json").read_text(encoding="utf-8"))
         start = settings["hooks"]["SessionStart"][0]["hooks"][0]["command"]
