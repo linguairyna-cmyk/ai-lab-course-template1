@@ -15,6 +15,8 @@ AI LAB — простір, де викладачі, експерти й авто
 
 Якщо автоматичний hook не підтримується поточним режимом, введи /onboarding вручну або скористайся інструкцією з 00-START-HERE/START_CLAUDE_CODE_UA.md.
 
+У Projects (Beta) Claude Code автоматичні кроки не запускаються, тому вітання саме там не з'явиться. Що вставити в Project instructions — у розділі «Якщо працюєш у Projects (Beta) у Claude Code» файлу `00-START-HERE/START_CLAUDE_CODE_UA.md`.
+
 ## Основні можливості
 
 | Напрямок | Що можна зробити | Як попросити |
