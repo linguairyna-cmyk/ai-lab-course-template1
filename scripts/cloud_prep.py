@@ -83,14 +83,23 @@ def start(root: Path) -> dict:
                "p = sys.argv[2]\n"
                "try:\n    s = json.load(open(p))\nexcept Exception:\n    s = {}\n"
                "s.update(exit=int(sys.argv[1]), finished=time.time())\n"
-               "json.dump(s, open(p, 'w'))\n"
+               "import os\n"
+               "json.dump(s, open(p + '.tmp', 'w'))\n"
+               "os.replace(p + '.tmp', p)\n"
                "PY\n")
     with open(log_file, "w", encoding="utf-8") as log:
         proc = subprocess.Popen(["bash", "-c", wrapper], cwd=root, stdin=subprocess.DEVNULL, stdout=log,
                                 stderr=subprocess.STDOUT, start_new_session=True,
                                 env={**os.environ, CHILD_ENV: "1"})
     state = {"pid": proc.pid, "started": time.time()}
-    state_file.write_text(json.dumps(state), encoding="utf-8")
+    # A fast run may already have recorded its exit code: keep it. Both sides replace the file atomically,
+    # so a reader never sees it half-written (an empty read used to look like «not_started»).
+    finished = env_check.read_json(state_file)
+    if "exit" in finished:
+        state.update(exit=finished["exit"], finished=finished.get("finished"))
+    tmp = state_file.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state), encoding="utf-8")
+    os.replace(tmp, state_file)
     return {**state, "status": "running", "log": str(log_file)}
 
 
