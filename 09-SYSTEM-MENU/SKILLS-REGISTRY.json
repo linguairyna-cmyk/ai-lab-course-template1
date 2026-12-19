@@ -217,7 +217,12 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Аналіз уже опублікованого контенту",
-      "triggers": [],
+      "triggers": [
+        "аудит рілсів",
+        "розбери мої рілси",
+        "що спрацювало з моїх рілсів",
+        "аудит мого акаунта"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -227,7 +232,12 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Підписи та хештеги",
-      "triggers": [],
+      "triggers": [
+        "підпис до поста",
+        "підпис до рілса",
+        "кепшн",
+        "caption"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -247,7 +257,11 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Коментарі до чужих публікацій",
-      "triggers": [],
+      "triggers": [
+        "прокоментуй пост",
+        "коментар під чужим постом",
+        "коментарі в чужих акаунтах"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -257,7 +271,12 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Сценарії DM (лише чернетки, без надсилання)",
-      "triggers": [],
+      "triggers": [
+        "директ",
+        "дм",
+        "повідомлення в директ",
+        "розсилка в директ"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -267,7 +286,12 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Локальна евристика очищення тексту від AI-кліше",
-      "triggers": [],
+      "triggers": [
+        "ознаки ші",
+        "звучить як ші",
+        "олюднити текст",
+        "прибери штучність"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -277,7 +301,11 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Тижневий план публікацій",
-      "triggers": [],
+      "triggers": [
+        "що постити цього тижня",
+        "тиждень в інстаграм",
+        "розклад постів на тиждень"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -287,7 +315,14 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Аудит профілю за рубрикою",
-      "triggers": [],
+      "triggers": [
+        "аудит профілю",
+        "аудит мого профілю",
+        "оціни профіль",
+        "оціни мій профіль",
+        "біо",
+        "шапка профілю"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -297,7 +332,16 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Сценарій Reels, хуки, таймінг",
-      "triggers": [],
+      "triggers": [
+        "сценарій рілса",
+        "сценарій reels",
+        "хук",
+        "хуки",
+        "хуків",
+        "оціни хук",
+        "оцінка хука",
+        "тригерність"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -307,7 +351,11 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Відповіді на коментарі (лише чернетки)",
-      "triggers": [],
+      "triggers": [
+        "відповідай на коментарі",
+        "відповіді на коментарі",
+        "відповісти на коментарі"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -317,7 +365,14 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Довгий матеріал → короткий контент",
-      "triggers": [],
+      "triggers": [
+        "з подкасту",
+        "з ефіру",
+        "з вебінару",
+        "з ютуб-відео",
+        "з одного відео кілька рілсів",
+        "перероби в рілси"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -327,7 +382,11 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Послідовність Stories",
-      "triggers": [],
+      "triggers": [
+        "сторіс",
+        "stories",
+        "сторіз"
+      ],
       "route_via": "instagram-content"
     },
     {
@@ -337,7 +396,13 @@
       "user_facing_command": false,
       "source": "Instagram Agent (upstream, MIT) — 02-INSTAGRAM-AGENT/SOURCE_PROVENANCE.md",
       "purpose": "Swipe file сильних Reels у ніші",
-      "triggers": ["що заходить у ніші", "вірусні рілси", "що зараз працює в рілсах", "свайп-файл рілсів", "тренди в рілсах"],
+      "triggers": [
+        "що заходить у ніші",
+        "вірусні рілси",
+        "що зараз працює в рілсах",
+        "свайп-файл рілсів",
+        "тренди в рілсах"
+      ],
       "route_via": "instagram-content"
     },
     {
