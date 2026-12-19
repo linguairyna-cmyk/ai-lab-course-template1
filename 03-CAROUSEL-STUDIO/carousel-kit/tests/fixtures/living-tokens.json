@@ -1,0 +1,122 @@
+{
+  "$comment": "ДЕМО-параметри для тестів перевірок живості й кольорів. Не чиясь дизайн-система.",
+  "status": "demo",
+  "version": "1.0",
+  "canvas": {
+    "preset": "4:5"
+  },
+  "colors": {
+    "background": "#F4EFE8",
+    "surface": "#FBFAF7",
+    "text": "#1E1A16",
+    "muted": "#5B5249",
+    "accent": "#9C3F1E",
+    "accent_text": "#FBFAF7"
+  },
+  "fonts": {
+    "heading": {
+      "family": "DejaVu Serif",
+      "weight": 700,
+      "file": ""
+    },
+    "body": {
+      "family": "DejaVu Sans",
+      "weight": 400,
+      "file": ""
+    },
+    "script": null
+  },
+  "type_scale": {
+    "cover_title": 92,
+    "title": 66,
+    "body": 44,
+    "body_min": 40,
+    "label": 26,
+    "min": 24
+  },
+  "spacing": {
+    "safe_left": 90,
+    "safe_right": 90,
+    "safe_top": 90,
+    "safe_bottom": 100,
+    "gap": 32,
+    "radius": 24
+  },
+  "photo": {
+    "overlay": "#1E1A16",
+    "overlay_opacity": 0.55,
+    "text_on_photo": "#FBFAF7"
+  },
+  "limits": {
+    "cover": {
+      "label": 30,
+      "title": 60,
+      "subtitle": 110
+    },
+    "text": {
+      "title": 60,
+      "body": 330
+    },
+    "list": {
+      "title": 60,
+      "items": 5,
+      "item": 90
+    },
+    "quote": {
+      "quote": 220,
+      "author": 40
+    },
+    "compare": {
+      "title": 60,
+      "left_label": 20,
+      "right_label": 20,
+      "left": 160,
+      "right": 160
+    },
+    "cta": {
+      "title": 70,
+      "body": 160,
+      "action": 40
+    },
+    "photo-cover": {
+      "label": 30,
+      "title": 60,
+      "subtitle": 110
+    },
+    "photo-card": {
+      "title": 60,
+      "body": 260
+    },
+    "photo-split": {
+      "label": 30,
+      "title": 60,
+      "body": 260
+    }
+  },
+  "brand": {
+    "handle": "@demo.handle",
+    "show_counter": true
+  },
+  "color_rules": {
+    "families": {
+      "accent": [
+        "#9C3F1E"
+      ],
+      "dark": [
+        "#1E1A16",
+        "#5B5249"
+      ]
+    },
+    "forbidden_pairs": [
+      [
+        "accent",
+        "dark"
+      ]
+    ],
+    "accent_moments_max": 1,
+    "max_dark_run": 2
+  },
+  "layout_rules": {
+    "line_max": 30
+  }
+}

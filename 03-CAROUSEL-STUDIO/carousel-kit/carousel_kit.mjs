@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
 import { PRESETS, SLIDE_TYPES, PHOTO_TYPES, plainLength, slideHtml, focusPosition } from "./templates/templates.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -40,6 +41,78 @@ const SERIF_COVER_NUMBER_MIN = 200;
 const CONTRAST_SERIF_RE = "playfair|cormorant|bodoni|didot|prata|abril|dm serif|gilda|yeseva|rozha|marcellus|cinzel|tenor";
 // Службові знаки, які не мають бути видимі на слайді: HTML-сутності, шаблонні поля, \u-коди, теги.
 export const SERVICE_MARK_RE = String.raw`&(?:[a-zA-Z]{2,8}|#\d{2,5}|#x[0-9a-fA-F]{2,5});|\{\{[^{}]{0,40}\}\}|\{(?:NB|nbsp|NBSP|shy)\}|\\u[0-9a-fA-F]{4}|<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s[^<>]*)?>`;
+
+// Мітки-шаблони над блоками, з яких слайд виглядає як шаблон ШІ.
+export const TEMPLATE_LABEL_RE = String.raw`^(приклад|порада|важливо|лайфхак|факт|помилка|правильно|неправильно|було|стало|висновок|підсумок|як зробити|крок\s*\d+|tip|example|step\s*\d+)\s*[:!.]?$`;
+const FAMILY_TOLERANCE = 40;
+const DARK_LUMA = 0.3;        // середня яскравість слайда, нижче якої він темний (для ритму кольорів) // відстань у RGB, у межах якої колір належить до кольору дизайн-системи
+
+// Правила розміщення тексту й композиції: необов'язкові поля tokens.layout_rules, інакше — типові значення.
+export function layoutRules(tokens) {
+  const r = tokens.layout_rules || {};
+  return {
+    line_max: Number(r.line_max) > 0 ? Number(r.line_max) : 42,
+    line_min: Number(r.line_min) > 0 ? Number(r.line_min) : 12,
+    center_max_lines: Number(r.center_max_lines) > 0 ? Number(r.center_max_lines) : 3,
+    short_words: Array.isArray(r.short_words) ? r.short_words : ["і", "й", "у", "в", "а", "о", "з", "та", "не"],
+    centered_share_max: Number(r.centered_share_max) > 0 ? Number(r.centered_share_max) : 0.5,
+    require_hand: r.require_hand !== false,
+  };
+}
+
+// Правила кольорів: необов'язкові поля tokens.color_rules. Без них — лише загальні перевірки
+// (кількість акцентів, одна фраза — один колір, ритм темних слайдів); заборонені пари — тільки з дизайн-системи людини.
+export function colorRulesOf(tokens) {
+  const r = tokens.color_rules || {};
+  return {
+    families: r.families && typeof r.families === "object" ? r.families : {},
+    forbidden_pairs: Array.isArray(r.forbidden_pairs) ? r.forbidden_pairs : [],
+    accent_moments_max: Number(r.accent_moments_max) >= 0 && r.accent_moments_max !== undefined ? Number(r.accent_moments_max) : 2,
+    max_dark_run: Number(r.max_dark_run) > 0 ? Number(r.max_dark_run) : 2,
+    dark_share_max: Number(r.dark_share_max) > 0 ? Number(r.dark_share_max) : null,
+    pure_black_white: ["off", "warn", "fail"].includes(r.pure_black_white) ? r.pure_black_white : "warn",
+  };
+}
+
+// Середня відносна яскравість PNG (0 — чорний, 1 — білий), вибірка кожного 4-го пікселя.
+async function meanLumaInPage({ b64 }) {
+  const img = new Image();
+  img.src = `data:image/png;base64,${b64}`;
+  await img.decode();
+  const cv = document.createElement("canvas");
+  cv.width = Math.ceil(img.width / 4); cv.height = Math.ceil(img.height / 4);
+  const ctx = cv.getContext("2d");
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  let sum = 0;
+  for (let k = 0; k < d.length; k += 4) sum += 0.2126 * lin(d[k]) + 0.7152 * lin(d[k + 1]) + 0.0722 * lin(d[k + 2]);
+  return sum / (d.length / 4);
+}
+
+// Обличчя на знімках слайдів (без тексту) — через модель YuNet із тулкіта відео. Немає OpenCV чи моделі — ready:false.
+function detectFaces(pngs) {
+  const script = path.join(HERE, "face_check.py");
+  const venv = path.resolve(HERE, "..", "..", "VIDEO-EDITING-TOOLKIT", ".venv", "bin", "python");
+  for (const py of [process.env.CAROUSEL_FACE_PYTHON, venv, "python3"].filter(Boolean)) {
+    if (py.includes(path.sep) && !fs.existsSync(py)) continue;
+    const res = spawnSync(py, [script, ...pngs], { encoding: "utf8", timeout: 120000 });
+    if (res.status !== 0 || !res.stdout) continue;
+    try {
+      const out = JSON.parse(res.stdout);
+      if (out.ready) return out;
+      var reason = out.reason;
+    } catch { /* спробувати інший Python */ }
+  }
+  return { ready: false, reason: reason || "немає OpenCV або моделі облич; її ставить setup_cloud_environment.sh" };
+}
+export const padFace = (f) => ({ x: f.x - 0.15 * f.w, y: f.y - 0.3 * f.h, w: f.w * 1.3, h: f.h * 1.5 });
+export function overlapShare(face, rect) {
+  const w = Math.min(face.x + face.w, rect.x + rect.w) - Math.max(face.x, rect.x);
+  const h = Math.min(face.y + face.h, rect.y + rect.h) - Math.max(face.y, rect.y);
+  return w > 0 && h > 0 ? (w * h) / (face.w * face.h) : 0;
+}
+
 const TITLE_SELECTOR = "h1, h2, [data-role='title']";
 
 const BODY_SELECTOR = "p, li, [data-role='body']";
@@ -106,6 +179,16 @@ export function validateTokens(tokens) {
   }
   const op = tokens.photo?.overlay_opacity;
   if (op !== undefined && !(op >= 0 && op <= 1)) problems.push("photo.overlay_opacity: число від 0 до 1");
+  const cr = tokens.color_rules;
+  if (cr) {
+    const fams = cr.families || {};
+    for (const [name, list] of Object.entries(fams)) {
+      if (!Array.isArray(list) || !list.every((h) => HEX_RE.test(h))) problems.push(`color_rules.families.${name}: потрібен список HEX-кольорів`);
+    }
+    for (const pair of cr.forbidden_pairs || []) {
+      if (!Array.isArray(pair) || pair.length !== 2 || !pair.every((f) => fams[f])) problems.push(`color_rules.forbidden_pairs: пара ${JSON.stringify(pair)} має складатися з двох назв із color_rules.families ([колір, фон])`);
+    }
+  }
   if (tokens.status !== "approved" && tokens.status !== "demo") {
     warnings.push(`Статус дизайн-системи "${tokens.status || "не вказано"}": це не затверджена версія. Результат — лише чернетка.`);
   }
@@ -452,6 +535,175 @@ function inPageChecks({ safe, minFont, bodyMinFont, bodySel, notBodySel, glyphs,
       issues.push({ level: "FAIL", code: "service_marks", message: `На слайді видно службові знаки: ${[...marks].slice(0, 5).map((m) => `«${m}»`).join(", ")}. Нерозривний пробіл став самим символом (U+00A0), шаблонні поля заповни текстом, теги прибери.` });
     }
 
+    // 5.8 Розміщення тексту: довжина рядка, вирівнювання, короткі слова в кінці рядка.
+    const outermost = (sel) => [...slide.querySelectorAll(sel)].filter((b) => !(b.parentElement && b.parentElement.closest(sel)));
+    const charsOf = (l) => l.words.reduce((s, w) => s + [...w.word].length, 0) + l.words.length - 1;
+    const bodyBlocks = outermost(c.bodySel).filter((b) => !b.closest(c.notBodySel) && !b.closest("[data-mockup], [data-role='mockup']")
+      && parseFloat(getComputedStyle(b).fontSize) >= c.bodyMin * 0.95 && (b.textContent || "").trim());
+    const longLines = [], shortCols = [], justified = [], centred = [];
+    for (const b of bodyBlocks) {
+      const ls = lines(b);
+      if (ls.length < 2) continue;
+      const head = ls.slice(0, -1);
+      if (head.filter((l) => charsOf(l) > c.lineMax).length * 2 >= head.length) longLines.push(`«${snippet(b).slice(0, 30)}» (до ${Math.max(...head.map(charsOf))} знаків)`);
+      const sorted = ls.map(charsOf).sort((p, q) => p - q);
+      if (ls.length >= 3 && sorted[Math.floor(sorted.length / 2)] < c.lineMin) shortCols.push(`«${snippet(b).slice(0, 30)}»`);
+      const align = getComputedStyle(b).textAlign;
+      if (align === "justify") justified.push(`«${snippet(b).slice(0, 30)}»`);
+      if (align === "center" && ls.length > c.centerMaxLines) centred.push(`«${snippet(b).slice(0, 30)}» (${ls.length} рядк.)`);
+    }
+    if (longLines.length) issues.push({ level: "WARN", code: "line_long", message: `Задовгі рядки основного тексту: ${longLines.slice(0, 3).join("; ")}. Зручно читати до ${c.lineMax} знаків у рядку: звузь блок (напр. 760–860 px) або розклади текст у форму.` });
+    if (shortCols.length) issues.push({ level: "WARN", code: "line_short", message: `Дуже вузька колонка (у рядку менше ${c.lineMin} знаків): ${shortCols.slice(0, 3).join("; ")}. Розшир блок.` });
+    if (justified.length) issues.push({ level: "WARN", code: "text_justified", message: `Текст вирівняно по ширині: ${justified.slice(0, 3).join("; ")}. На вузькому слайді це дає рвані проміжки між словами — вирівнюй ліворуч.` });
+    if (centred.length) issues.push({ level: "WARN", code: "text_centred_long", message: `Довгий абзац по центру: ${centred.slice(0, 3).join("; ")}. По центру — лише 1–${c.centerMaxLines} рядки; довший текст вирівнюй ліворуч.` });
+
+    const shortWords = new Set(c.shortWords.map((w) => w.toLowerCase()));
+    const eol = [];
+    for (const b of [...outermost(c.titleSel), ...bodyBlocks]) {
+      const ls = lines(b);
+      for (const l of ls.slice(0, -1)) {
+        const w = l.words[l.words.length - 1].word.toLowerCase().replace(/[«»"'„“”(),.:;!?–—-]+/g, "");
+        if (shortWords.has(w)) eol.push(`«${w}» у «${snippet(b).slice(0, 30)}»`);
+      }
+    }
+    if (eol.length) issues.push({ level: "WARN", code: "short_word_eol", message: `Коротке слово в кінці рядка: ${eol.slice(0, 4).join("; ")}. Прив'яжи його до наступного слова нерозривним пробілом (U+00A0).` });
+
+    // 5.9 Кольори: заборонені пари (колір на фоні), один акцентний момент на слайд, одна фраза — один колір.
+    const hexRgb = (h) => { const s = h.replace("#", ""); const f = s.length === 3 ? [...s].map((x) => x + x).join("") : s; return [0, 2, 4].map((k) => parseInt(f.slice(k, k + 2), 16)); };
+    const near = (a, b, tol) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= tol;
+    const rgbOf = (col) => (col && col.a > 0.5 ? [col.r, col.g, col.b] : null);
+    const famHex = Object.entries(c.families || {}).map(([name, list]) => [name, list.map(hexRgb)]);
+    const familyOf = (rgb) => { if (!rgb) return null; let best = null, bd = 1e9; for (const [name, list] of famHex) for (const p of list) { const d = Math.hypot(rgb[0] - p[0], rgb[1] - p[1], rgb[2] - p[2]); if (d < bd) { bd = d; best = name; } } return bd <= c.familyTolerance ? best : null; };
+    const gradientColours = (img) => [...(img || "").matchAll(/rgba?\(([^)]+)\)/g)].map((m) => m[1].split(",").map(parseFloat)).filter((p) => p.length < 4 || p[3] > 0.5).map((p) => p.slice(0, 3));
+    const SHAPES = "path, circle, rect, line, polyline, polygon, ellipse";
+    // Що «малює» колір: текст, фігура SVG (заливка чи лінія), плашка з однотонним фоном, меншою за половину слайда.
+    const painters = [];
+    for (const el of slide.querySelectorAll("*")) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.3) continue;
+      const cols = [];
+      if (el.matches(SHAPES)) {
+        for (const k of ["fill", "stroke"]) { const v = parse(cs[k]); if (v && v.a > 0.5 && cs[k] !== "none") cols.push(rgbOf(v)); }
+      } else {
+        if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) cols.push(rgbOf(parse(cs.color)));
+        if (r.width * r.height < 0.5 * sw * sh) cols.push(rgbOf(parse(cs.backgroundColor)));
+      }
+      for (const rgb of cols.filter(Boolean)) painters.push({ el, rgb, r });
+    }
+    // Колір під елементом: перший шар нижче нього, що має однотонний фон чи градієнт (фото не класифікуємо).
+    const groundUnder = (el, r) => {
+      const x = Math.min(Math.max(r.left + r.width / 2, sr.left + 1), sr.right - 1), y = Math.min(Math.max(r.top + r.height / 2, sr.top + 1), sr.bottom - 1);
+      const stack = document.elementsFromPoint(x, y);
+      const at = stack.indexOf(el);
+      for (const e of stack.slice(at >= 0 ? at + 1 : 0)) {
+        if (e === el || el.contains(e) || e.matches(SHAPES)) continue;
+        if (e.tagName === "IMG" || e.tagName === "VIDEO") return null;
+        const cs = getComputedStyle(e);
+        const bg = rgbOf(parse(cs.backgroundColor));
+        const grad = cs.backgroundImage && cs.backgroundImage !== "none" ? gradientColours(cs.backgroundImage) : [];
+        if (cs.backgroundImage && /url\(/.test(cs.backgroundImage)) return null;
+        if (bg || grad.length) return [bg, ...grad].filter(Boolean);
+      }
+      return null;
+    };
+    if (c.forbiddenPairs.length && famHex.length) {
+      const bad = new Map();
+      for (const p of painters) {
+        const fg = familyOf(p.rgb);
+        if (!fg || !c.forbiddenPairs.some(([f]) => f === fg)) continue;
+        const ground = groundUnder(p.el, p.r);
+        if (!ground) continue;
+        for (const g of ground) {
+          const gf = familyOf(g);
+          if (gf && c.forbiddenPairs.some(([f, b]) => f === fg && b === gf)) {
+            const key = `${fg} на ${gf}`;
+            bad.set(key, [...(bad.get(key) || []), (snippet(p.el) || p.el.tagName.toLowerCase()).slice(0, 24)]);
+            break;
+          }
+        }
+      }
+      for (const [pair, what] of bad) issues.push({ level: "FAIL", code: "color_pair", message: `Заборонене поєднання кольорів (${pair}) за дизайн-системою: ${[...new Set(what)].slice(0, 4).map((w) => `«${w}»`).join(", ")}. Зміни колір елемента або фон під ним.` });
+    }
+    if (c.accent && c.accentMax > 0) {
+      const acc = hexRgb(c.accent);
+      const hits = painters.filter((p) => near(p.rgb, acc, c.familyTolerance));
+      // Акцентні елементи поруч (слово і лінія під ним, плашка й текст на ній) — один момент.
+      const groups = [];
+      for (const h of hits) {
+        const g = groups.find((gr) => gr.some((o) => o.el.contains(h.el) || h.el.contains(o.el) || (h.r.left < o.r.right + 40 && o.r.left < h.r.right + 40 && h.r.top < o.r.bottom + 40 && o.r.top < h.r.bottom + 40)));
+        if (g) g.push(h); else groups.push([h]);
+      }
+      if (groups.length > c.accentMax) issues.push({ level: "WARN", code: "accent_many", message: `Акцентний колір ${c.accent} з'являється ${groups.length} рази в різних місцях слайда (орієнтир — ${c.accentMax}). Залиш один акцентний момент, щоб він працював.` });
+    }
+    // Чистий чорний і чистий білий виглядають «цифровими»: беремо близькі відтінки з дизайн-системи.
+    // Напівпрозоре затемнення фото (scrim) не рахується — лише суцільний колір тексту, фону чи фігури.
+    if (c.pureBW !== "off") {
+      const pure = new Set();
+      for (const el of [slide, ...slide.querySelectorAll("*")]) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        const cs = getComputedStyle(el);
+        if (cs.visibility === "hidden") continue;
+        const cols = [];
+        if (el.matches(SHAPES)) { for (const k of ["fill", "stroke"]) if (cs[k] !== "none") cols.push(parse(cs[k])); }
+        else {
+          if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) cols.push(parse(cs.color));
+          cols.push(parse(cs.backgroundColor));
+          for (const g of gradientColours(cs.backgroundImage)) cols.push({ r: g[0], g: g[1], b: g[2], a: 1 });
+        }
+        for (const col of cols) {
+          if (!col || col.a < 0.9) continue;
+          const v = [col.r, col.g, col.b].map(Math.round);
+          if (v.every((x) => x === 0)) pure.add("чистий чорний #000000");
+          if (v.every((x) => x === 255)) pure.add("чистий білий #FFFFFF");
+        }
+      }
+      if (pure.size) issues.push({ level: c.pureBW === "fail" ? "FAIL" : "WARN", code: "pure_black_white", message: `На слайді ${[...pure].join(" і ")}. Візьми близький відтінок з дизайн-системи (майже чорний, майже білий): чисті кольори виглядають різко й «машинно». Затемнення фото напівпрозорим чорним — дозволено.` });
+    }
+
+    const mixed = [];
+    for (const b of [...outermost(c.titleSel), ...outermost(c.bodySel)]) {
+      const base = parse(getComputedStyle(b).color);
+      const runs = new Map();
+      const walker = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || n.parentElement === b) continue;
+        const col = parse(getComputedStyle(n.parentElement).color);
+        if (!col || !base || near([col.r, col.g, col.b], [base.r, base.g, base.b], 12)) continue;
+        runs.set(`${Math.round(col.r)},${Math.round(col.g)},${Math.round(col.b)}`, n.textContent.trim());
+      }
+      if (runs.size >= 2) mixed.push(`«${snippet(b).slice(0, 30)}»`);
+    }
+    if (mixed.length) issues.push({ level: "WARN", code: "phrase_two_colors", message: `В одній фразі виділення двома різними кольорами: ${mixed.slice(0, 3).join("; ")}. Одна фраза чи група чисел — один колір виділення.` });
+
+    // 5.10 Мітки-шаблони над блоками («ПРИКЛАД», «ПОРАДА», «КРОК 1»).
+    if (c.composition) {
+      const labelRe = new RegExp(c.labelRe, "i");
+      const labels = own.filter((el) => { const t = (el.textContent || "").trim(); return t.split(/\s+/).length <= 3 && labelRe.test(t) && (getComputedStyle(el).textTransform === "uppercase" || t === t.toUpperCase()); });
+      if (labels.length) issues.push({ level: "WARN", code: "template_label", message: `Мітка-шаблон над блоком: ${labels.slice(0, 3).map((l) => `«${snippet(l)}»`).join(", ")}. Такі мітки роблять слайд схожим на шаблон ШІ: хай зміст говорить сам (форма, предмет, приклад).` });
+    }
+
+    // 5.11 Для перевірки серії: композиція по центру і «рукотворні» жести (нахил, рукописний шрифт, намальована лінія).
+    let cChars = 0, allChars = 0;
+    for (const b of [...outermost(c.titleSel), ...bodyBlocks]) for (const l of lines(b)) {
+      const n = charsOf(l); allChars += n;
+      if (Math.abs((l.left + l.right) / 2 - (sr.left + sw / 2)) < 0.04 * sw && l.right - l.left < 0.9 * (sw - c.safeLeft - c.safeRight)) cChars += n;
+    }
+    const centered = allChars > 0 && cChars / allChars >= 0.8;
+    let hand = false;
+    for (const el of slide.querySelectorAll("*")) {
+      if (el.hasAttribute("data-hand")) { hand = true; break; }
+      const cs = getComputedStyle(el);
+      const m = cs.transform && cs.transform.match(/matrix\(([^)]+)\)/);
+      if (m) { const [a, b] = m[1].split(",").map(parseFloat); const deg = Math.abs((Math.atan2(b, a) * 180) / Math.PI); if (deg >= 0.5 && deg <= 12) { hand = true; break; } }
+      if (c.scriptFamily && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && cs.fontFamily.toLowerCase().includes(c.scriptFamily.toLowerCase())) { hand = true; break; }
+      if (el.tagName.toLowerCase() === "path" && cs.fill === "none" && cs.stroke !== "none" && /[CSQ]/i.test(el.getAttribute("d") || "")) { hand = true; break; }
+    }
+    const textRects = own.map((el) => { const r = el.getBoundingClientRect(); return { x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height, snippet: snippet(el) }; });
+    const hasPhoto = [...slide.querySelectorAll("img")].some((im) => !/\.svg(\?|$)/i.test(im.getAttribute("src") || "")) || [...slide.querySelectorAll("*")].some((el) => /url\(/.test(getComputedStyle(el).backgroundImage));
+
     // 5.7 Капс найбільшого тексту слайда — для перевірки єдиної системи в серії.
     let titleCaps = null;
     const big = own.filter((el) => !el.closest("[data-bridge]")).map((el) => ({ el, size: parseFloat(getComputedStyle(el).fontSize) })).sort((a, b) => b.size - a.size)[0];
@@ -460,13 +712,14 @@ function inPageChecks({ safe, minFont, bodyMinFont, bodySel, notBodySel, glyphs,
       const letters = [...(t.textContent || "")].filter((ch) => /\p{L}/u.test(ch));
       if (letters.length >= 3) titleCaps = getComputedStyle(t).textTransform === "uppercase" || letters.filter((ch) => ch === ch.toUpperCase() && ch !== ch.toLowerCase()).length > 0.7 * letters.length;
     }
-    return { titleCaps };
+    return { titleCaps, centered, hand, textRects, hasPhoto };
   }
 
   const counters = [...slide.querySelectorAll("[data-counter]")].map((el) => (el.textContent || "").trim());
   return {
     issues, texts, size: { width: Math.round(sr.width), height: Math.round(sr.height) }, fonts: fontReport,
-    flow: { edges, counters, colors: [...colors], titles, titleCaps: craftData.titleCaps },
+    flow: { edges, counters, colors: [...colors], titles, titleCaps: craftData.titleCaps, centered: craftData.centered, hand: craftData.hand, composition: Boolean(craft && craft.composition) },
+    textRects: craftData.textRects || [], hasPhoto: Boolean(craftData.hasPhoto),
   };
 }
 
@@ -658,6 +911,29 @@ export function checkFlow(slides, { width, tokens }) {
     const [odd, how] = yes.length <= no.length ? [yes, "великими літерами"] : [no, "не великими літерами"];
     add("WARN", "caps_mixed", odd, `Заголовки на слайдах ${odd.join(", ")} набрані ${how}, а на решті внутрішніх слайдів — інакше. Зроби одну систему на всю серію (обкладинка й фінал можуть відрізнятися).`);
   }
+
+  // 6. Живість серії: не все по центру, хоч один рукотворний жест; ритм світлих і темних слайдів.
+  const layout = layoutRules(tokens);
+  const colorRules = colorRulesOf(tokens);
+  // Лише для макетів з Design (custom): базові шаблони Kit навмисно прості.
+  const comp = slides.map((s, i) => ({ s, k: i + 1 })).filter(({ s }) => s.composition);
+  if (comp.length >= 3) {
+    const centered = comp.filter(({ s }) => s.centered).map(({ k }) => k);
+    if (centered.length / comp.length > layout.centered_share_max) add("WARN", "all_centered", centered, `Композиція по центру на ${centered.length} з ${comp.length} слайдів (${centered.join(", ")}). Дзеркальна симетрія на кожному слайді — ознака шаблону: прив'яжи частину слайдів до лівого поля чи третини, по центру лиши короткі.`);
+    if (layout.require_hand && !comp.some(({ s }) => s.hand)) add("WARN", "no_hand", [], "У каруселі немає жодного рукотворного жесту: ні нахиленої картки чи фото, ні рукописного акценту, ні намальованої лінії. Додай 1–2 на слайд, де це доречно (з дизайн-системи), або познач навмисне рішення data-hand на корені слайда.");
+  }
+  const lumas = slides.map((s) => (typeof s.luma === "number" ? s.luma : null));
+  if (lumas.some((v) => v !== null) && n >= 3) {
+    const dark = lumas.map((v) => v !== null && v < DARK_LUMA);
+    let run = [];
+    const runs = [];
+    dark.forEach((d, i) => { if (d && i > 0) run.push(i + 1); else { if (run.length > colorRules.max_dark_run) runs.push(run); run = []; } });
+    if (run.length > colorRules.max_dark_run) runs.push(run);
+    for (const r of runs) add("WARN", "dark_run", r, `Темні слайди ${r.join(", ")} ідуть ${r.length} поспіль (орієнтир — до ${colorRules.max_dark_run}). Чергуй світлі й темні, щоб карусель «дихала».`);
+    const inner = dark.slice(1);
+    const share = inner.filter(Boolean).length / Math.max(1, inner.length);
+    if (colorRules.dark_share_max !== null && share > colorRules.dark_share_max) add("WARN", "dark_share", [], `Темних внутрішніх слайдів ${Math.round(share * 100)} % (орієнтир дизайн-системи — до ${Math.round(colorRules.dark_share_max * 100)} %).`);
+  }
   return issues;
 }
 
@@ -749,9 +1025,10 @@ function reportMarkdown(r) {
   });
   lines.push(`## Що перевірено автоматично`, ``,
     `Розмір полотна, однаковий розмір усіх слайдів, переповнення текстових блоків, вихід тексту за межі слайда й безпечної зони, обрізання обкладинки в сітці 3:4, мінімальний розмір шрифту, мінімальний розмір основного тексту (абзаци й пункти списку; типово 40 px), контраст тексту по реальних пікселях під ним — зокрема на фото (WCAG; 90% площі під текстом мають бути ≥ 3:1 для тексту від ${LARGE_TEXT_PX}px і ≥ 4.5:1 для меншого), чи завантажилися фото й чи не розтягнуті вони, доступність шрифтів і літер і ї є ґ (евристика), ліміти тексту на тип слайда.`, ``,
-    `Ремесло макета: предмет, картка чи фото поверх тексту, службові знаки на слайді (\`&nbsp;\`, \`{{…}}\`, теги), порожня смуга понад ${EMPTY_BAND_PX}px, суцільний текст (понад ${WALL_PARAGRAPHS} абзаци чи ${WALL_LINES} рядків вільного тексту на внутрішньому слайді), одне коротке слово в останньому рядку заголовка, контрастні засічки дрібніше ${SERIF_TEXT_MIN}px (цифри — ${SERIF_DIGITS_MIN}px).`, ``,
-    `Між слайдами: кількість слайдів (до ${MAX_SLIDES}), стикування елементів переходу (\`data-bridge\`) за геометрією і по пікселях шва, обрізані краєм елементи без позначки, правильність нумерації слайдів, кольори тексту й шрифти поза дизайн-системою, однаковий розмір заголовків внутрішніх слайдів, одна система капсу в заголовках.`, ``,
-    `Не перевіряється автоматично: зміст і тон тексту, доречність фото, чи не перекриває текст обличчя або важливі деталі на фото, загальне враження. Це залишається за людиною.`);
+    `Ремесло макета: предмет, картка чи фото поверх тексту, службові знаки на слайді (\`&nbsp;\`, \`{{…}}\`, теги), порожня смуга понад ${EMPTY_BAND_PX}px, суцільний текст (понад ${WALL_PARAGRAPHS} абзаци чи ${WALL_LINES} рядків вільного тексту на внутрішньому слайді), одне коротке слово в останньому рядку заголовка, контрастні засічки дрібніше ${SERIF_TEXT_MIN}px (цифри — ${SERIF_DIGITS_MIN}px), мітки-шаблони над блоками («ПРИКЛАД», «ПОРАДА»).`, ``,
+    `Розміщення тексту й кольори: задовгі чи надто короткі рядки, текст по ширині, довгий абзац по центру, коротке слово в кінці рядка, текст на обличчі на фото (якщо є модель облич), заборонені пари кольорів (\`color_rules\` у дизайн-системі), чистий чорний чи білий, забагато акцентів на слайді, два кольори виділення в одній фразі.`, ``,
+    `Між слайдами: кількість слайдів (до ${MAX_SLIDES}), стикування елементів переходу (\`data-bridge\`) за геометрією і по пікселях шва, обрізані краєм елементи без позначки, правильність нумерації слайдів, кольори тексту й шрифти поза дизайн-системою, однаковий розмір заголовків внутрішніх слайдів, одна система капсу в заголовках, композиція не вся по центру й хоч один рукотворний жест (лише макети з Design), ритм світлих і темних слайдів.`, ``,
+    `Не перевіряється автоматично: зміст і тон тексту, доречність фото, чи не перекриває текст важливі деталі на фото (крім облич), гармонія кольорів «на око», загальне враження. Це залишається за людиною.`);
   return lines.join("\n") + "\n";
 }
 
@@ -827,8 +1104,11 @@ export async function run({ spec: specPath, tokens: tokensOverride, out, format 
   const browser = await chromium.launch();
   const safe = { left: tokens.spacing.safe_left, right: tokens.spacing.safe_right, top: tokens.spacing.safe_top, bottom: tokens.spacing.safe_bottom };
   if (isStory) { safe.top = Math.max(safe.top, STORY.safe_top); safe.bottom = Math.max(safe.bottom, STORY.safe_bottom); }
+  const layout = layoutRules(tokens);
+  const colorRules = colorRulesOf(tokens);
   const slidesReport = [];
   const pngs = [];
+  const faceJobs = [];
   const flowData = [];
   let flowIssues = [];
   let hasBridges = false;
@@ -851,6 +1131,10 @@ export async function run({ spec: specPath, tokens: tokensOverride, out, format 
         wallParagraphs: WALL_PARAGRAPHS, wallLines: WALL_LINES, orphanShare: ORPHAN_SHARE, titleSel: TITLE_SELECTOR,
         serifRe: CONTRAST_SERIF_RE, serifTextMin: SERIF_TEXT_MIN, serifDigitsMin: SERIF_DIGITS_MIN, serifCoverNumberMin: SERIF_COVER_NUMBER_MIN,
         serviceRe: SERVICE_MARK_RE,
+        bodySel: BODY_SELECTOR, notBodySel: NOT_BODY_SELECTOR, bodyMin: bodyMin(tokens), safeLeft: safe.left, safeRight: safe.right,
+        lineMax: layout.line_max, lineMin: layout.line_min, centerMaxLines: layout.center_max_lines, shortWords: layout.short_words, labelRe: TEMPLATE_LABEL_RE,
+        accent: tokens.colors.accent, accentMax: colorRules.accent_moments_max, families: colorRules.families, forbiddenPairs: colorRules.forbidden_pairs,
+        familyTolerance: FAMILY_TOLERANCE, scriptFamily: tokens.fonts?.script?.family || "", pureBW: colorRules.pure_black_white,
       };
       const res = await page.evaluate(inPageChecks, { safe, minFont: tokens.type_scale.min, bodyMinFont: bodyMin(tokens), bodySel: BODY_SELECTOR, notBodySel: NOT_BODY_SELECTOR, glyphs: UKRAINIAN_GLYPHS, cropRect, upscaleWarn: UPSCALE_WARN, craft });
       const png = path.join(pngDir, `slide-${String(i + 1).padStart(2, "0")}.png`);
@@ -880,11 +1164,38 @@ export async function run({ spec: specPath, tokens: tokensOverride, out, format 
           }
         });
       }
+      // Тон слайда (світлий / темний) — для ритму кольорів серії: середня яскравість готового PNG.
+      flow.luma = await helper.evaluate(meanLumaInPage, { b64: fs.readFileSync(png).toString("base64") });
+      // Обличчя на фото: знімок без тексту, перевірка — після всіх слайдів одним викликом Python.
+      if (res.hasPhoto && res.textRects.length) {
+        const hide = await page.addStyleTag({ content: HIDE_TEXT_CSS });
+        const barePng = path.join(htmlDir, `_bare-${String(i + 1).padStart(2, "0")}.png`);
+        await page.screenshot({ path: barePng, clip });
+        await hide.evaluate((el) => el.remove());
+        faceJobs.push({ index: i, png: barePng, texts: res.textRects, issues });
+      }
       if (res.size.width !== preset.width || res.size.height !== preset.height) {
         issues.push({ level: "FAIL", code: "canvas_size", message: `Розмір слайда ${res.size.width}×${res.size.height}, потрібно ${preset.width}×${preset.height}.` });
       }
       const status = issues.some((x) => x.level === "FAIL") ? "FAIL" : issues.some((x) => x.level === "WARN") ? "WARN" : "PASS";
       slidesReport.push({ index: i + 1, type: spec.slides[i].type, status, issues, fonts: res.fonts, png: path.relative(outDir, png) });
+    }
+    if (faceJobs.length) {
+      const faces = detectFaces(faceJobs.map((j) => j.png));
+      for (const j of faceJobs) fs.rmSync(j.png, { force: true });
+      if (!faces.ready) {
+        warnings.push(`Текст на обличчі не перевірено (${faces.reason}). Подивись очима слайди з фото: ${faceJobs.map((j) => j.index + 1).join(", ")}.`);
+      } else {
+        for (const j of faceJobs) {
+          const boxes = faces.faces[path.basename(j.png)] || [];
+          const hits = j.texts.filter((t) => boxes.some((f) => overlapShare(padFace(f), t) > 0.02));
+          if (hits.length) {
+            j.issues.push({ level: "WARN", code: "text_on_face", message: `Текст лежить на обличчі на фото: ${hits.slice(0, 3).map((t) => `«${t.snippet}»`).join(", ")}. Перенеси текст на вільне місце, зміни точку фокусу фото або постав текст на картку.` });
+            const rep = slidesReport[j.index];
+            if (rep.status === "PASS") rep.status = "WARN";
+          }
+        }
+      }
     }
     flowIssues = checkFlow(flowData, { width: preset.width, tokens });
     // Службові сторінки відкриваються як файли, щоб браузер міг завантажити локальні PNG.

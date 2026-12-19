@@ -7,11 +7,11 @@
   },
   "colors": {
     "background": "#F4EFE8",
-    "surface": "#FFFFFF",
+    "surface": "#FBFAF7",
     "text": "#1E1A16",
     "muted": "#5B5249",
     "accent": "#9C3F1E",
-    "accent_text": "#FFFFFF"
+    "accent_text": "#FBFAF7"
   },
   "fonts": {
     "heading": {
@@ -44,8 +44,8 @@
   },
   "photo": {
     "overlay": "#1E1A16",
-    "overlay_opacity": 0.55,
-    "text_on_photo": "#FFFFFF"
+    "overlay_opacity": 0.6,
+    "text_on_photo": "#FBFAF7"
   },
   "limits": {
     "cover": {
