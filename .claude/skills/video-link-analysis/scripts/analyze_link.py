@@ -4,7 +4,9 @@
 Що робить (одна команда, без запитань):
   1. Перевіряє yt-dlp і ffmpeg; yt-dlp за потреби встановлює через pip.
   2. Забирає опис, автора, тривалість і субтитри (якщо є).
-  3. Пробує один раз завантажити саме відео (до 720p).
+  3. Пробує один раз завантажити саме відео (до 720p). Якщо це пост із
+     фотографіями (карусель Instagram тощо) — забирає всі слайди-зображення
+     й складає їх у пронумерований аркуш.
   4. Якщо відео є: нарізає кадри (густіше в перші 3 секунди — це хук),
      складає їх у підписані аркуші-мозаїки й, якщо немає субтитрів,
      розпізнає мовлення (faster-whisper, якщо встановлений).
@@ -38,14 +40,23 @@ def run(cmd, timeout=600):
     return p.returncode, p.stdout, p.stderr
 
 
+def add_tool_dirs():
+    """pip ставить yt-dlp поруч із поточним Python (venv) або в ~/.local/bin —
+    додаємо ці папки в PATH, інакше щойно встановлену програму не видно."""
+    dirs = [Path(sys.executable).parent, Path.home() / ".local" / "bin"]
+    path = os.environ.get("PATH", "").split(os.pathsep)
+    for d in dirs:
+        if str(d) not in path:
+            path.insert(0, str(d))
+    os.environ["PATH"] = os.pathsep.join(path)
+
+
 def ensure_tools(notes):
+    add_tool_dirs()
     if not shutil.which("yt-dlp"):
         notes.append("yt-dlp не було — встановлюю через pip")
         run([sys.executable, "-m", "pip", "install", "-q", "-U", "yt-dlp[default]"], 600)
-    if not shutil.which("yt-dlp"):
-        # pip міг поставити в ~/.local/bin
-        local = Path.home() / ".local" / "bin"
-        os.environ["PATH"] = f"{local}{os.pathsep}{os.environ.get('PATH', '')}"
+        add_tool_dirs()
     ok_ytdlp = bool(shutil.which("yt-dlp"))
     ok_ffmpeg = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
     return ok_ytdlp, ok_ffmpeg
@@ -106,7 +117,7 @@ def extract_frames(video: Path, frames_dir: Path, duration: float):
     return result
 
 
-def make_sheets(frames, out_dir: Path, per_sheet=12, cols=4):
+def make_sheets(frames, out_dir: Path, per_sheet=12, cols=4, prefix="sheet", label_fn=None):
     try:
         from PIL import Image, ImageDraw, ImageFont
     except Exception:
@@ -131,10 +142,10 @@ def make_sheets(frames, out_dir: Path, per_sheet=12, cols=4):
         for k, ((t, _), im) in enumerate(zip(chunk, imgs)):
             x, y = (k % cols) * w, (k // cols) * h
             sheet.paste(im, (x, y))
-            label = f"{int(t // 60)}:{t % 60:04.1f}"
+            label = label_fn(t) if label_fn else f"{int(t // 60)}:{t % 60:04.1f}"
             d.rectangle([x, y, x + 92, y + 30], fill="black")
             d.text((x + 6, y + 3), label, fill="yellow", font=font)
-        p = out_dir / f"sheet_{i // per_sheet + 1:02d}.jpg"
+        p = out_dir / f"{prefix}_{i // per_sheet + 1:02d}.jpg"
         sheet.save(p, quality=80)
         sheets.append(str(p))
     return sheets
@@ -154,6 +165,40 @@ def transcribe(media: Path):
         return "\n".join(lines), f"розпізнано мовлення ({info.language})"
     except Exception as e:  # noqa: BLE001
         return None, f"розпізнати мовлення не вдалося: {e}"[:300]
+
+
+IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def fetch_images(y, url: str, out: Path, report) -> bool:
+    """Пост із фотографіями: забрати всі слайди як зображення (одна спроба)."""
+    img_dir = out / "images"
+    img_dir.mkdir(parents=True, exist_ok=True)
+    cmd = [c for c in y if c != "--no-playlist"] + [
+        "--yes-playlist", "--ignore-no-formats-error", "--skip-download", "--write-thumbnail",
+        "-o", str(img_dir / "slide_%(playlist_index|1)03d.%(ext)s"), url]
+    rc, _, err = run(cmd, 300)
+    imgs = sorted(p for p in img_dir.iterdir() if p.suffix.lower() in IMAGE_EXT)
+    if not imgs:
+        shutil.rmtree(img_dir, ignore_errors=True)
+        report["missing"].append(f"зображення поста не завантажились: {short_error(err)}")
+        return False
+    small = []
+    try:
+        from PIL import Image
+        for i, f in enumerate(imgs, 1):
+            im = Image.open(f).convert("RGB")
+            im.thumbnail((540, 675))
+            s = img_dir / f"preview_{i:03d}.jpg"
+            im.save(s, quality=85)
+            small.append((float(i), s))
+    except Exception:  # noqa: BLE001
+        small = []
+    sheets = make_sheets(small, out, per_sheet=10, cols=5, prefix="slides",
+                         label_fn=lambda t: f"#{int(t)}") if small else []
+    report["got"]["images"] = {"count": len(imgs), "files": [str(p) for p in imgs], "sheets": sheets}
+    report["notes"].append(f"це пост із зображеннями: завантажено слайдів — {len(imgs)}")
+    return True
 
 
 def analyze(url: str, out: Path) -> dict:
@@ -179,9 +224,11 @@ def analyze(url: str, out: Path) -> dict:
                           "-o", str(out / "media.%(ext)s"), url], 300)
     info_file = out / "media.info.json"
     duration = 0.0
+    is_multi = False
     if info_file.exists():
         info = json.loads(info_file.read_text(encoding="utf-8"))
         duration = float(info.get("duration") or 0)
+        is_multi = info.get("_type") == "playlist"
         report["got"]["info"] = {
             "title": info.get("title"), "author": info.get("uploader") or info.get("channel"),
             "duration_sec": duration, "upload_date": info.get("upload_date"),
@@ -207,13 +254,19 @@ def analyze(url: str, out: Path) -> dict:
     rc, _, err = run(y + ["-f", "bv*[height<=720]+ba/b[height<=720]/b", "--merge-output-format", "mp4",
                           "-o", str(out / "video.%(ext)s"), url], 900)
     video = next((p for p in out.glob("video.*") if p.suffix in {".mp4", ".mkv", ".webm", ".mov"}), None)
-    if not video:
-        msg = short_error(err)
-        report["missing"].append(f"відео не завантажилось: {msg}")
-        if re.search(r"403|forbidden|sign in|bot|login|cookies", msg, re.I):
-            report["video_blocked"] = True
-    else:
+    msg = short_error(err)
+    no_video = bool(re.search(r"no video formats", err or "", re.I))
+    # Карусель/пост із фото: зображення беремо й тоді, коли відео в ньому теж є.
+    got_images = fetch_images(y, url, out, report) if (no_video or is_multi or not video) else False
+    if video:
         return process_video(report, out, video, duration, ok_ffmpeg)
+    if got_images:
+        report["no_video"] = True  # це не помилка: у пості лише фото
+        (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        return report
+    report["missing"].append(f"відео не завантажилось: {msg}")
+    if re.search(r"403|forbidden|sign in|bot|login|cookies", msg, re.I):
+        report["video_blocked"] = True
     return finish(report, out)
 
 
