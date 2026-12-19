@@ -692,6 +692,7 @@ def command_render(args: argparse.Namespace) -> None:
                            "-i", str(source)]
                 if scene["effect"] == "split":
                     inputs += effects.split_inputs(scene, split_matte)
+                inputs += effects.image_inputs(scene)
                 parts += effects.interrupt_chain(scene, fx_input, f"fxl{index}", fps, color)
                 parts.append(f"[{video}][fxl{index}]overlay=0:0:eof_action=pass:"
                              f"enable='between(t,{scene['start']:.3f},{scene['end']:.3f})'[vfx{index}]")
@@ -1399,6 +1400,22 @@ def command_effect_previews(args: argparse.Namespace) -> None:
                         "color=c=0x8A8F98:s=470x700:d=1", "-vf",
                         "drawbox=x=40:y=40:w=390:h=620:color=0xB9BEC6:t=6", "-frames:v", "1", "-update", "1", str(card)])
                 sample_plan["effects"][0]["path"] = str(card)
+            elif kind in effects.IMAGED:  # grey placeholder pictures; the real ones come from the person
+                (pw, ph), count = effects.PLACEHOLDER_SIZE[kind]
+                pics = []
+                for n in range(count):
+                    pic = out_dir / f"{kind}-sample-{n + 1}.png"
+                    shade = ("8A8F98", "A3A8B0", "6F747C")[n % 3]
+                    vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                            f"color=c=0x{shade}:s={pw}x{ph}:d=1", "-vf",
+                            f"drawbox=x=24:y=24:w={pw - 48}:h={ph // 6}:color=0xDADDE2:t=fill,"
+                            f"drawbox=x=24:y={ph // 3}:w={pw - 48}:h={ph // 2}:color=0xC5C9CF:t=8",
+                            "-frames:v", "1", "-update", "1", str(pic)])
+                    pics.append(str(pic))
+                if kind == "square-product":
+                    sample_plan["effects"][0]["path"] = pics[0]
+                else:
+                    sample_plan["effects"][0]["paths"] = pics
         plan_path = out_dir / f"{kind}.plan.json"
         plan_path.write_text(json.dumps(sample_plan, ensure_ascii=False, indent=2), encoding="utf-8")
         full = out_dir / f"{kind}.full.mp4"
