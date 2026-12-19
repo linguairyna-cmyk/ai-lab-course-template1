@@ -3,6 +3,7 @@
 
   python3 scripts/design_presets.py list       коротка таблиця наборів
   python3 scripts/design_presets.py check      перевірка: шрифти є в бібліотеці, контраст проходить
+  python3 scripts/design_presets.py gallery    HTML-галерея: кожен набір на прикладі слайда
   python3 scripts/design_presets.py markdown   текст для 03-CAROUSEL-STUDIO/DESIGN-PRESETS_UA.md
 
 Лише читає локальні файли. Набір — чернетка для людини без дизайн-системи, а не її заміна.
@@ -94,6 +95,34 @@ def markdown() -> str:
     return "\n".join(L)
 
 
+def gallery() -> str:
+    from html import escape
+    presets, fonts = load()
+    cards = []
+    for p in presets:
+        c = p["colors"]
+        h, b = _name(fonts, p["heading"]), _name(fonts, p["body"])
+        a = _name(fonts, p.get("accent_font"))
+        accent_style = f"font-family:'{a}';font-size:30px;" if a else ""
+        cards.append(f"""<figure>
+<div class="slide" style="background:{c['bg']};color:{c['text']};font-family:'{b}',sans-serif">
+<span class="tag" style="background:{c['accent']};color:{c['bg']}">01 / 07</span>
+<h2 style="font-family:'{h}',serif">Заголовок слайда, який зупиняє скрол</h2>
+<p>Так виглядає основний текст каруселі: коротко, читабельно, з <b style="color:{c['accent']};{accent_style}">виділеним акцентом</b>.</p>
+<div class="box" style="background:{c['soft']}">Плашка з додатковою думкою</div>
+</div>
+<figcaption><b>{escape(p['name'])}</b><br>{escape(h)} + {escape(b)}<br>{escape(p['mood'])}</figcaption>
+</figure>""")
+    return f"""<!doctype html><html lang="uk"><meta charset="utf-8"><title>Набори шрифтів і кольорів для каруселей</title>
+<style>body{{margin:0;padding:24px;background:#e9e7e4;font-family:Inter,sans-serif;display:grid;grid-template-columns:repeat(4,270px);gap:24px;justify-content:center}}
+figure{{margin:0}}.slide{{width:270px;height:337px;box-sizing:border-box;padding:22px;display:flex;flex-direction:column;gap:12px;border-radius:6px;overflow:hidden}}
+.slide h2{{font-size:25px;line-height:1.12;margin:6px 0 0;font-weight:700}}.slide p{{font-size:13.5px;line-height:1.4;margin:0}}
+.tag{{align-self:flex-start;font-size:10px;padding:3px 9px;border-radius:20px;letter-spacing:.5px}}
+.box{{margin-top:auto;padding:10px 12px;font-size:12px;border-radius:6px}}figcaption{{font-size:12px;line-height:1.45;margin-top:8px;color:#333}}</style>
+<body>{''.join(cards)}</body></html>
+"""
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else "list"
     if cmd == "check":
@@ -102,6 +131,9 @@ def main(argv: list[str]) -> int:
             print("FAIL", e)
         print("OK" if not errs else f"{len(errs)} помилок")
         return 1 if errs else 0
+    if cmd == "gallery":
+        sys.stdout.write(gallery())
+        return 0
     if cmd == "markdown":
         sys.stdout.write(markdown())
         return 0
