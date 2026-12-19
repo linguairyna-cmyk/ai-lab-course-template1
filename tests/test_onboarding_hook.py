@@ -19,7 +19,7 @@ def run_hook(prompt, project_dir: Path, status=None, raw_stdin=None):
         content = status if isinstance(status, str) else json.dumps(status)
         (profile / "onboarding-status.json").write_text(content, encoding="utf-8")
     stdin = raw_stdin if raw_stdin is not None else json.dumps({"prompt": prompt, "cwd": str(project_dir)})
-    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(project_dir)}
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(project_dir), "CLAUDE_CODE_REMOTE": ""}  # not cloud: no environment offer
     result = subprocess.run([sys.executable, str(HOOK)], input=stdin, capture_output=True,
                             text=True, env=env, timeout=10)
     return result
@@ -259,3 +259,33 @@ class OnboardingHookTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EnvironmentOfferTest(unittest.TestCase):
+    """First editing request in a cloud chat → offer the "AI LAB" environment once."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.project = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def run_cloud(self, prompt, cloud="true"):
+        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(self.project), "CLAUDE_CODE_REMOTE": cloud}
+        r = subprocess.run([sys.executable, str(HOOK)], input=json.dumps({"prompt": prompt, "cwd": str(self.project)}),
+                           capture_output=True, text=True, env=env, timeout=10)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def test_first_editing_request_offers_environment(self):
+        self.assertIn("СЕРЕДОВИЩЕ ДЛЯ МОНТАЖУ", self.run_cloud("змонтуй мені рілс"))
+
+    def test_not_offered_twice(self):
+        (self.project / ".user-profile").mkdir()
+        (self.project / ".user-profile" / "cloud-environment.json").write_text('{"offered": true}', encoding="utf-8")
+        self.assertNotIn("СЕРЕДОВИЩЕ ДЛЯ МОНТАЖУ", self.run_cloud("змонтуй мені рілс"))
+
+    def test_not_outside_cloud_or_editing(self):
+        self.assertNotIn("СЕРЕДОВИЩЕ ДЛЯ МОНТАЖУ", self.run_cloud("змонтуй мені рілс", cloud="false"))
+        self.assertNotIn("СЕРЕДОВИЩЕ ДЛЯ МОНТАЖУ", self.run_cloud("напиши пост про часи"))
