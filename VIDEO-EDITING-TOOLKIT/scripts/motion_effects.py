@@ -482,6 +482,10 @@ def matte_params(effect: str, args: argparse.Namespace) -> dict[str, Any]:
         if not 0 <= args.bg_blur <= 20:
             raise ToolkitError("--bg-blur must be between 0 and 20")
         params["bg_blur"] = float(args.bg_blur)
+        bg_scroll = float(getattr(args, "bg_scroll", 0.0) or 0.0)
+        if not 0 <= bg_scroll <= 80:
+            raise ToolkitError("--bg-scroll must be between 0 and 80 px per second")
+        params["bg_scroll"] = bg_scroll
     elif effect == "chart-grow":
         if not args.values:
             raise ToolkitError("chart-grow needs --values with the user's own verified numbers, e.g. --values 120,180,260. "
@@ -937,6 +941,8 @@ def add_render_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--images", help="couch-wall: comma-separated paths of the user's own photos/screenshots (1-6)")
     p.add_argument("--background", help="green-screen: the user's own background image")
     p.add_argument("--bg-blur", type=float, default=0.0, help="green-screen: background blur 0-20")
+    p.add_argument("--bg-scroll", type=float, default=0.0,
+                   help="green-screen: slow vertical scroll of the background, 0-80 px per second (0 = still)")
     p.add_argument("--values", help="chart-grow: the user's verified numbers, comma-separated (never invented)")
     p.add_argument("--labels", help="chart-grow: one short label per value, comma-separated")
     p.add_argument("--unit", help="chart-grow: unit suffix shown after values, e.g. %%")
