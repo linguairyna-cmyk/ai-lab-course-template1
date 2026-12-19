@@ -30,6 +30,14 @@ class RouteTests(unittest.TestCase):
         self.assertIn("SKILLS ЗА РЕЄСТРОМ", out)
         self.assertIn(".claude/skills/video-studio/SKILL.md", out)
 
+    def test_instagram_internal_skills(self):
+        cases = {"оціни тригерність хука": "ig-reel", "зроби аудит мого профілю": "ig-profile",
+                 "відповідай на коментарі під рілсом": "ig-reply", "прибери ознаки ШІ з тексту": "ig-human",
+                 "зроби з подкасту рілси": "ig-repurpose"}
+        for phrase, skill in cases.items():
+            with self.subTest(phrase=phrase):
+                self.assertIn(f".claude/skills/{skill}/SKILL.md", route(phrase))
+
     def test_short_trigger_is_whole_word(self):
         self.assertNotIn("instagram-content", route("постійно забуваю"))
 
