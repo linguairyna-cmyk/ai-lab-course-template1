@@ -698,6 +698,12 @@ def command_render(args: argparse.Namespace) -> None:
             else:
                 continue
             video = f"vfx{index}"
+        neg_ass = effects.negative_mask_ass(scenes, vt.ass_time, vt.ass_escape)
+        if neg_ass:  # «Негатив у літерах»: the picture in negative colours inside the letters
+            neg_path = temp / "negative-mask.ass"
+            neg_path.write_text(neg_ass, encoding="utf-8")
+            parts += effects.negative_chain(video, "vneg", vt.ffmpeg_escape_path(neg_path), width, height, fps, output_duration)
+            video = "vneg"
         for index, tr in enumerate(trans):  # transitions that need the source read again around the cut
             reads = transitions.needs_inputs(tr)
             if not reads:
@@ -1048,7 +1054,8 @@ def command_style_samples(args: argparse.Namespace) -> None:
     print(f"Style samples ({', '.join(d['style'] for d in done)}) in {out_dir}; sheet.png shows them left to right")
 
 
-STYLE_DEMO_NAMES = {"case": "Кейс", "type_script": "Друк і рукопис", "stack": "Стос", "label_explain": "Мітка й пояснення"}
+STYLE_DEMO_NAMES = {"case": "Кейс", "type_script": "Друк і рукопис", "stack": "Стос", "label_explain": "Мітка й пояснення",
+                    "poster": "Афіша"}
 STYLE_DEMO_SUBS = {"version": 1, "language": "uk", "segments": [
     {"start": 0.3, "end": 3.1, "parts": [{"text": "коли ти", "style": "normal"}, {"text": "вчиш роками", "style": "gold"},
                                          {"text": "а говорити страшно", "style": "normal"}]},
@@ -1057,7 +1064,7 @@ STYLE_DEMO_SUBS = {"version": 1, "language": "uk", "segments": [
 
 
 def command_style_demo(args: argparse.Namespace) -> None:
-    """The four ready subtitle styles in motion on one 2x2 sheet, with sample text and the given accent.
+    """The ready subtitle styles in motion on one sheet (3 per row), with sample text and the given accent.
 
     For the style question in chat, right after the subtitle text is approved: no video of the person is needed.
     Drawn by the same code as the render (look.subtitle_preset_ass with library_styles); the text is a sample."""
@@ -1094,11 +1101,12 @@ def command_style_demo(args: argparse.Namespace) -> None:
         cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
         for t in tiles:
             cmd += ["-i", str(t)]
-        cmd += ["-filter_complex", "[0:v][1:v][2:v][3:v]xstack=inputs=4:layout=0_0|w0_0|0_h0|w0_h0:fill=white,"
-                "pad=iw+12:ih+12:6:6:white[v]", "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+        cells = [f"{(i % 3) * 414}_{(i // 3) * 736}" for i in range(len(tiles))]
+        cmd += ["-filter_complex", "".join(f"[{i}:v]" for i in range(len(tiles)))
+                + f"xstack=inputs={len(tiles)}:layout={'|'.join(cells)}:fill=white,pad=iw+12:ih+12:6:6:white[v]", "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
                 "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)]
         vt.run(cmd)
-    print(f"Style demo: {out} (Кейс, Друк і рукопис / Стос, Мітка й пояснення; accent {args.accent}; sample text)")
+    print(f"Style demo: {out} ({', '.join(STYLE_DEMO_NAMES.values())}; accent {args.accent}; sample text)")
 
 
 CUT_REASONS = ("pause", "take", "mistake", "filler", "repeat")

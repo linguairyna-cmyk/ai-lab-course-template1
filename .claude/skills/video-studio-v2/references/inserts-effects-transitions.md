@@ -35,6 +35,10 @@ Code: `VIDEO-EDITING-TOOLKIT/v2/effects.py`, used by `v2_toolkit.py render` thro
 | `punch` | Удар | `text` (≤14) | 0.6–4 s |
 | `marker` | Маркер | `text` (≤24) | 1–6 s |
 | `word-swap` | Зміна слова | `text`, `text2` (≤18 each) | 1.2–6 s |
+| `font-flicker` | Мерехтіння шрифтів | `text` (≤14), optional `font`, `font2` (font families; default Inter Display Black / Oswald) | 0.8–4 s |
+| `double-word` | Подвійне слово | `text` (≤14), optional `font`, `font2` | 1.5–5 s |
+| `number-badge` | Номер пункту | `text` `#1`…`#99`; fixed at the top under the Reels header; **may run under one other text effect** (that text moves down a little), never with an interruption or checklist | 1–20 s |
+| `negative-text` | Негатив у літерах | `text` (≤12), optional `font`; the letters show the picture in negative colours (mask over the frame, thin white outline) | 0.8–5 s |
 | `circle` | Кружечок на фоні | `color` `#RRGGBB` | 1–6 s |
 | `square` | Квадрат на фоні | `color` | 1–6 s |
 | `bg-only` | Тільки фон | `text` (≤24), `color` | 1.2–6 s |
@@ -45,6 +49,7 @@ Code: `VIDEO-EDITING-TOOLKIT/v2/effects.py`, used by `v2_toolkit.py render` thro
             {"type": "circle", "start": 5.0, "end": 7.0, "color": "#F2F2F2"}]
 ```
 
+- **Fonts of the four reference effects** (`font-flicker`, `double-word`, `negative-text`): take them from the person's approved design system or video style (accent from the look); a library font is drawn bold (800), a script font as is; the render refuses a font that is not installed (`v2/setup_fonts.sh`). Source: frame analysis of a reference reel, 2026-12-19.
 - **Rules.** Text only from the person's words; numbers only real ones. Effects never overlap each other or a card/pip insert; `circle`, `square` and `bg-only` also never overlap a full-screen insert and must stay inside one continuous take (no cut inside). Text colour of `punch` and `word-swap` is the look's accent; fonts are Inter from `v2/setup_fonts.sh` (the render refuses when they are missing). Layer order: inserts → effects → titles → subtitles.
 - **«Спліт».** The speaker is cut out with the V1 person matte (`motion_effects.py matte --input job/source.mp4`, cached per source in `job/matte/`), slides aside on the colour background, and the insert comes in as a rounded card on the other side. Before the first split: run `matte`, show its QA sheet in chat and let the person check the edges (hair, hands, fast motion). Without a matte for this exact source the render refuses. Not on the page: Claude proposes it in chat when the person shows and comments on a result, a student's work or a product, and asks for that photo or video. `render` and `effect-previews` take `--workspace` when the job folder is elsewhere.
 - **Placement.** `position: auto` (default) runs the V1 face detector on the shown source piece and moves the checklist or the text below the face; without the face packages (`motion_effects.py face-setup`) it prints `Face check: NOT RUN` and keeps the top slot: check by eye. Interruptions show the face area of the frame inside the shape: check the crop by eye. The render prints one `Effect:` line per effect and `SAFE ZONE:` lines when a graphic enters an Instagram zone or overlaps the subtitles.

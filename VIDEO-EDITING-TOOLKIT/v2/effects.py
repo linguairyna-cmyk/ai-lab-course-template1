@@ -9,6 +9,10 @@ Effects the V2 render draws (all FFmpeg/libass, no person matte):
   punch       «Удар»              a word or number hits the screen
   marker      «Маркер»            a highlighter sweeps behind the text
   word-swap   «Зміна слова»       one word slides out, another slides in
+  font-flicker «Мерехтіння шрифтів» a big word flips between two fonts a few times, then settles
+  double-word «Подвійне слово»    the same word in a second font appears below and merges into the first
+  number-badge «Номер пункту»     «#1», «#2»… above the content of each point (may run under other text effects)
+  negative-text «Негатив у літерах» the letters show the same video in negative colours (mask over the picture)
 
 Edit plan, times on the final timeline (after cuts), like inserts:
   "effects": [{"type": "punch", "start": 2.0, "end": 3.2, "text": "90%", "position": "auto|top|lower"},
@@ -34,12 +38,14 @@ CATALOG = HERE / "effects-catalog.json"
 
 W, H = 1080, 1920
 INTERRUPTS = ("circle", "square", "bg-only", "split")
-TEXTS = ("typewriter", "punch", "marker", "word-swap")
-SUPPORTED = ("checklist",) + INTERRUPTS + TEXTS
+TEXTS = ("typewriter", "punch", "marker", "word-swap", "font-flicker", "double-word", "number-badge")
+MASKED = ("negative-text",)   # drawn as a mask over the picture, not as ASS text
+SUPPORTED = ("checklist",) + INTERRUPTS + TEXTS + MASKED
 POSITIONS = ("auto", "top", "lower")
 NAMES = {"checklist": "Чекліст", "circle": "Кружечок на фоні", "square": "Квадрат на фоні", "split": "Спліт: ви й вставка",
          "bg-only": "Тільки фон", "typewriter": "Машинка", "punch": "Удар", "marker": "Маркер",
-         "word-swap": "Зміна слова"}
+         "word-swap": "Зміна слова", "font-flicker": "Мерехтіння шрифтів", "double-word": "Подвійне слово",
+         "number-badge": "Номер пункту", "negative-text": "Негатив у літерах"}
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 DEFAULT_BG = "#F2F2F2"
 FADE = 0.2
@@ -53,9 +59,18 @@ SPLIT_VIDEOS = (".mp4", ".mov", ".m4v", ".webm")
 SPLIT_SHIFT = 300          # px the speaker moves aside
 SPLIT_SCALE = 0.86         # the speaker, anchored to the bottom
 SPLIT_CARD = (470, 700)    # the insert card
-TEXT_LIMIT = {"typewriter": 28, "punch": 14, "marker": 24, "word-swap": 18, "bg-only": 24}
+TEXT_LIMIT = {"typewriter": 28, "punch": 14, "marker": 24, "word-swap": 18, "bg-only": 24,
+              "font-flicker": 14, "double-word": 14, "number-badge": 3, "negative-text": 12}
 DURATION = {"checklist": None, "circle": (1.0, 6.0), "square": (1.0, 6.0), "bg-only": (1.2, 6.0), "split": (1.5, 6.0),
-            "typewriter": (1.0, 6.0), "punch": (0.6, 4.0), "marker": (1.0, 6.0), "word-swap": (1.2, 6.0)}
+            "typewriter": (1.0, 6.0), "punch": (0.6, 4.0), "marker": (1.0, 6.0), "word-swap": (1.2, 6.0),
+            "font-flicker": (0.8, 4.0), "double-word": (1.5, 5.0), "number-badge": (1.0, 20.0), "negative-text": (0.8, 5.0)}
+FONT_ALT = "Oswald"           # default second font (AI LAB font library); the person's own fonts go in font / font2
+FONT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$")
+FLICKER = 0.1                 # «Мерехтіння шрифтів»: each flip, s (3 flips, then the main font stays)
+BADGE_Y, BADGE_SIZE = 285, 80  # «Номер пункту»: below the Reels header
+BADGE_PATTERN = re.compile(r"^#?\d{1,2}$")
+UNDER_BADGE = 110             # top-slot text moves down this much while a number badge is on screen
+FONTED = ("font-flicker", "double-word", "negative-text")
 
 
 # ---------------------------------------------------------------- helpers
@@ -93,7 +108,8 @@ def text_lines(kind: str, text: str) -> int:
 
 
 def text_size(kind: str, text: str) -> int:
-    base = {"typewriter": 80, "punch": 160, "marker": 80, "word-swap": 110, "bg-only": 140}[kind]
+    base = {"typewriter": 80, "punch": 160, "marker": 80, "word-swap": 110, "bg-only": 140,
+            "font-flicker": 260, "double-word": 220, "number-badge": BADGE_SIZE, "negative-text": 300}[kind]
     per_line = len(text) / text_lines(kind, text) + (2 if text_lines(kind, text) > 1 else 0)
     return int(min(base, TEXT_WIDTH / (0.6 * max(1.0, per_line))))
 
@@ -150,6 +166,19 @@ def validate_effects(effects: list[dict[str, Any]], output_duration: float, inse
                 params["text"] = _one_line(item.get("text"), f"Effect {index} text", TEXT_LIMIT[kind], error)
             if kind == "word-swap":
                 params["text2"] = _one_line(item.get("text2"), f"Effect {index} text2", TEXT_LIMIT[kind], error)
+            if kind in MASKED:
+                params["text"] = _one_line(item.get("text"), f"Effect {index} text", TEXT_LIMIT[kind], error)
+            if kind == "number-badge":
+                if not BADGE_PATTERN.match(params["text"]):
+                    raise error(f"Effect {index}: «{NAMES[kind]}» shows a point number like #1 (1-2 digits)")
+                params["text"] = "#" + params["text"].lstrip("#")
+            if kind in FONTED:
+                params["font"] = str(item.get("font") or FONT_HEAVY)
+                if kind != "negative-text":
+                    params["font2"] = str(item.get("font2") or FONT_ALT)
+                for key in ("font", "font2"):
+                    if key in params and not FONT_NAME.match(params[key]):
+                        raise error(f"Effect {index}: {key} must be a font family name (letters, digits, spaces)")
             if kind == "split":
                 side = item.get("side", "right")
                 if side not in ("right", "left"):
@@ -163,19 +192,41 @@ def validate_effects(effects: list[dict[str, Any]], output_duration: float, inse
                 params.update(side=side, path=str(media.resolve()), media="image" if ext in SPLIT_IMAGES else "video")
             if kind == "typewriter" and duration < len(params["text"]) * 0.04 + 0.6:
                 raise error(f"Effect {index}: too short to type {len(params['text'])} letters")
-        if any(start < s["end"] and s["start"] < end for s in scenes):
-            raise error(f"Effect {index} overlaps another effect")
+        for other in scenes:
+            if start < other["end"] and other["start"] < end:
+                badge = {kind, other["effect"]} & {"number-badge"}
+                rest = ({kind, other["effect"]} - {"number-badge"}) or {"number-badge"}
+                if not badge or rest & set(INTERRUPTS + ("checklist",)) or rest == {"number-badge"}:
+                    raise error(f"Effect {index} overlaps another effect")
         for ins in inserts:
             if start < ins["end"] and ins["start"] < end and (kind in INTERRUPTS or ins["mode"] != "full"):
                 raise error(f"Effect {index} overlaps the insert at {ins['start']:.2f}s; move one of them")
         scene = {"effect": kind, "start": round(start, 3), "end": round(end, 3), "position": position, "params": params}
+        if kind == "number-badge":
+            scene["position"] = "top"
         if kind in INTERRUPTS and timeline is not None:
             piece = source_piece(timeline, start, end)
             if piece is None:
                 raise error(f"Effect {index}: {NAMES[kind]} may not run across a cut; shift it inside one take")
             scene["source_start"] = piece
         scenes.append(scene)
+    for scene in scenes:  # text under a number badge moves down a little, off the badge
+        if scene["effect"] != "number-badge" and any(b["effect"] == "number-badge" and scene["start"] < b["end"]
+                                                      and b["start"] < scene["end"] for b in scenes):
+            scene["params"]["under_badge"] = True
     return scenes
+
+
+def fn(family: str) -> str:
+    """ASS font override; a font from the library is drawn bold (600-800 house rule), a script font as is."""
+    weight = "" if family in (FONT_HEAVY, "Great Vibes") else "\\b800"
+    return f"\\fn{family}{weight}"
+
+
+def slot_y(scene: dict[str, Any], slot: str) -> int:
+    if scene["effect"] == "number-badge":
+        return BADGE_Y
+    return TEXT_Y[slot] + (UNDER_BADGE if slot == "top" and scene["params"].get("under_badge") else 0)
 
 
 def source_window(timeline: list[dict[str, float]], start: float, end: float) -> tuple[float, float] | None:
@@ -216,7 +267,9 @@ def text_rect(scene: dict[str, Any], slot: str) -> dict[str, float]:
     lines = text_lines(scene["effect"], text)
     w = min(TEXT_WIDTH + 20.0, 0.6 * size * len(text) / lines + 40)
     h = size * 1.3 * lines + 40
-    return {"x": (W - w) / 2, "y": TEXT_Y[slot] - h / 2, "w": w, "h": h}
+    if scene["effect"] == "double-word":
+        h += size * 1.1
+    return {"x": (W - w) / 2, "y": slot_y(scene, slot) - h / 2, "w": w, "h": h}
 
 
 def place(scene: dict[str, Any], source: Path, timeline: list[dict[str, float]], me: Any,
@@ -242,6 +295,9 @@ def place(scene: dict[str, Any], source: Path, timeline: list[dict[str, float]],
         scene["face"] = record
         return me.face_line(record)
     # text effects
+    if kind == "number-badge":
+        scene["params"]["slot"] = "top"
+        return "Face check: the point number sits at the top, under the Reels header — check by eye."
     if scene["position"] != "auto":
         scene["params"]["slot"] = scene["position"]
         return f"Face check: position '{scene['position']}' chosen in the plan — check by eye."
@@ -301,7 +357,10 @@ def layout_issues(scenes: list[dict[str, Any]], me: Any, look: Any, subtitle_are
 
 
 def required_fonts(scenes: list[dict[str, Any]]) -> set[str]:
-    return {FONT_TEXT, FONT_HEAVY} if any(s["effect"] in TEXTS or s["effect"] == "bg-only" for s in scenes) else set()
+    fonts = {FONT_TEXT, FONT_HEAVY} if any(s["effect"] in TEXTS + MASKED or s["effect"] == "bg-only" for s in scenes) else set()
+    for s in scenes:
+        fonts |= {s["params"][k] for k in ("font", "font2") if k in s["params"]}
+    return fonts
 
 
 # ---------------------------------------------------------------- render pieces
@@ -393,11 +452,18 @@ def text_ass(scenes: list[dict[str, Any]], accent: str, ass_time: Callable, ass_
     acc = ass_color(accent)
     for scene in scenes:
         kind, p = scene["effect"], scene["params"]
+        if kind in MASKED:  # a thin outline keeps the negative letters readable; the fill is the mask
+            size = text_size(kind, p["text"])
+            y = slot_y(scene, p.get("slot", "top"))
+            events.append(f"Dialogue: 3,{ass_time(scene['start'])},{ass_time(scene['end'])},Heavy,,0,0,0,,{{\\an5\\pos(540,{y})"
+                          f"{fn(p['font'])}\\fs{size}\\1a&HFF&\\3c&HFFFFFF&\\bord2\\shad0\\fscx115\\fscy115"
+                          f"\\t(0,160,\\fscx100\\fscy100)\\fad(80,150)}}{ass_escape(p['text'])}")
+            continue
         if kind not in TEXTS and kind != "bg-only":
             continue
         s, e = scene["start"], scene["end"]
         t0, t1 = ass_time(s), ass_time(e)
-        y = TEXT_Y.get(p.get("slot", "top"), 400)
+        y = slot_y(scene, p.get("slot", "top"))
         if kind == "typewriter":
             size, text = text_size(kind, p["text"]), p["text"]
             step = min(0.06, (e - s - 0.6) / max(1, len(text)))
@@ -424,6 +490,31 @@ def text_ass(scenes: list[dict[str, Any]], accent: str, ass_time: Callable, ass_
                           f"\\move(540,{y},540,{y - 70},{m_ms},{m_ms + 220})\\fad(150,220)}}{ass_escape(p['text'])}")
             events.append(f"Dialogue: 2,{ass_time(s + mid)},{t1},Heavy,,0,0,0,,{{\\an5\\fs{size}\\c{acc}"
                           f"\\move(540,{y + 70},540,{y},0,220)\\fad(220,180)}}{ass_escape(p['text2'])}")
+        elif kind == "font-flicker":
+            size, text = text_size(kind, p["text"]), ass_escape(p["text"])
+            alt = f"{fn(p['font2'])}\\c&HFFFFFF&"
+            main = f"{fn(p['font'])}\\c{acc}"
+            for n in range(3):  # alternate fonts, then the main font stays
+                a, b = s + n * FLICKER, s + (n + 1) * FLICKER
+                events.append(f"Dialogue: 2,{ass_time(a)},{ass_time(b)},Heavy,,0,0,0,,{{\\an5\\pos(540,{y})\\fs{size}"
+                              f"{alt if n % 2 == 0 else main}}}{text}")
+            events.append(f"Dialogue: 2,{ass_time(s + 3 * FLICKER)},{t1},Heavy,,0,0,0,,{{\\an5\\pos(540,{y})\\fs{size}"
+                          f"{main}\\fad(0,180)}}{text}")
+        elif kind == "double-word":
+            size, text = text_size(kind, p["text"]), ass_escape(p["text"])
+            gap = int(size * 1.05)
+            appear = min(0.35, (e - s) * 0.25)
+            merge = max(appear + 0.4, (e - s) * 0.55)
+            a_ms, m_ms = int(appear * 1000), int(merge * 1000)
+            events.append(f"Dialogue: 2,{t0},{t1},Heavy,,0,0,0,,{{\\an5\\pos(540,{y})\\fs{size}{fn(p['font'])}\\c{acc}"
+                          f"\\t({m_ms + 120},{m_ms + 220},\\fscx108\\fscy108)\\t({m_ms + 220},{m_ms + 360},\\fscx100\\fscy100)"
+                          f"\\fad(120,180)}}{text}")
+            events.append(f"Dialogue: 3,{ass_time(s + appear)},{ass_time(s + merge + 0.3)},Heavy,,0,0,0,,{{\\an5\\fs{size}"
+                          f"{fn(p['font2'])}\\move(540,{y + gap},540,{y},{m_ms - a_ms},{m_ms - a_ms + 300})"
+                          f"\\fad(150,0)\\t({m_ms - a_ms + 120},{m_ms - a_ms + 300},\\alpha&HFF&)}}{text}")
+        elif kind == "number-badge":
+            events.append(f"Dialogue: 2,{t0},{t1},Heavy,,0,0,0,,{{\\an5\\pos(540,{BADGE_Y})\\fs{BADGE_SIZE}\\i1"
+                          f"\\bord0\\shad2\\fad(150,150)}}{ass_escape(p['text'])}")
         elif kind == "bg-only":
             size = text_size(kind, p["text"])
             ink = "&H141414&" if is_light(p["color"]) else "&HFFFFFF&"
@@ -443,6 +534,37 @@ def text_ass(scenes: list[dict[str, Any]], accent: str, ass_time: Callable, ass_
     return header + "\n".join(events) + "\n"
 
 
+def negative_mask_ass(scenes: list[dict[str, Any]], ass_time: Callable, ass_escape: Callable) -> str | None:
+    """«Негатив у літерах»: white letters on black — the mask through which the negative picture shows."""
+    events = []
+    for scene in scenes:
+        if scene["effect"] not in MASKED:
+            continue
+        p = scene["params"]
+        size = text_size(scene["effect"], p["text"])
+        events.append(f"Dialogue: 2,{ass_time(scene['start'])},{ass_time(scene['end'])},Mask,,0,0,0,,{{\\an5"
+                      f"\\pos(540,{slot_y(scene, p.get('slot', 'top'))}){fn(p['font'])}\\fs{size}\\fscx115\\fscy115"
+                      f"\\t(0,160,\\fscx100\\fscy100)\\fad(80,150)}}{ass_escape(p['text'])}")
+    if not events:
+        return None
+    return ("[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n"
+            "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, "
+            "Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, "
+            "MarginR, MarginV, Encoding\n"
+            f"Style: Mask,{FONT_HEAVY},120,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,5,60,60,0,1\n\n"
+            "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+            + "\n".join(events) + "\n")
+
+
+def negative_chain(video: str, label: str, mask_path: str, width: int, height: int, fps: int, duration: float) -> list[str]:
+    """The picture in negative colours, shown only inside the letters of the mask."""
+    return [f"[{video}]split=2[{label}a][{label}b]",
+            f"[{label}b]format=rgb24,negate,format=rgba[{label}n]",
+            f"color=c=black:s={width}x{height}:r={fps}:d={duration + 0.1:.3f},ass='{mask_path}',format=gray[{label}m]",
+            f"[{label}n][{label}m]alphamerge[{label}k]",
+            f"[{label}a][{label}k]overlay=0:0:eof_action=pass,format=yuv420p[{label}]"]
+
+
 # ---------------------------------------------------------------- previews («Примірка ефектів»)
 
 PREVIEW_LEN = 3.2           # seconds of the person's video per sample
@@ -452,6 +574,10 @@ SAMPLES = {                 # placeholder text, shown as an example only; real t
     "punch": {"text": "Слово"},
     "marker": {"text": "Головна фраза"},
     "word-swap": {"text": "було", "text2": "стало"},
+    "font-flicker": {"text": "Слово"},
+    "double-word": {"text": "Слово"},
+    "number-badge": {"text": "#1"},
+    "negative-text": {"text": "СЛОВО"},
     "circle": {"color": DEFAULT_BG},
     "square": {"color": DEFAULT_BG},
     "bg-only": {"text": "Головна думка", "color": "#111111"},

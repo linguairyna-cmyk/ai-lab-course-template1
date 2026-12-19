@@ -148,7 +148,7 @@ class LookTests(unittest.TestCase):
     def test_every_preset_builds_ass(self):
         subs = {"segments": [{"start": 0.5, "end": 1.5, "parts": [{"text": "Один два три чотири", "style": "normal"}]}]}
         self.assertEqual(set(look.PRESETS), {"editorial", "karaoke", "label", "custom", *look.LIBRARY})
-        self.assertEqual(look.LIBRARY, {"case", "type_script", "stack", "label_explain"})
+        self.assertEqual(look.LIBRARY, {"case", "type_script", "stack", "label_explain", "poster"})
         for preset in set(look.PRESETS) - look.LIBRARY:   # library styles place every line with \\pos (LibraryStyleTests)
             ass = look.subtitle_preset_ass(preset, subs, None, {}, lambda t: t, v2.vt.ass_time, v2.vt.ass_escape)
             self.assertIn("Dialogue:", ass, preset)
@@ -716,7 +716,7 @@ class LibraryStyleTests(unittest.TestCase):
         self.assertEqual(self.blocks("type_script")[0]["lines"][-1]["role"], "script")
 
     def test_block_is_left_aligned_above_the_caption_zone(self):
-        for style in self.lib.STYLES:
+        for style in set(self.lib.STYLES) - {"poster"}:      # «Афіша» has its own layout (test_poster_layout)
             for b in self.blocks(style):
                 self.assertLessEqual(len(b["lines"]), self.lib.MAX_LINES)
                 self.assertEqual({l["x"] for l in b["lines"]}, {self.lib.SIDE}, style)
@@ -724,6 +724,30 @@ class LibraryStyleTests(unittest.TestCase):
                 self.assertAlmostEqual(last["y"] + last["h"], self.lib.BOTTOM, delta=0.5)
                 for l in b["lines"]:
                     self.assertLessEqual(l["w"], self.lib.USABLE)
+
+    def test_poster_layout(self):
+        [b1, b2] = self.blocks("poster")
+        lines = b1["lines"]
+        self.assertEqual([(l["role"], l["text"]) for l in lines],
+                         [("thin", "коли"), ("thin", "ти"), ("bold", "ВЧИШ РОКАМИ"), ("thin", "а говорити"),
+                          ("thin", "страшно"), ("script", "без результату")])
+        self.assertEqual(lines[0]["y"], self.lib.POSTER_TOP)          # the block hangs from the top of the frame
+        self.assertEqual(lines[0]["x"], self.lib.SIDE)                # a thin line is split to both edges
+        self.assertAlmostEqual(lines[1]["x"] + lines[1]["w"], self.lib.W - self.lib.SIDE, delta=0.5)
+        bold = lines[2]
+        self.assertAlmostEqual(bold["x"] + bold["w"] / 2, self.lib.W / 2, delta=0.5)
+        self.assertEqual(bold["colour"], "accent")
+        self.assertEqual((bold["family"], lines[-1]["family"]), ("Oswald", "Marck Script"))
+        for b in (b1, b2):
+            for l in b["lines"]:
+                self.assertGreaterEqual(l["x"], self.lib.SIDE - 0.5)
+                self.assertLessEqual(l["x"] + l["w"], self.lib.W - self.lib.SIDE + 0.5)
+                self.assertLess(l["y"] + l["h"], self.lib.BOTTOM)    # clear of the caption zone
+        self.assertTrue({"Oswald", "Marck Script"} <= set(self.lib.required_fonts()))
+        ass = self.ass("poster", accent="red")
+        self.assertIn("\\fnOswald", ass)
+        self.assertIn("\\fnMarck Script", ass)
+        self.assertIn(look.ass_color(look.ACCENTS["red"]["hex"]), ass)
 
     def test_long_subtitle_starts_a_new_block(self):
         words = " ".join(f"слово{i}" for i in range(30))
@@ -800,9 +824,9 @@ class LibraryStyleTests(unittest.TestCase):
             subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "source.mp4"),
                             "--subtitles", str(t / "subs.json"), "--approval", str(t / "approval.json"),
                             "--confirm-user-approval"], check=True, capture_output=True)
-            luma = lambda f, at: float(subprocess.run(
+            luma = lambda f, at, crop="760:420:140:1000": float(subprocess.run(
                 ["ffmpeg", "-hide_banner", "-ss", str(at), "-i", str(f), "-frames:v", "1", "-vf",
-                 "crop=760:420:140:1000,signalstats,metadata=print:key=lavfi.signalstats.YMAX", "-f", "null", "-"],
+                 f"crop={crop},signalstats,metadata=print:key=lavfi.signalstats.YMAX", "-f", "null", "-"],
                 capture_output=True, text=True).stderr.split("YMAX=")[1].split()[0])
             for style in self.lib.STYLES:
                 plan = {"version": 1, "fps": 30, "cuts": [], "zoom_events": [], "titles": [],
@@ -814,7 +838,8 @@ class LibraryStyleTests(unittest.TestCase):
                                     "--subtitles", str(t / "subs.json"), "--output", str(out)],
                                    capture_output=True, text=True)
                 self.assertEqual(r.returncode, 0, (style, r.stderr[-2000:]))
-                self.assertGreater(luma(out, 2.5), luma(out, 2.9) + 60, style)   # text in the block, gone after it
+                crop = "540:280:90:260" if style == "poster" else "760:420:140:1000"   # «Афіша» sits near the top
+                self.assertGreater(luma(out, 2.5, crop), luma(out, 2.9, crop) + 60, style)   # text in the block, gone after it
 
     @unittest.skipUnless(HAS_FFMPEG, "ffmpeg not installed")
     def test_style_demo_shows_all_styles_in_motion(self):
@@ -1002,6 +1027,38 @@ class EffectTests(unittest.TestCase):
         self.assertIn("\\c&H005CC9FF", ass)  # accent colour comes from the look
         self.assertIn("{\\alpha&HFF&", ass)  # letters of the typewriter appear one by one
         self.assertEqual(v2.effects.required_fonts(scenes), {"Inter SemiBold", "Inter Display Black"})
+
+    def test_reference_text_effects(self):
+        tl = [{"start": 0.0, "end": 12.0, "zoom": 1}]
+        plan = [{"type": "number-badge", "start": 0.0, "end": 9.0, "text": "1"},
+                {"type": "font-flicker", "start": 0.5, "end": 2.0, "text": "МОНТАЖ"},
+                {"type": "double-word", "start": 3.0, "end": 5.0, "text": "Слово", "font2": "Great Vibes"},
+                {"type": "negative-text", "start": 6.0, "end": 8.0, "text": "NEGATIVE"}]
+        scenes = v2.effects.validate_effects(plan, 12.0, [], self.me, tl)
+        self.assertEqual(scenes[0]["params"]["text"], "#1")
+        self.assertTrue(all(s["params"].get("under_badge") for s in scenes[1:]))  # text moves off the badge
+        self.assertGreater(v2.effects.slot_y(scenes[1], "top"), v2.effects.TEXT_Y["top"])
+        ass = v2.effects.text_ass(scenes, "#FFC95C", v2.vt.ass_time, v2.vt.ass_escape)
+        self.assertEqual(ass.count("Dialogue:"), 1 + 4 + 2 + 1)  # badge, flicker x4, double x2, negative outline
+        self.assertIn("\\fnOswald", ass)
+        self.assertIn("\\fnGreat Vibes", ass)
+        mask = v2.effects.negative_mask_ass(scenes, v2.vt.ass_time, v2.vt.ass_escape)
+        self.assertEqual(mask.count("Dialogue:"), 1)
+        chain = ";".join(v2.effects.negative_chain("v", "n", "/m.ass", 1080, 1920, 30, 12.0))
+        self.assertIn("negate", chain)
+        self.assertIn("alphamerge", chain)
+        self.assertEqual(v2.effects.required_fonts(scenes),
+                         {"Inter SemiBold", "Inter Display Black", "Oswald", "Great Vibes"})
+        note = v2.effects.place(scenes[0], Path("/src.mp4"), tl, self.me)
+        self.assertIn("point number", note)
+        for bad in ([{"type": "number-badge", "start": 0, "end": 2, "text": "один"}],
+                    [{"type": "font-flicker", "start": 0, "end": 2, "text": "a", "font": "Bad{font}"}],
+                    [{"type": "number-badge", "start": 0, "end": 3, "text": "1"},
+                     {"type": "number-badge", "start": 2, "end": 4, "text": "2"}],
+                    [{"type": "number-badge", "start": 0, "end": 3, "text": "1"}, {"type": "circle", "start": 1, "end": 2.5}],
+                    [{"type": "font-flicker", "start": 0, "end": 2, "text": "a"}, {"type": "punch", "start": 1, "end": 2, "text": "b"}]):
+            with self.assertRaises(v2.ToolkitError, msg=bad):
+                v2.effects.validate_effects(bad, 12.0, [], self.me, tl)
 
     def test_new_effect_refusals(self):
         tl = [{"start": 0.0, "end": 3.0, "zoom": 1}, {"start": 5.0, "end": 12.0, "zoom": 1}]
@@ -1355,6 +1412,32 @@ class RenderTests(unittest.TestCase):
             self.assertGreater(stat(3.0, "600:200:240:300", "YMAX"), 180)  # the punch text in the top slot
             self.assertLess(stat(5.0, corner), 20)       # «Тільки фон»: black background
             self.assertGreater(stat(5.0, "700:220:190:850", "YMAX"), 200)  # white big text in the middle
+
+    def test_render_negative_letters_and_badge(self):
+        if look.missing_fonts(["Inter SemiBold", "Inter Display Black", "Oswald"]):
+            self.skipTest("fonts are not installed (v2/setup_fonts.sh)")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=0x303030:s=720x1280:r=30:d=4",
+                            "-f", "lavfi", "-i", "sine=duration=4", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                            str(t / "s.mp4")], check=True)
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "s.mp4"), "--no-subtitles",
+                            "--approval", str(t / "a.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            plan = {"version": 1, "fps": 30, "cuts": [], "zoom_events": [], "titles": [], "inserts": [], "effects": [
+                {"type": "number-badge", "start": 0.0, "end": 3.8, "text": "2"},
+                {"type": "negative-text", "start": 0.5, "end": 3.5, "text": "ІІІ", "position": "top"},
+                ]}
+            (t / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+            res = subprocess.run([sys.executable, str(SCRIPT), "render", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"),
+                                  "--approval", str(t / "a.json"), "--output", str(t / "out.mp4")], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr[-2000:])
+            ymax = lambda at, crop: float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", str(at), "-i", str(t / "out.mp4"), "-frames:v", "1", "-vf",
+                 f"crop={crop},signalstats,metadata=print:key=lavfi.signalstats.YMAX", "-f", "null", "-"],
+                capture_output=True, text=True).stderr.split("YMAX=")[1].split()[0])
+            self.assertGreater(ymax(2.0, "300:200:390:410"), 150)   # negative of the dark frame inside the letters
+            self.assertLess(ymax(2.0, "200:200:40:1000"), 80)       # the frame itself stays dark
+            self.assertGreater(ymax(2.0, "200:100:440:235"), 200)   # the white point number under the header
 
     def test_render_with_every_transition(self):
         with tempfile.TemporaryDirectory() as tmp:
