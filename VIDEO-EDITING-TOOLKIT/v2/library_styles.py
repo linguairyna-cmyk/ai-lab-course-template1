@@ -1,6 +1,8 @@
-"""REEL AI STUDIO V2 — the four styles of the subtitle style library (08-VIDEO-STUDIO/SUBTITLE-STYLE-LIBRARY_UA.md).
+"""REEL AI STUDIO V2 — the styles of the subtitle style library (08-VIDEO-STUDIO/SUBTITLE-STYLE-LIBRARY_UA.md).
 
-«Кейс» (case), «Друк і рукопис» (type_script), «Стос» (stack), «Мітка й пояснення» (label_explain).
+«Кейс» (case), «Друк і рукопис» (type_script), «Стос» (stack), «Мітка й пояснення» (label_explain),
+«Афіша» (poster: a block in the upper third, small words pushed to the edges, the key word big and narrow,
+the handwritten word laid over its lower edge; fonts Oswald and Marck Script from the AI LAB font library).
 
 One layout feeds both the ASS render and the style picker page, so the preview and the reel match:
 - every approved subtitle is split into groups of 1–5 words (at most 3 for bold and handwritten lines) (by the approved emphasis: normal, gold, script);
@@ -29,6 +31,7 @@ STYLES = {
     "type_script": "Друк і рукопис: тонкий текст друкується по літерах, ключове слово рукописним кольором наголосу",
     "stack": "Стос: щільний блок рядків — ключові ВЕЛИКИМИ, сполучні жирними малими, м'які тонко, без кольору",
     "label_explain": "Мітка й пояснення: мітка ВЕЛИКИМИ піднімається з-під маски, пояснення тонко, питання в плашці",
+    "poster": "Афіша: блок угорі, дрібні слова до країв, ключове слово ВЕЛИКИМ вузьким шрифтом кольору наголосу, рукописне слово лягає на нього",
 }
 
 FONT = {"bold": "Inter Display Black", "semi": "Inter SemiBold", "thin": "Inter Light",
@@ -37,6 +40,13 @@ SIZE = {"bold": 88, "semi": 62, "thin": 46, "script": 104, "plate": 50}
 LINE_H = {"bold": 0.98, "semi": 1.08, "thin": 1.3, "script": 1.05, "plate": 1.0}
 CHAR_W = {"bold": 0.74, "semi": 0.58, "thin": 0.5, "script": 0.42, "plate": 0.56}   # width per character / size
 PLATE_PAD = 16
+# per-style overrides (only «Афіша» has its own fonts and sizes)
+STYLE_FONT = {"poster": {"bold": "Oswald", "script": "Marck Script"}}
+STYLE_SIZE = {"poster": {"bold": 210, "thin": 44, "script": 100}}
+STYLE_CHAR_W = {"poster": {"bold": 0.36, "script": 0.4}}
+STYLE_WEIGHT = {"poster": {"bold": 700, "thin": 300, "script": 400}}   # the page draws the same weights
+POSTER_TOP = 400                    # «Афіша»: block top (px), below the Reels header and a point number
+SCRIPT_OVERLAP = 0.6                # the handwritten word starts this far down the big word above it
 
 # approved mark -> line role, per style
 ROLES = {
@@ -44,12 +54,25 @@ ROLES = {
     "type_script": {"plain": "thin", "strong": "thin", "serif": "script"},
     "stack": {"plain": "semi", "strong": "bold", "serif": "thin"},
     "label_explain": {"plain": "thin", "strong": "bold", "serif": "plate"},
+    "poster": {"plain": "thin", "strong": "bold", "serif": "script"},
 }
 MAX_WORDS = {"bold": 3, "semi": 4, "thin": 5, "script": 3, "plate": 4}
 
 
 def required_fonts() -> list[str]:
-    return sorted(set(FONT.values()))
+    return sorted(set(FONT.values()) | {f for fonts in STYLE_FONT.values() for f in fonts.values()})
+
+
+def font(style: str, role: str) -> str:
+    return STYLE_FONT.get(style, {}).get(role, FONT[role])
+
+
+def _size(style: str, role: str) -> float:
+    return STYLE_SIZE.get(style, {}).get(role, SIZE[role])
+
+
+def _char_w(style: str, role: str) -> float:
+    return STYLE_CHAR_W.get(style, {}).get(role, CHAR_W[role])
 
 
 def _kind(tok: dict[str, Any]) -> str:
@@ -71,6 +94,8 @@ def _groups(tokens: list[dict[str, Any]], style: str) -> list[tuple[str, list[di
 def _line_colour(style: str, role: str, kind: str) -> str:
     if style == "stack":
         return "text"
+    if style == "poster":
+        return "accent" if role == "bold" else "text"
     if role == "plate":
         return "bar_text"
     if style in {"case"} and kind == "strong":
@@ -100,8 +125,8 @@ def layout(style: str, segments: list[dict[str, Any]], to_out: Callable[[float],
             caps = role == "bold" and auto_caps
             text = " ".join(t["text"] for t in toks)
             text = text.upper() if caps else text
-            size = SIZE[role] * scale
-            est = len(text) * CHAR_W[role] * size + (2 * PLATE_PAD if role == "plate" else 0)
+            size = _size(style, role) * scale
+            est = len(text) * _char_w(style, role) * size + (2 * PLATE_PAD if role == "plate" else 0)
             fit = min(1.0, USABLE / est) if est else 1.0
             t0 = max(s_out, min(e_out, to_out(toks[0]["start"])))
             lines.append({"t": round(t0, 3), "role": role, "kind": kind, "colour": _line_colour(style, role, kind),
@@ -115,15 +140,56 @@ def layout(style: str, segments: list[dict[str, Any]], to_out: Callable[[float],
             end = chunks[ci + 1][0]["t"] if ci + 1 < len(chunks) else e_out
             if end <= start:
                 continue
-            total = sum(ln["h"] for ln in chunk)
-            y = BOTTOM - total
+            if style == "poster":
+                for ln in chunk:
+                    ln["t"] = max(start, ln["t"])
+                chunk = _place_poster(chunk, scale)
+            else:
+                total = sum(ln["h"] for ln in chunk)
+                y = BOTTOM - total
+                for ln in chunk:
+                    ln["x"], ln["y"] = SIDE, round(y, 1)
+                    ln["t"] = max(start, ln["t"])
+                    y += ln["h"]
             for li, ln in enumerate(chunk):
-                ln["x"], ln["y"] = SIDE, round(y, 1)
-                ln["t"] = max(start, ln["t"])
-                y += ln["h"]
                 ln["anim"] = _anim(style, ln, li, len(chunk))
             blocks.append({"start": round(start, 3), "end": round(end, 3), "lines": chunk})
     return blocks
+
+
+def _place_poster(chunk: list[dict[str, Any]], scale: float) -> list[dict[str, Any]]:
+    """«Афіша»: fixed positions in the upper third. Thin lines of 2+ words are split to the left and right edge,
+    the big word is centred, a handwritten line right after it lies over its lower part, right aligned."""
+    out: list[dict[str, Any]] = []
+    y = float(POSTER_TOP)
+    prev = None
+    right = W - SIDE
+    for ln in chunk:
+        ln = dict(ln, abs=True, family=font("poster", ln["role"]), weight=STYLE_WEIGHT["poster"][ln["role"]])
+        if ln["role"] == "thin":
+            words = ln["text"].split(" ")
+            if len(words) >= 2:
+                cut = (len(words) + 1) // 2
+                per = ln["w"] / max(1, len(ln["text"]))
+                left_t, right_t = " ".join(words[:cut]), " ".join(words[cut:])
+                keys = ln["keys"]
+                k_cut = min(len(keys), cut)
+                left = dict(ln, text=left_t, keys=keys[:k_cut], w=round(per * len(left_t), 1), x=SIDE, y=round(y, 1))
+                rw = round(per * len(right_t), 1)
+                rt = dict(ln, text=right_t, keys=keys[k_cut:], w=rw, x=round(right - rw, 1), y=round(y, 1))
+                out += [left, rt]
+            else:
+                out.append(dict(ln, x=round((W - ln["w"]) / 2, 1), y=round(y, 1)))
+            y += ln["h"]
+        elif ln["role"] == "script" and prev is not None and prev["role"] == "bold":
+            top = prev["y"] + prev["h"] * SCRIPT_OVERLAP
+            out.append(dict(ln, x=round(max(SIDE, right - ln["w"]), 1), y=round(top, 1)))
+            y = max(y, top + ln["h"] * 0.8)
+        else:
+            out.append(dict(ln, x=round((W - ln["w"]) / 2, 1), y=round(y, 1)))
+            y += ln["h"]
+        prev = out[-1]
+    return out
 
 
 def _anim(style: str, ln: dict[str, Any], index: int, count: int) -> dict[str, Any]:
@@ -140,6 +206,12 @@ def _anim(style: str, ln: dict[str, Any], index: int, count: int) -> dict[str, A
             return {"type": "slide_fade", "ms": 570, "fade": 370}
         if role == "thin":
             return {"type": "rise", "ms": 300}
+        return {"type": "none"}
+    if style == "poster":
+        if role == "bold":
+            return {"type": "rise", "ms": 220}
+        if role == "script":
+            return {"type": "wipe", "ms": 380}
         return {"type": "none"}
     if style == "label_explain":
         if role == "bold":
@@ -174,7 +246,9 @@ def to_ass(style: str, blocks: list[dict[str, Any]], ass_time: Callable[[float],
             role, a = ln["role"], ln["anim"]
             colour = {"text": white, "accent": accent_ass, "bar_text": bar_text_ass}[ln["colour"]]
             x, y = ln["x"] + (PLATE_PAD if role == "plate" else 0), ln["y"] + (PLATE_PAD if role == "plate" else 0)
-            base = f"\\fn{FONT[role]}\\fs{ln['size']:g}\\c{colour}"
+            base = f"\\fn{font(style, role)}\\fs{ln['size']:g}\\c{colour}"
+            if ln.get("abs") and ln.get("weight", 400) >= 600:
+                base += "\\b1"
             if role == "script":
                 base += "\\bord0\\shad0"
             motion = f"\\pos({x:g},{y:g})"
@@ -213,5 +287,6 @@ def to_ass(style: str, blocks: list[dict[str, Any]], ass_time: Callable[[float],
 def preview(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The same blocks for the style picker page (no word keys)."""
     return [{"start": b["start"], "end": b["end"], "lines": [
-        {k: ln[k] for k in ("t", "role", "colour", "text", "x", "y", "size", "w", "h", "anim")} for ln in b["lines"]]}
+        {k: ln[k] for k in ("t", "role", "colour", "text", "x", "y", "size", "w", "h", "anim", "abs", "family", "weight")
+         if k in ln} for ln in b["lines"]]}
         for b in blocks]

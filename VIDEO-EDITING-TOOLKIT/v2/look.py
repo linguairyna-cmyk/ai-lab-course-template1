@@ -883,6 +883,8 @@ def subtitle_area(preset: str, config: dict[str, Any], scale: float = 1.0,
         h = 0.12 * scale
         top = {"low": (H - margin) / H - h, "middle": 0.5 - h / 2, "high": 300 / H}[pos]
         return (side, top, width, h)
+    if preset == "poster":   # «Афіша»: block in the upper third from library_styles.POSTER_TOP
+        return (side, library_styles.POSTER_TOP / H, width, 0.2 * scale)
     if preset in LIBRARY:   # block of up to 4 lines above library_styles.BOTTOM
         h = 0.2 * scale
         return (side, library_styles.BOTTOM / H - h, width, h)
