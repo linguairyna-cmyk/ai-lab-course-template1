@@ -33,7 +33,7 @@ Keep each person's visual identity separate. Do not default to the current repos
 | Сирий матеріал, голосові, «розбий на слайди» | `references/brain-dump-to-slides.md` |
 | Після `COPY APPROVED`: власні фото й референси, формат, розподіл фото | `references/visual-intake-and-photos.md` |
 | Створення макета, Content/Visual/Technical QA | `references/design-build-and-qa.md` |
-| Ремесло макета: світ теми, форма слайда за змістом, світло й тіні, типографіка, верстка, що брати з референсу, живість (не все рівно й по центру), гармонія кольорів, розміщення тексту, план слайдів | `references/craft-and-polish.md` |
+| Ремесло макета: світ теми, форма слайда за змістом, світло й тіні, типографіка, верстка, референс, живість, кольори | `references/craft-and-polish.md` |
 | Carousel Kit: tokens, `carousel.json`, макети, перевірка, показ | `references/carousel-kit.md` |
 | Підпис до посту після `DESIGN APPROVED` | `references/post-caption.md` |
 | Експорт PNG/ZIP, навчання на статистиці | `references/export-and-results.md` |
@@ -158,7 +158,7 @@ Keep each person's visual identity separate. Do not default to the current repos
 - що буде взято з Design System і що — з референсу;
 - Primary Visual Concept із `VISUAL-CAROUSEL-CONCEPTS.md`;
 - до двох додаткових композиційних прийомів, якщо вони потрібні;
-- Composition Plan для кожного слайда: роль, головний візуальний акцент, фон, фото/скриншот/графіка, ієрархія та розташування тексту, композиція, safe-zone notes, а також прив'язка тексту (ліво / третина / центр), рукотворний жест і тон слайда (світлий / темний) з місцем акценту — таблиця й перевірка ритму в `references/craft-and-polish.md`, розділ 13;
+- Composition Plan для кожного слайда: роль, головний візуальний акцент, фон, фото/скриншот/графіка, ієрархія та розташування тексту, композиція, safe-zone notes, жест і тон слайда (craft, розділ 13);
 - зв'язок із попереднім і наступним слайдами;
 - для seamless — метод (Photo / Graphic / Typography / Progressive), перелік панелей і точні інструкції стикування;
 - обраний canvas preset і розміри;
