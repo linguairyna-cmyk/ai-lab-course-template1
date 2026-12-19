@@ -13,6 +13,12 @@ Effects the V2 render draws (all FFmpeg/libass, no person matte):
   double-word «Подвійне слово»    the same word in a second font appears below and merges into the first
   number-badge «Номер пункту»     «#1», «#2»… above the content of each point (may run under other text effects)
   negative-text «Негатив у літерах» the letters show the same video in negative colours (mask over the picture)
+  product-flash «Продукт на початку» a light panel on top: the topic and 1-4 screens of the product changing every 0.5 s,
+                                    the speaker below the panel
+  picture-list «Список із картинками» the same panel: a numbered list grows item by item, a picture for each item beside it
+  square-product «Квадрат на фоні продукту» the speaker in a rounded square over the product picture, blurred and
+                                    slowly scrolling; optional code word on a plate
+  cta-reminder «Тихе нагадування»   a small plate with the call to action stays while the speaker goes on talking
 
 Edit plan, times on the final timeline (after cuts), like inserts:
   "effects": [{"type": "punch", "start": 2.0, "end": 3.2, "text": "90%", "position": "auto|top|lower"},
@@ -37,15 +43,19 @@ SCRIPTS = HERE.parent / "scripts"
 CATALOG = HERE / "effects-catalog.json"
 
 W, H = 1080, 1920
-INTERRUPTS = ("circle", "square", "bg-only", "split")
-TEXTS = ("typewriter", "punch", "marker", "word-swap", "font-flicker", "double-word", "number-badge")
+PANELED = ("product-flash", "picture-list")      # a panel on top, the speaker below it
+IMAGED = PANELED + ("square-product",)           # interruptions drawn with the person's own pictures
+INTERRUPTS = ("circle", "square", "bg-only", "split") + IMAGED
+TEXTS = ("typewriter", "punch", "marker", "word-swap", "font-flicker", "double-word", "number-badge", "cta-reminder")
 MASKED = ("negative-text",)   # drawn as a mask over the picture, not as ASS text
 SUPPORTED = ("checklist",) + INTERRUPTS + TEXTS + MASKED
 POSITIONS = ("auto", "top", "lower")
 NAMES = {"checklist": "Чекліст", "circle": "Кружечок на фоні", "square": "Квадрат на фоні", "split": "Спліт: ви й вставка",
          "bg-only": "Тільки фон", "typewriter": "Машинка", "punch": "Удар", "marker": "Маркер",
          "word-swap": "Зміна слова", "font-flicker": "Мерехтіння шрифтів", "double-word": "Подвійне слово",
-         "number-badge": "Номер пункту", "negative-text": "Негатив у літерах"}
+         "number-badge": "Номер пункту", "negative-text": "Негатив у літерах", "product-flash": "Продукт на початку",
+         "picture-list": "Список із картинками", "square-product": "Квадрат на фоні продукту",
+         "cta-reminder": "Тихе нагадування"}
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 DEFAULT_BG = "#F2F2F2"
 FADE = 0.2
@@ -60,10 +70,12 @@ SPLIT_SHIFT = 300          # px the speaker moves aside
 SPLIT_SCALE = 0.86         # the speaker, anchored to the bottom
 SPLIT_CARD = (470, 700)    # the insert card
 TEXT_LIMIT = {"typewriter": 28, "punch": 14, "marker": 24, "word-swap": 18, "bg-only": 24,
-              "font-flicker": 14, "double-word": 14, "number-badge": 3, "negative-text": 12}
+              "font-flicker": 14, "double-word": 14, "number-badge": 3, "negative-text": 12, "cta-reminder": 40,
+              "product-flash": 40, "caption": 32, "picture-list": 28, "square-product": 14}
 DURATION = {"checklist": None, "circle": (1.0, 6.0), "square": (1.0, 6.0), "bg-only": (1.2, 6.0), "split": (1.5, 6.0),
             "typewriter": (1.0, 6.0), "punch": (0.6, 4.0), "marker": (1.0, 6.0), "word-swap": (1.2, 6.0),
-            "font-flicker": (0.8, 4.0), "double-word": (1.5, 5.0), "number-badge": (1.0, 20.0), "negative-text": (0.8, 5.0)}
+            "font-flicker": (0.8, 4.0), "double-word": (1.5, 5.0), "number-badge": (1.0, 20.0), "negative-text": (0.8, 5.0),
+            "product-flash": (1.0, 6.0), "picture-list": None, "square-product": (1.5, 8.0), "cta-reminder": (1.0, 8.0)}
 FONT_ALT = "Oswald"           # default second font (AI LAB font library); the person's own fonts go in font / font2
 FONT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$")
 FLICKER = 0.1                 # «Мерехтіння шрифтів»: each flip, s (3 flips, then the main font stays)
@@ -71,6 +83,17 @@ BADGE_Y, BADGE_SIZE = 285, 80  # «Номер пункту»: below the Reels he
 BADGE_PATTERN = re.compile(r"^#?\d{1,2}$")
 UNDER_BADGE = 110             # top-slot text moves down this much while a number badge is on screen
 FONTED = ("font-flicker", "double-word", "negative-text")
+PANEL_H = 820                 # «Продукт на початку», «Список із картинками»: the panel on top; the speaker below it
+PANEL_CROP_Y = 300            # which part of the 1080x1920 take shows under the panel (the face stays in view)
+PANEL_TITLE_Y = 320           # centre of the topic, below the Reels header
+PRODUCT_CARD = (480, 350, 400)   # max width, max height, top y of the product screen
+PRODUCT_FLIP = 0.5            # s per product screen
+LIST_X, LIST_TOP, LIST_STEP = 90, 300, 84    # the numbered list (left column)
+LIST_CARD = (330, 420, 610, 280)             # w, h, x, y of the picture beside the list
+LIST_MAX = 5
+BLUR_SCROLL_H = 2400          # «Квадрат на фоні продукту»: the picture is made this tall, then scrolls up slowly
+PLATE_Y = CUT_TOP + CUT_SIZE - 110           # the code word plate over the lower part of the square
+REMINDER_SIZE = 46
 
 
 # ---------------------------------------------------------------- helpers
@@ -109,7 +132,8 @@ def text_lines(kind: str, text: str) -> int:
 
 def text_size(kind: str, text: str) -> int:
     base = {"typewriter": 80, "punch": 160, "marker": 80, "word-swap": 110, "bg-only": 140,
-            "font-flicker": 260, "double-word": 220, "number-badge": BADGE_SIZE, "negative-text": 300}[kind]
+            "font-flicker": 260, "double-word": 220, "number-badge": BADGE_SIZE, "negative-text": 300,
+            "cta-reminder": REMINDER_SIZE}[kind]
     per_line = len(text) / text_lines(kind, text) + (2 if text_lines(kind, text) > 1 else 0)
     return int(min(base, TEXT_WIDTH / (0.6 * max(1.0, per_line))))
 
@@ -142,6 +166,8 @@ def validate_effects(effects: list[dict[str, Any]], output_duration: float, inse
         if position not in POSITIONS:
             raise error(f"Effect {index}: position must be auto, top or lower")
         params: dict[str, Any] = {}
+        if kind in IMAGED:
+            params.update(_imaged_params(kind, item, index, start, end, error))
         if kind == "checklist":
             raw = item.get("items")
             if not isinstance(raw, list):
@@ -153,11 +179,11 @@ def validate_effects(effects: list[dict[str, Any]], output_duration: float, inse
             if duration < low - 1e-6 or duration > 10 + 1e-6:
                 raise error(f"Effect {index}: {len(items)} checklist items need {low:.2f}-10 s on screen")
             params = {"items": items, "step": round(min(0.8, (duration - 0.8) / len(items)), 3)}
-        else:
+        elif kind != "picture-list":
             low, high = DURATION[kind]
             if not low - 1e-6 <= duration <= high + 1e-6:
                 raise error(f"Effect {index}: {NAMES[kind]} lasts {low:g}-{high:g} s")
-            if kind in INTERRUPTS:
+            if kind in INTERRUPTS or kind == "cta-reminder":
                 color = str(item.get("color") or DEFAULT_BG)
                 if not HEX.match(color):
                     raise error(f"Effect {index}: color must be #RRGGBB")
@@ -192,6 +218,21 @@ def validate_effects(effects: list[dict[str, Any]], output_duration: float, inse
                 params.update(side=side, path=str(media.resolve()), media="image" if ext in SPLIT_IMAGES else "video")
             if kind == "typewriter" and duration < len(params["text"]) * 0.04 + 0.6:
                 raise error(f"Effect {index}: too short to type {len(params['text'])} letters")
+        if kind in IMAGED or kind == "cta-reminder":
+            ink = item.get("ink")
+            if ink:  # text colour from the person's design system; default: black or white by contrast
+                if not HEX.match(str(ink)):
+                    raise error(f"Effect {index}: ink must be #RRGGBB")
+                params["ink"] = str(ink).upper()
+            if item.get("font"):  # the person's own font family (design system); default Inter
+                if not FONT_NAME.match(str(item["font"])):
+                    raise error(f"Effect {index}: font must be a font family name (letters, digits, spaces)")
+                params["font"] = str(item["font"])
+        if kind == "picture-list":
+            color = str(item.get("color") or DEFAULT_BG)
+            if not HEX.match(color):
+                raise error(f"Effect {index}: color must be #RRGGBB")
+            params["color"] = color.upper()
         for other in scenes:
             if start < other["end"] and other["start"] < end:
                 badge = {kind, other["effect"]} & {"number-badge"}
@@ -215,6 +256,52 @@ def validate_effects(effects: list[dict[str, Any]], output_duration: float, inse
                                                       and b["start"] < scene["end"] for b in scenes):
             scene["params"]["under_badge"] = True
     return scenes
+
+
+def _image(value: Any, label: str, error: type) -> str:
+    media = Path(str(value or "")).expanduser()
+    if not media.is_file():
+        raise error(f"{label}: the picture file is missing ({value})")
+    if media.suffix.lower() not in SPLIT_IMAGES:
+        raise error(f"{label}: only pictures ({', '.join(SPLIT_IMAGES)}) are supported")
+    return str(media.resolve())
+
+
+def _imaged_params(kind: str, item: dict[str, Any], index: int, start: float, end: float, error: type) -> dict[str, Any]:
+    """«Продукт на початку», «Список із картинками», «Квадрат на фоні продукту»: the person's own pictures and words."""
+    label = f"Effect {index} ({NAMES[kind]})"
+    if kind == "product-flash":
+        paths = item.get("paths") or ([item["path"]] if item.get("path") else [])
+        if not isinstance(paths, list) or not 1 <= len(paths) <= 4:
+            raise error(f"{label}: give 1-4 screens of the product (paths)")
+        out = {"text": _one_line(item.get("text"), f"{label} topic", TEXT_LIMIT[kind], error),
+               "paths": [_image(p, label, error) for p in paths]}
+        if str(item.get("caption") or "").strip():
+            out["caption"] = _one_line(item.get("caption"), f"{label} caption", TEXT_LIMIT["caption"], error)
+        return out
+    if kind == "picture-list":
+        raw, paths = item.get("items"), item.get("paths")
+        if not isinstance(raw, list) or not 2 <= len(raw) <= LIST_MAX:
+            raise error(f"{label}: 2-{LIST_MAX} list items in the person's own words")
+        items = [_one_line(i, f"{label} item", TEXT_LIMIT[kind], error) for i in raw]
+        if not isinstance(paths, list) or len(paths) != len(items):
+            raise error(f"{label}: one picture per item ({len(items)} paths)")
+        duration = end - start
+        if not len(items) * 0.8 + 0.4 - 1e-6 <= duration <= 12 + 1e-6:
+            raise error(f"{label}: {len(items)} items need {len(items) * 0.8 + 0.4:.1f}-12 s on screen")
+        times = item.get("at")
+        if times is None:
+            step = (duration - 0.4) / len(items)
+            times = [round(start + 0.2 + k * step, 3) for k in range(len(items))]
+        if (not isinstance(times, list) or len(times) != len(items)
+                or any(not start - 1e-6 <= float(t) <= end - 0.4 for t in times)
+                or any(float(b) - float(a) < 0.4 for a, b in zip(times, times[1:]))):
+            raise error(f"{label}: 'at' gives the final-timeline time of each item, inside the effect, 0.4 s apart or more")
+        return {"items": items, "paths": [_image(p, label, error) for p in paths], "at": [round(float(t), 3) for t in times]}
+    out = {"path": _image(item.get("path"), label, error)}  # square-product
+    if str(item.get("text") or "").strip():
+        out["text"] = _one_line(item.get("text"), f"{label} code word", TEXT_LIMIT[kind], error)
+    return out
 
 
 def fn(family: str) -> str:
@@ -301,7 +388,8 @@ def place(scene: dict[str, Any], source: Path, timeline: list[dict[str, float]],
     if scene["position"] != "auto":
         scene["params"]["slot"] = scene["position"]
         return f"Face check: position '{scene['position']}' chosen in the plan — check by eye."
-    scene["params"]["slot"] = "top"
+    order = ("lower", "top") if kind == "cta-reminder" else ("top", "lower")
+    scene["params"]["slot"] = order[0]
     window = source_window(timeline, scene["start"], scene["end"])
     fd, why = me._face_module()
     if window is None or (fd is None and sampler is None):
@@ -313,12 +401,12 @@ def place(scene: dict[str, Any], source: Path, timeline: list[dict[str, float]],
         return "Face check: no face found or detector unavailable — check by eye."
     pad = fd.pad_face if fd is not None else (lambda f: f)
     faces = [pad(f) for f in result["faces"]]
-    for slot in ("top", "lower"):
+    for slot in order:
         rect = text_rect(scene, slot)
         if all(not (f["x"] < rect["x"] + rect["w"] and rect["x"] < f["x"] + f["w"]
                     and f["y"] < rect["y"] + rect["h"] and rect["y"] < f["y"] + f["h"]) for f in faces):
             scene["params"]["slot"] = slot
-            moved = " (moved below the face)" if slot == "lower" else ""
+            moved = " (moved below the face)" if slot == "lower" and order[0] == "top" else ""
             return f"Face check: text does not cover the face in {result.get('samples')} sampled frames{moved}."
     raise me.ToolkitError(f"{NAMES[kind]} at {scene['start']:.2f}s would cover the face in every position; "
                           "shorten the text or pick another moment")
@@ -330,8 +418,10 @@ def area(scene: dict[str, Any], me: Any) -> tuple[float, float, float, float]:
     if kind == "checklist":
         y = scene["params"].get("panel_y", me.SAFE_TOP + 40)
         return (60 / W, y / H, ((me.WIDTH - me.SAFE_RIGHT) - 120) / W, me.checklist_height(len(scene["params"]["items"])) / H)
-    if kind in ("circle", "square"):
+    if kind in ("circle", "square", "square-product"):
         return ((W - CUT_SIZE) / 2 / W, CUT_TOP / H, CUT_SIZE / W, CUT_SIZE / H)
+    if kind in PANELED:  # what the panel holds: topic, list, pictures
+        return (60 / W, 250 / H, (W - 60 - 120) / W, (PANEL_H - 250) / H)
     if kind == "split":
         cw, ch = SPLIT_CARD
         x = 60 if scene["params"]["side"] == "right" else W - 60 - cw
@@ -357,7 +447,7 @@ def layout_issues(scenes: list[dict[str, Any]], me: Any, look: Any, subtitle_are
 
 
 def required_fonts(scenes: list[dict[str, Any]]) -> set[str]:
-    fonts = {FONT_TEXT, FONT_HEAVY} if any(s["effect"] in TEXTS + MASKED or s["effect"] == "bg-only" for s in scenes) else set()
+    fonts = {FONT_TEXT, FONT_HEAVY} if any(s["effect"] in TEXTS + MASKED + IMAGED or s["effect"] == "bg-only" for s in scenes) else set()
     for s in scenes:
         fonts |= {s["params"][k] for k in ("font", "font2") if k in s["params"]}
     return fonts
@@ -381,6 +471,73 @@ def split_inputs(scene: dict[str, Any], matte_file: str) -> list[str]:
     else:
         out += ["-stream_loop", "-1", "-t", f"{dur:.3f}", "-i", p["path"]]
     return out
+
+
+def image_inputs(scene: dict[str, Any]) -> list[str]:
+    """Extra ffmpeg inputs (after the second read of the take) for effects drawn with the person's pictures."""
+    if scene["effect"] not in IMAGED:
+        return []
+    dur = scene["end"] - scene["start"] + 0.3
+    paths = scene["params"].get("paths") or [scene["params"]["path"]]
+    out: list[str] = []
+    for path in paths:
+        out += ["-loop", "1", "-t", f"{dur:.3f}", "-i", path]
+    return out
+
+
+def _fade_out(label: str, s: float, dur: float) -> str:
+    return (f"format=rgba,fade=t=in:st=0:d={FADE}:alpha=1,fade=t=out:st={max(0.0, dur - FADE):.3f}:d={FADE}:alpha=1,"
+            f"trim=duration={dur:.3f},setpts=PTS-STARTPTS+{s:.3f}/TB[{label}]")
+
+
+def panel_chain(scene: dict[str, Any], i: int, label: str, fps: int, color_filter: str | None) -> list[str]:
+    """A light panel on top with the person's pictures; the speaker's take below it. Text is drawn in text_ass."""
+    p, s, e = scene["params"], scene["start"], scene["end"]
+    dur = e - s
+    canvas = (f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={fps},setsar=1"
+              + (f",{color_filter}" if color_filter else ""))
+    parts = [f"{canvas},crop={W}:{H - PANEL_H}:0:{PANEL_CROP_Y}[{label}v]",
+             f"color=c=0x{p['color'][1:]}:s={W}x{H}:r={fps}:d={dur + 0.1:.3f}[{label}c]",
+             f"[{label}c][{label}v]overlay=0:{PANEL_H}:shortest=1[{label}0]"]
+    last = f"{label}0"
+    n = len(p["paths"])
+    for k in range(n):
+        if scene["effect"] == "product-flash":
+            mw, mh, top = PRODUCT_CARD
+            fit = f"scale={mw}:{mh}:force_original_aspect_ratio=decrease"
+            where = f"x=(W-w)/2:y={top}+({mh}-h)/2"
+            when = f"eq(mod(floor(t/{PRODUCT_FLIP}),{n}),{k})" if n > 1 else "1"
+        else:
+            cw, ch, cx, cy = LIST_CARD
+            fit = f"scale={cw}:{ch}:force_original_aspect_ratio=increase,crop={cw}:{ch}"
+            where = f"x={cx}:y={cy}"
+            a = p["at"][k] - s
+            b = (p["at"][k + 1] - s) if k + 1 < n else dur + 1
+            when = f"between(t,{a:.3f},{b - 0.001:.3f})"
+        parts.append(f"[{i + 1 + k}:v]{fit},fps={fps},setsar=1,format=rgba[{label}i{k}]")
+        parts.append(f"[{last}][{label}i{k}]overlay={where}:eof_action=pass:enable='{when}'[{label}{k + 1}]")
+        last = f"{label}{k + 1}"
+    parts[-1] = parts[-1][: parts[-1].rindex("[")] + "," + _fade_out(label, s, dur)
+    return parts
+
+
+def square_product_chain(scene: dict[str, Any], i: int, label: str, fps: int, color_filter: str | None) -> list[str]:
+    """The speaker in a rounded square over the person's picture, blurred and scrolling slowly upward."""
+    s, e = scene["start"], scene["end"]
+    dur = e - s
+    canvas = (f"[{i}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={fps},setsar=1"
+              + (f",{color_filter}" if color_filter else ""))
+    r = 64
+    inside = f"lte(hypot(abs(X-W/2)-(W/2-{r}),abs(Y-H/2)-(H/2-{r})),{r})"
+    corner = f"gt(abs(X-W/2),W/2-{r})*gt(abs(Y-H/2),H/2-{r})"
+    tall = BLUR_SCROLL_H
+    return [
+        f"{canvas},crop={W}:{W}:0:180,scale={CUT_SIZE}:{CUT_SIZE},format=rgba,"
+        f"geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if({corner},if({inside},255,0),255)'[{label}m]",
+        f"[{i + 1}:v]scale=w='if(gte(iw/ih,{W}/{tall}),-2,{W})':h='if(gte(iw/ih,{W}/{tall}),{tall},-2)',fps={fps},"
+        f"crop={W}:{H}:'(iw-{W})/2':'(ih-{H})*min(1,t/{dur + 0.3:.3f})',gblur=sigma=26,setsar=1[{label}c]",
+        f"[{label}c][{label}m]overlay=(W-w)/2:{CUT_TOP}:shortest=1," + _fade_out(label, s, dur),
+    ]
 
 
 def split_chain(scene: dict[str, Any], i: int, label: str, fps: int, color_filter: str | None) -> list[str]:
@@ -419,6 +576,10 @@ def interrupt_chain(scene: dict[str, Any], input_index: int, label: str, fps: in
     kind, p = scene["effect"], scene["params"]
     if kind == "split":
         return split_chain(scene, input_index, label, fps, color_filter)
+    if kind in PANELED:
+        return panel_chain(scene, input_index, label, fps, color_filter)
+    if kind == "square-product":
+        return square_product_chain(scene, input_index, label, fps, color_filter)
     s, e = scene["start"], scene["end"]
     dur = e - s
     canvas = (f"[{input_index}:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={fps},setsar=1"
@@ -458,6 +619,9 @@ def text_ass(scenes: list[dict[str, Any]], accent: str, ass_time: Callable, ass_
             events.append(f"Dialogue: 3,{ass_time(scene['start'])},{ass_time(scene['end'])},Heavy,,0,0,0,,{{\\an5\\pos(540,{y})"
                           f"{fn(p['font'])}\\fs{size}\\1a&HFF&\\3c&HFFFFFF&\\bord2\\shad0\\fscx115\\fscy115"
                           f"\\t(0,160,\\fscx100\\fscy100)\\fad(80,150)}}{ass_escape(p['text'])}")
+            continue
+        if kind in IMAGED:
+            events += imaged_text_events(scene, acc, ass_time, ass_escape)
             continue
         if kind not in TEXTS and kind != "bg-only":
             continue
@@ -515,6 +679,10 @@ def text_ass(scenes: list[dict[str, Any]], accent: str, ass_time: Callable, ass_
         elif kind == "number-badge":
             events.append(f"Dialogue: 2,{t0},{t1},Heavy,,0,0,0,,{{\\an5\\pos(540,{BADGE_Y})\\fs{BADGE_SIZE}\\i1"
                           f"\\bord0\\shad2\\fad(150,150)}}{ass_escape(p['text'])}")
+        elif kind == "cta-reminder":
+            size, ink = text_size(kind, p["text"]), ink_for(p["color"], p.get("ink"))
+            events.append(f"Dialogue: 2,{t0},{t1},Box,,0,0,0,,{{\\an5\\move(540,{y + 24},540,{y},0,260){own_font(p) or FN_TEXT}\\fs{size}"
+                          f"\\c{ink}\\3c{ass_color(p['color'])}\\bord20\\shad0\\fad(260,200)}}{ass_escape(p['text'])}")
         elif kind == "bg-only":
             size = text_size(kind, p["text"])
             ink = "&H141414&" if is_light(p["color"]) else "&HFFFFFF&"
@@ -532,6 +700,64 @@ def text_ass(scenes: list[dict[str, Any]], accent: str, ass_time: Callable, ass_
               f"Style: Box,{FONT_TEXT},76,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,&H00000000,0,0,0,0,100,100,0,0,3,18,0,5,60,60,0,1\n\n"
               "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
     return header + "\n".join(events) + "\n"
+
+
+FN_TEXT, FN_HEAVY = "\\fn" + FONT_TEXT, "\\fn" + FONT_HEAVY
+
+
+def own_font(p: dict[str, Any], heavy: bool = False) -> str:
+    """The person's font for panel, plate and reminder text (bold 800 for titles, 600 otherwise)."""
+    if not p.get("font"):
+        return ""
+    return f"\\fn{p['font']}\\b{800 if heavy else 600}"
+
+
+def ink_for(color: str, ink: str | None = None) -> str:
+    if ink:
+        return ass_color(ink)[2:].join(("&H", "&"))
+    return "&H141414&" if is_light(color) else "&HFFFFFF&"
+
+
+def two_lines(text: str) -> list[str]:
+    """A topic longer than 20 characters breaks at the space nearest its middle."""
+    if len(text) <= 20 or " " not in text:
+        return [text]
+    spaces = [k for k, c in enumerate(text) if c == " "]
+    cut = min(spaces, key=lambda k: abs(k - len(text) / 2))
+    return [text[:cut], text[cut + 1:]]
+
+
+def imaged_text_events(scene: dict[str, Any], acc: str, ass_time: Callable, ass_escape: Callable) -> list[str]:
+    kind, p, s, e = scene["effect"], scene["params"], scene["start"], scene["end"]
+    t0, t1 = ass_time(s), ass_time(e)
+    out = []
+    if kind == "product-flash":
+        ink = ink_for(p["color"], p.get("ink"))
+        lines = two_lines(p["text"])
+        size = int(min(72, (W - 200) / (0.56 * max(len(l) for l in lines))))
+        title = "\\N".join(ass_escape(l) for l in lines)
+        out.append(f"Dialogue: 2,{t0},{t1},Text,,0,0,0,,{{\\an5\\pos(540,{PANEL_TITLE_Y}){own_font(p, True)}\\fs{size}\\c{ink}\\bord0\\shad0"
+                   f"\\fad({int(FADE * 1000)},{int(FADE * 1000)})}}{title}")
+        if p.get("caption"):
+            top = PRODUCT_CARD[2] + PRODUCT_CARD[1]
+            out.append(f"Dialogue: 2,{t0},{t1},Text,,0,0,0,,{{\\an5\\pos(540,{top + 36}){own_font(p)}\\fs30\\c{ink}\\bord0\\shad0"
+                       f"\\alpha&H40&\\fad({int(FADE * 1000)},{int(FADE * 1000)})}}{ass_escape(p['caption'])}")
+    elif kind == "picture-list":
+        ink = ink_for(p["color"], p.get("ink"))
+        num = acc if is_light(p["color"]) else ink
+        width = LIST_CARD[2] - LIST_X - 30
+        size = int(min(46, width / (0.5 * max(len(i) + 4 for i in p["items"]))))
+        for k, (item, at) in enumerate(zip(p["items"], p["at"])):
+            y = LIST_TOP + k * LIST_STEP
+            out.append(f"Dialogue: 2,{ass_time(at)},{t1},Text,,0,0,0,,{{\\an4\\move({LIST_X},{y + 16},{LIST_X},{y},0,200)"
+                       f"{own_font(p)}\\fs{size}\\c{ink}\\bord0\\shad0\\fad(180,{int(FADE * 1000)})}}{{\\c{num}}}[{k + 1}]{{\\c{ink}}} "
+                       f"{ass_escape(item)}")
+    elif kind == "square-product" and p.get("text"):
+        plate = p.get("color", DEFAULT_BG)
+        out.append(f"Dialogue: 3,{ass_time(s + 0.4)},{t1},Box,,0,0,0,,{{\\an5\\pos(540,{PLATE_Y}){own_font(p, True) or FN_HEAVY}\\fs64"
+                   f"\\c{ink_for(plate, p.get('ink'))}\\3c{ass_color(plate)}\\bord18\\shad0\\fad(200,{int(FADE * 1000)})}}"
+                   f"«{ass_escape(p['text'])}»")
+    return out
 
 
 def negative_mask_ass(scenes: list[dict[str, Any]], ass_time: Callable, ass_escape: Callable) -> str | None:
@@ -582,7 +808,13 @@ SAMPLES = {                 # placeholder text, shown as an example only; real t
     "square": {"color": DEFAULT_BG},
     "bg-only": {"text": "Головна думка", "color": "#111111"},
     "split": {"color": DEFAULT_BG, "side": "right"},   # the render gets a placeholder card as `path`
+    "cta-reminder": {"text": "Пишіть у коментарях слово"},
+    # the preview command adds placeholder pictures as `paths` / `path`
+    "product-flash": {"text": "Тема вашого ролика", "caption": "ваш продукт", "color": DEFAULT_BG},
+    "picture-list": {"items": ["Перший пункт", "Другий пункт", "Третій пункт"], "color": DEFAULT_BG},
+    "square-product": {"text": "СЛОВО", "color": DEFAULT_BG},
 }
+PLACEHOLDER_SIZE = {"product-flash": ((300, 520), 3), "picture-list": ((330, 420), 3), "square-product": ((1080, 2400), 1)}
 
 
 def preview_window(timeline: list[dict[str, float]], at: float, length: float = PREVIEW_LEN) -> tuple[float, float]:

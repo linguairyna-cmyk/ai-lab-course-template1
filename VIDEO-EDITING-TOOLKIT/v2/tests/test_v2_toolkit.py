@@ -1134,6 +1134,56 @@ class EffectTests(unittest.TestCase):
             self.assertIn("[5:v]", chain)   # the insert card
             self.assertEqual(v2.effects.split_inputs(scene, "/m.mkv")[:6], ["-ss", "1.000", "-t", "2.300", "-i", "/m.mkv"])
 
+    def test_imaged_effects_validate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pics = []
+            for n in range(3):
+                pic = Path(tmp) / f"p{n}.png"
+                pic.write_bytes(b"x")
+                pics.append(str(pic))
+            tl = [{"start": 0.0, "end": 12.0, "zoom": 1}]
+            check = lambda items: v2.effects.validate_effects(items, 12.0, [], self.me, tl)
+            [flash] = check([{"type": "product-flash", "start": 0.0, "end": 2.0, "text": "як закрити задачі до кінця року",
+                              "paths": pics, "caption": "// шаблон"}])
+            self.assertEqual((len(flash["params"]["paths"]), flash["params"]["color"], flash["source_start"]), (3, "#F2F2F2", 0.0))
+            self.assertEqual(v2.effects.two_lines("як закрити задачі до кінця року"), ["як закрити задачі", "до кінця року"])
+            self.assertEqual(v2.effects.image_inputs(flash)[:6], ["-loop", "1", "-t", "2.300", "-i", pics[0]])
+            [lst] = check([{"type": "picture-list", "start": 3.0, "end": 6.0, "items": ["один", "два", "три"], "paths": pics}])
+            self.assertEqual(lst["params"]["at"], [3.2, 4.067, 4.933])
+            [sq] = check([{"type": "square-product", "start": 7.0, "end": 9.0, "path": pics[0], "text": "ЗАДАЧІ"}])
+            self.assertIn("gblur", ";".join(v2.effects.interrupt_chain(sq, 2, "q", 30, None)))
+            [rem] = check([{"type": "cta-reminder", "start": 9.0, "end": 11.0, "text": "пишіть у коментарях слово ЗАДАЧІ"}])
+            v2.effects.place(rem, Path("/src.mp4"), [], self.me, sampler=lambda *a: {"status": "unavailable", "reason": "test"})
+            self.assertEqual(rem["params"]["slot"], "lower")      # a reminder sits low by default
+            ass = v2.effects.text_ass([flash, lst, sq, rem], "#FF8800", v2.vt.ass_time, v2.vt.ass_escape)
+            self.assertIn("як закрити задачі\\Nдо кінця року", ass)
+            self.assertIn("[3]", ass)
+            self.assertIn("«ЗАДАЧІ»", ass)
+            self.assertIn("пишіть у коментарях слово ЗАДАЧІ", ass)
+            [inked] = check([{"type": "cta-reminder", "start": 9.0, "end": 11.0, "text": "слово", "color": "#F2F2F2", "ink": "#223344"}])
+            self.assertIn("\\c&H00443322&", v2.effects.text_ass([inked], "#FF8800", v2.vt.ass_time, v2.vt.ass_escape))
+            with self.assertRaises(v2.ToolkitError):
+                check([{"type": "cta-reminder", "start": 9.0, "end": 11.0, "text": "слово", "ink": "purple"}])
+            chain = ";".join(v2.effects.interrupt_chain(flash, 4, "f", 30, None))
+            self.assertIn("eq(mod(floor(t/0.5),3),2)", chain)   # the third screen in turn
+            self.assertIn("[7:v]", chain)
+            bad = [
+                {"type": "product-flash", "start": 0.0, "end": 2.0, "text": "тема", "paths": []},
+                {"type": "product-flash", "start": 0.0, "end": 2.0, "text": "", "paths": pics},
+                {"type": "product-flash", "start": 0.0, "end": 2.0, "text": "тема", "paths": [__file__]},
+                {"type": "picture-list", "start": 0.0, "end": 3.0, "items": ["один", "два"], "paths": pics},
+                {"type": "picture-list", "start": 0.0, "end": 1.5, "items": ["один", "два", "три"], "paths": pics},
+                {"type": "picture-list", "start": 0.0, "end": 3.0, "items": ["один", "два"], "paths": pics[:2], "at": [0.0, 0.1]},
+                {"type": "square-product", "start": 0.0, "end": 2.0},
+                {"type": "cta-reminder", "start": 0.0, "end": 2.0, "text": "x" * 41},
+            ]
+            for item in bad:
+                with self.assertRaises(v2.ToolkitError, msg=item):
+                    check([item])
+            with self.assertRaises(v2.ToolkitError):   # across a cut
+                v2.effects.validate_effects([{"type": "square-product", "start": 1.0, "end": 3.0, "path": pics[0]}], 4.0, [], self.me,
+                                            [{"start": 0.0, "end": 2.0, "zoom": 1}, {"start": 3.0, "end": 5.0, "zoom": 1}])
+
     def test_preview_window_and_plan(self):
         tl = [{"start": 0.0, "end": 2.0, "zoom": 1}, {"start": 3.0, "end": 9.0, "zoom": 1}]
         self.assertEqual(v2.effects.preview_window(tl, 0.5), (2.0, 3.0))   # first take too short: next one
@@ -1145,7 +1195,7 @@ class EffectTests(unittest.TestCase):
         self.assertEqual(plan["look"], {"accent": "red"})
         for kind in v2.effects.SUPPORTED:  # every sample is a valid one-effect plan
             sample = v2.effects.preview_plan({}, kind, 0.0, 3.2)
-            if kind == "split":  # the preview command adds a placeholder card
+            if kind == "split" or kind in v2.effects.IMAGED:  # the preview command adds placeholder pictures
                 continue
             v2.effects.validate_effects(sample["effects"], 3.2, [], self.me, [{"start": 0.0, "end": 3.2, "zoom": 1}])
 
@@ -1438,6 +1488,52 @@ class RenderTests(unittest.TestCase):
             self.assertGreater(ymax(2.0, "300:200:390:410"), 150)   # negative of the dark frame inside the letters
             self.assertLess(ymax(2.0, "200:200:40:1000"), 80)       # the frame itself stays dark
             self.assertGreater(ymax(2.0, "200:100:440:235"), 200)   # the white point number under the header
+
+    def test_render_product_list_square_and_reminder(self):
+        if look.missing_fonts(["Inter SemiBold", "Inter Display Black"]):
+            self.skipTest("Inter fonts are not installed (v2/setup_fonts.sh)")
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            run = lambda *a: subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *a], check=True)
+            run("-f", "lavfi", "-i", "color=c=0x303030:s=720x1280:r=30:d=12", "-f", "lavfi", "-i", "sine=duration=12",
+                "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(t / "s.mp4"))
+            for name, c in (("red", "red"), ("green", "0x00C000"), ("blue", "blue")):
+                run("-f", "lavfi", "-i", f"color=c={c}:s=600x800:d=1", "-frames:v", "1", str(t / f"{name}.png"))
+            subprocess.run([sys.executable, str(v2.V1_SCRIPT), "approve", "--source", str(t / "s.mp4"), "--no-subtitles",
+                            "--approval", str(t / "a.json"), "--confirm-user-approval"], check=True, capture_output=True)
+            pics = [str(t / f"{n}.png") for n in ("red", "green", "blue")]
+            plan = {"version": 1, "fps": 30, "cuts": [], "zoom_events": [], "titles": [], "inserts": [], "effects": [
+                {"type": "product-flash", "start": 0.0, "end": 1.6, "text": "Тема ролика", "paths": pics, "color": "#FFFFFF"},
+                {"type": "picture-list", "start": 2.0, "end": 5.0, "items": ["один", "два"], "paths": pics[:2],
+                 "at": [2.2, 3.6], "color": "#FFFFFF"},
+                {"type": "square-product", "start": 6.0, "end": 9.0, "path": pics[2], "text": "СЛОВО"},
+                {"type": "cta-reminder", "start": 9.5, "end": 11.5, "text": "Пишіть слово", "position": "lower"}]}
+            (t / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+            res = subprocess.run([sys.executable, str(SCRIPT), "render", "--input", str(t / "s.mp4"), "--plan", str(t / "plan.json"),
+                                  "--approval", str(t / "a.json"), "--output", str(t / "out.mp4")], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stderr[-2000:])
+            rgb = lambda at, x, y: [float(subprocess.run(
+                ["ffmpeg", "-hide_banner", "-ss", str(at), "-i", str(t / "out.mp4"), "-frames:v", "1", "-vf",
+                 f"crop=20:20:{x}:{y},format=rgb24,extractplanes={c},signalstats,metadata=print:key=lavfi.signalstats.YAVG",
+                 "-f", "null", "-"], capture_output=True, text=True).stderr.split("YAVG=")[1].split()[0]) for c in "rgb"]
+            self.assertGreater(min(rgb(0.3, 80, 600)), 230)        # the white panel on top
+            self.assertLess(max(rgb(0.3, 500, 1400)), 90)          # the dark take below it
+            r, g, b = rgb(0.3, 530, 540)                           # first product screen: red
+            self.assertGreater(r, 180); self.assertLess(g, 80)
+            r, g, b = rgb(0.8, 530, 540)                           # half a second later: green
+            self.assertGreater(g, 150); self.assertLess(r, 80)
+            r, g, b = rgb(2.8, 760, 480)                           # first list picture: red
+            self.assertGreater(r, 180); self.assertLess(g, 80)
+            r, g, b = rgb(4.2, 760, 480)                           # second item: green picture
+            self.assertGreater(g, 150); self.assertLess(r, 80)
+            r, g, b = rgb(7.5, 40, 1700)                           # blurred blue picture behind the square
+            self.assertGreater(b, 150); self.assertLess(r, 80)
+            self.assertLess(max(rgb(7.5, 530, 600)), 90)           # the dark speaker inside the square
+            plate = float(subprocess.run(                          # the light reminder plate in the lower slot (its top padding)
+                ["ffmpeg", "-hide_banner", "-ss", "10.8", "-i", str(t / "out.mp4"), "-frames:v", "1", "-vf",
+                 "crop=20:6:530:1044,signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-f", "null", "-"],
+                capture_output=True, text=True).stderr.split("YAVG=")[1].split()[0])
+            self.assertGreater(plate, 200)
 
     def test_render_with_every_transition(self):
         with tempfile.TemporaryDirectory() as tmp:
