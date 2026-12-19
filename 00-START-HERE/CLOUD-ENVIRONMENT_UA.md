@@ -63,23 +63,34 @@ done
 | Для чого | Адреси |
 |---|---|
 | Instagram: сторінка й дані рілса | `instagram.com`, `www.instagram.com`, `i.instagram.com` |
-| Instagram: сам файл відео й обкладинка | `cdninstagram.com`, `fbcdn.net` |
-| Модель розпізнавання мовлення (завантажується один раз за чат) | `huggingface.co`, `cdn-lfs.huggingface.co`, `cdn-lfs-us-1.hf.co`, `cas-bridge.xethub.hf.co`, `cas-server.xethub.hf.co` |
+| Instagram: сам файл відео й обкладинка | `*.cdninstagram.com`, `*.fbcdn.net` |
+| Модель розпізнавання мовлення (завантажується один раз за чат) | `huggingface.co`, `cdn-lfs.huggingface.co`, `cdn-lfs-us-1.hf.co`, `cas-bridge.xethub.hf.co`, `cas-server.xethub.hf.co`, `us.aws.cdn.hf.co`, `*.hf.co` |
 
-Instagram роздає відео з різних серверів (`scontent-…cdninstagram.com`, `…fna.fbcdn.net`), і їхні назви змінюються. Запис `cdninstagram.com` чи `fbcdn.net` у списку дозволяє й усі такі піддомени (перевірено 2026-12-19), тож окремо їх вписувати не треба.
+`*.` означає всі адреси, що закінчуються так. Instagram і Hugging Face роздають файли з різних серверів (`scontent-…cdninstagram.com`, `…fna.fbcdn.net`, `….hf.co`), і їхні назви змінюються. Запис без `*.` (наприклад, просто `fbcdn.net`) піддоменів **не** дозволяє (перевірено 2026-12-19).
 
-**Як дозволити (один раз):**
+### Найпростіше: попроси Claude
+
+Напиши в чаті: **«дозволь адреси для розбору рілсів»**. Claude перевірить твоє середовище й запропонує один із двох варіантів, кожен — одне вікно погодження, де ти натискаєш «Дозволити»:
+
+- **Повний доступ до мережі** (найпростіше, одним кліком). Працює все одразу: рілси, розпізнавання мовлення, кліпи з YouTube і TikTok для монтажу. Хмарний комп'ютер зможе відкривати будь-які сайти.
+- **Лише потрібні адреси** (обережніше). Claude додасть усі адреси з таблиці **без** `*.`. Адреси з `*.` (`*.cdninstagram.com`, `*.fbcdn.net`, `*.hf.co`) інструмент Claude додавати не вміє, тож ці три рядки вписуєш сама за кроками нижче. Це хвилина роботи, один раз.
+
+### Вручну в налаштуваннях
 
 1. У проєкті: шестерня в шапці проєкту → **Project settings → Environment** → шестерня біля обраного середовища. У звичайному чаті: кнопка середовища під полем повідомлення → шестерня біля середовища.
-2. **Network access** → **Limited** (або залиш свій варіант) → поле **Allowed domains**.
+2. **Network access** → **Limited** → поле **Allowed domains** (або обери повний доступ — тоді нічого вписувати не треба).
 3. Додай адреси з таблиці, кожну окремим рядком. Галочку **Allow package managers** залиш увімкненою.
 4. Збережи. Зміни діють у нових чатах.
 
-Якщо доступ до мережі **повний** (Unrestricted, «Full»), нічого додавати не треба: усе вже працює.
-
-Можна попросити Claude в чаті: «дозволь адреси для розбору рілсів». Він додасть усі адреси з таблиці через вікно погодження: тобі лишиться натиснути «Дозволити».
-
 Навіть із дозволеними адресами Instagram іноді блокує хмарні сервери. Тоді Claude розбере опис, запропонує vidIQ або попросить файл (`.claude/skills/video-link-analysis/SKILL.md`, розділ «Якщо відео не завантажилось»).
+
+### Для Claude: «дозволь адреси для розбору рілсів»
+
+1. `get_environment` без `environment_id`. Не вдалося — дай людині кроки «Вручну в налаштуваннях».
+2. Доступ уже повний (unrestricted) — скажи, що все працює, нічого не змінюй.
+3. Інакше коротко запитай одним повідомленням, який варіант: «повний доступ» (одне вікно, працює все, включно з YouTube/TikTok) чи «лише потрібні адреси» (одне вікно + три рядки з `*.` вручну). Рекомендуй повний доступ, якщо людина монтує й кліпи з YouTube/TikTok; інакше — лише адреси.
+4. Повний доступ: `update_environment` з `network_access` «unrestricted». Лише адреси: `update_environment` з `add_allowed_hosts` — усі адреси таблиці без `*.`; потім дай кроки «Вручну в налаштуваннях» для `*.cdninstagram.com`, `*.fbcdn.net`, `*.hf.co`.
+5. Не міняй середовище без погодження людини в чаті й не повторюй пропозицію після відмови.
 
 ## Для Claude
 
@@ -100,7 +111,7 @@ Instagram роздає відео з різних серверів (`scontent-�
    - дочекайся фонової підготовки (`python3 scripts/cloud_prep.py wait`), потім з папки над копією AI LAB запусти скрипт налаштування вище й переконайся, що він дійшов до кінця;
    - одним реченням скажи, що зараз з'явиться вікно і що скрипт встановлює;
    - виклич `create_environment`: `name` «AI LAB» (якщо назва зайнята — «AI LAB (<репозиторій>)»), `scope` «personal», `repositories` — цей репозиторій, `setup_script` — скрипт вище, `switch_session` «none», `allow_package_managers` true;
-   - мережа: якщо Default має обмежений доступ — його `allowed_hosts` плюс потрібні AI LAB, до 20; якщо необмежений — лише хости AI LAB: `raw.githubusercontent.com`, `github.com`, `codeload.github.com`, `objects.githubusercontent.com`, `huggingface.co`, `cdn-lfs.huggingface.co`, `cdn-lfs-us-1.hf.co`, `cas-bridge.xethub.hf.co`, `cas-server.xethub.hf.co`, `drive.google.com`, `drive.usercontent.google.com`, `api.openverse.org`, `api.giphy.com`, `media.giphy.com`, а також хости розбору рілсів: `instagram.com`, `www.instagram.com`, `i.instagram.com`, `cdninstagram.com`, `fbcdn.net` (запис домену дозволяє й його піддомени). Якщо середовище вже є, а цих адрес у ньому немає — на прохання людини додай їх через `update_environment`. Скажи, що кліпи з YouTube/TikTok у такому середовищі можуть не завантажитись, і якщо потрібно — у налаштуваннях середовища обирається повний доступ до мережі.
+   - мережа: якщо Default має обмежений доступ — його `allowed_hosts` плюс потрібні AI LAB, до 20; якщо необмежений — лише хости AI LAB: `raw.githubusercontent.com`, `github.com`, `codeload.github.com`, `objects.githubusercontent.com`, `huggingface.co`, `cdn-lfs.huggingface.co`, `cdn-lfs-us-1.hf.co`, `cas-bridge.xethub.hf.co`, `cas-server.xethub.hf.co`, `drive.google.com`, `drive.usercontent.google.com`, `api.openverse.org`, `api.giphy.com`, `media.giphy.com`, а також хости розбору рілсів: `instagram.com`, `www.instagram.com`, `i.instagram.com`, `us.aws.cdn.hf.co` (якщо понад 20 — пріоритет хостам AI LAB). Адреси з `*.` інструмент не приймає: після створення один раз дай людині розділ «Розбір рілсів за посиланням» (три рядки з `*.` вручну або повний доступ). Скажи, що кліпи з YouTube/TikTok у такому середовищі можуть не завантажитись, і якщо потрібно — у налаштуваннях середовища обирається повний доступ до мережі.
 6. Після створення: «Готово. Для нових чатів обирай середовище „AI LAB“; якщо працюєш у проєкті — обери його один раз у Project settings → Environment». Якщо в новому чаті на «AI LAB» підготовка зупинилась на заблокованому хості — додай його через `update_environment` з погодженням людини.
 7. Варіант Default (лише на пряме прохання «додай налаштування AI LAB у Default»): `update_environment` для Default з тим самим скриптом, `script_change` «adds a setup script». Якщо в Default уже є скрипт — показати й не замінювати без окремої згоди.
 
