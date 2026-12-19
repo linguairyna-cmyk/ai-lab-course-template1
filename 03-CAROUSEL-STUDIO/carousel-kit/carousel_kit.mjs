@@ -552,7 +552,7 @@ function inPageChecks({ safe, minFont, bodyMinFont, bodySel, notBodySel, glyphs,
       if (align === "justify") justified.push(`«${snippet(b).slice(0, 30)}»`);
       if (align === "center" && ls.length > c.centerMaxLines) centred.push(`«${snippet(b).slice(0, 30)}» (${ls.length} рядк.)`);
     }
-    if (longLines.length) issues.push({ level: "WARN", code: "line_long", message: `Задовгі рядки основного тексту: ${longLines.slice(0, 3).join("; ")}. Зручно читати до ${c.lineMax} знаків у рядку: звузь блок (напр. 760–860 px) або розклади текст у форму.` });
+    if (longLines.length) issues.push({ level: "WARN", code: "line_long", message: `Задовгі рядки основного тексту: ${longLines.slice(0, 3).join("; ")}. Зручно читати до ${c.lineMax} знаків у рядку: звузь блок (наприклад, до 760–860 px) або розбий текст на кроки чи картки.` });
     if (shortCols.length) issues.push({ level: "WARN", code: "line_short", message: `Дуже вузька колонка (у рядку менше ${c.lineMin} знаків): ${shortCols.slice(0, 3).join("; ")}. Розшир блок.` });
     if (justified.length) issues.push({ level: "WARN", code: "text_justified", message: `Текст вирівняно по ширині: ${justified.slice(0, 3).join("; ")}. На вузькому слайді це дає рвані проміжки між словами — вирівнюй ліворуч.` });
     if (centred.length) issues.push({ level: "WARN", code: "text_centred_long", message: `Довгий абзац по центру: ${centred.slice(0, 3).join("; ")}. По центру — лише 1–${c.centerMaxLines} рядки; довший текст вирівнюй ліворуч.` });
@@ -635,7 +635,7 @@ function inPageChecks({ safe, minFont, bodyMinFont, bodySel, notBodySel, glyphs,
         const g = groups.find((gr) => gr.some((o) => o.el.contains(h.el) || h.el.contains(o.el) || (h.r.left < o.r.right + 40 && o.r.left < h.r.right + 40 && h.r.top < o.r.bottom + 40 && o.r.top < h.r.bottom + 40)));
         if (g) g.push(h); else groups.push([h]);
       }
-      if (groups.length > c.accentMax) issues.push({ level: "WARN", code: "accent_many", message: `Акцентний колір ${c.accent} з'являється ${groups.length} рази в різних місцях слайда (орієнтир — ${c.accentMax}). Залиш один акцентний момент, щоб він працював.` });
+      if (groups.length > c.accentMax) issues.push({ level: "WARN", code: "accent_many", message: `Акцентний колір ${c.accent} трапляється в ${groups.length} різних місцях слайда (орієнтир — ${c.accentMax}). Залиш один акцентний момент, щоб він працював.` });
     }
     // Чистий чорний і чистий білий виглядають «цифровими»: беремо близькі відтінки з дизайн-системи.
     // Напівпрозоре затемнення фото (scrim) не рахується — лише суцільний колір тексту, фону чи фігури.
@@ -920,7 +920,7 @@ export function checkFlow(slides, { width, tokens }) {
   if (comp.length >= 3) {
     const centered = comp.filter(({ s }) => s.centered).map(({ k }) => k);
     if (centered.length / comp.length > layout.centered_share_max) add("WARN", "all_centered", centered, `Композиція по центру на ${centered.length} з ${comp.length} слайдів (${centered.join(", ")}). Дзеркальна симетрія на кожному слайді — ознака шаблону: прив'яжи частину слайдів до лівого поля чи третини, по центру лиши короткі.`);
-    if (layout.require_hand && !comp.some(({ s }) => s.hand)) add("WARN", "no_hand", [], "У каруселі немає жодного рукотворного жесту: ні нахиленої картки чи фото, ні рукописного акценту, ні намальованої лінії. Додай 1–2 на слайд, де це доречно (з дизайн-системи), або познач навмисне рішення data-hand на корені слайда.");
+    if (layout.require_hand && !comp.some(({ s }) => s.hand)) add("WARN", "no_hand", [], "У каруселі немає жодного рукотворного жесту: ні нахиленої картки чи фото, ні рукописного акценту, ні намальованої лінії. Додай 1–2 на тих слайдах, де це доречно (елементи з дизайн-системи). Якщо строгий вигляд — свідоме рішення, познач слайд атрибутом data-hand на корені.");
   }
   const lumas = slides.map((s) => (typeof s.luma === "number" ? s.luma : null));
   if (lumas.some((v) => v !== null) && n >= 3) {
@@ -932,7 +932,7 @@ export function checkFlow(slides, { width, tokens }) {
     for (const r of runs) add("WARN", "dark_run", r, `Темні слайди ${r.join(", ")} ідуть ${r.length} поспіль (орієнтир — до ${colorRules.max_dark_run}). Чергуй світлі й темні, щоб карусель «дихала».`);
     const inner = dark.slice(1);
     const share = inner.filter(Boolean).length / Math.max(1, inner.length);
-    if (colorRules.dark_share_max !== null && share > colorRules.dark_share_max) add("WARN", "dark_share", [], `Темних внутрішніх слайдів ${Math.round(share * 100)} % (орієнтир дизайн-системи — до ${Math.round(colorRules.dark_share_max * 100)} %).`);
+    if (colorRules.dark_share_max !== null && share > colorRules.dark_share_max) add("WARN", "dark_share", [], `Темних внутрішніх слайдів ${Math.round(share * 100)} % (орієнтир дизайн-системи — до ${Math.round(colorRules.dark_share_max * 100)} %). Зроби частину слайдів світлими або перенеси текст на світлі картки.`);
   }
   return issues;
 }
