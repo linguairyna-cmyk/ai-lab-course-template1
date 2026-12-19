@@ -5,8 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { run, validateTokens, checkTextLimits, parseArgs, checkFlow } from "../carousel_kit.mjs";
-import { plainLength, inline, slideHtml, focusPosition } from "../templates/templates.mjs";
+import { run, validateTokens, checkTextLimits, parseArgs, checkFlow, layoutRules, colorRulesOf, padFace, overlapShare } from "../carousel_kit.mjs";
+import { plainLength, inline, slideHtml, focusPosition, bindShortWords } from "../templates/templates.mjs";
 import { createRequire } from "node:module";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -336,4 +336,53 @@ test("checkFlow: caps_mixed ignores cover and final slide", () => {
   assert.ok(!checkFlow(slides, { width: 1080, tokens }).some((i) => i.code === "caps_mixed"));
   slides[2].titleCaps = true;
   assert.deepEqual(checkFlow(slides, { width: 1080, tokens }).find((i) => i.code === "caps_mixed").slides, [3]);
+});
+
+test("living checks: colour pairs, accents, phrase colours, template labels, text placement, centred series, no hand", async () => {
+  const { report } = await run({ spec: path.join(HERE, "fixtures", "living-bad.json"), out: tmp() });
+  const codes = (n) => report.slides[n - 1].issues.map((i) => i.code);
+  for (const c of ["color_pair", "accent_many", "phrase_two_colors", "template_label"]) assert.ok(codes(1).includes(c), `${c}: ${JSON.stringify(codes(1))}`);
+  assert.equal(report.slides[0].issues.find((i) => i.code === "color_pair").level, "FAIL");
+  for (const c of ["text_justified", "short_word_eol", "line_long"]) assert.ok(codes(2).includes(c), `${c}: ${JSON.stringify(codes(2))}`);
+  assert.ok(codes(3).includes("pure_black_white"), JSON.stringify(codes(3)));
+  const flow = (c) => report.flow.find((i) => i.code === c);
+  assert.ok(flow("no_hand"), JSON.stringify(report.flow));
+  assert.deepEqual(flow("all_centered").slides, [1, 3]);
+});
+
+test("living checks stay quiet on an asymmetric carousel with a hand-made gesture", async () => {
+  const { report } = await run({ spec: path.join(HERE, "fixtures", "living-good.json"), out: tmp() });
+  const living = ["pure_black_white", "color_pair", "accent_many", "phrase_two_colors", "template_label", "text_justified", "text_centred_long", "short_word_eol", "line_long", "line_short", "all_centered", "no_hand", "dark_run"];
+  const all = [...report.flow, ...report.slides.flatMap((s) => s.issues)].map((i) => i.code);
+  assert.deepEqual(all.filter((c) => living.includes(c)), [], JSON.stringify(all));
+});
+
+test("checkFlow: dark slides in a row and dark share", () => {
+  const s = (luma) => ({ edges: [], counters: [], colors: [], titles: [], luma });
+  const tokens = JSON.parse(fs.readFileSync(path.join(HERE, "..", "tokens.example.json"), "utf8"));
+  const issues = checkFlow([s(0.05), s(0.8), s(0.05), s(0.06), s(0.07), s(0.9)], { width: 1080, tokens: { ...tokens, color_rules: { dark_share_max: 0.4 } } });
+  assert.deepEqual(issues.find((i) => i.code === "dark_run").slides, [3, 4, 5]);
+  assert.ok(issues.find((i) => i.code === "dark_share"));
+  // обкладинка (слайд 1) не рахується в ряд темних
+  assert.ok(!checkFlow([s(0.05), s(0.05), s(0.05), s(0.8)], { width: 1080, tokens }).some((i) => i.code === "dark_run"));
+});
+
+test("validateTokens checks color_rules; layout and colour defaults", () => {
+  const tokens = JSON.parse(fs.readFileSync(path.join(HERE, "..", "tokens.example.json"), "utf8"));
+  const bad = validateTokens({ ...tokens, color_rules: { families: { a: ["red"] }, forbidden_pairs: [["a", "b"]] } }).problems;
+  assert.ok(bad.some((p) => p.includes("color_rules.families.a")) && bad.some((p) => p.includes("forbidden_pairs")), JSON.stringify(bad));
+  assert.equal(layoutRules(tokens).line_max, 42);
+  assert.deepEqual(colorRulesOf(tokens).forbidden_pairs, []);
+  assert.equal(colorRulesOf({ color_rules: { accent_moments_max: 0 } }).accent_moments_max, 0);
+});
+
+test("bindShortWords keeps short words with the next word", () => {
+  assert.equal(bindShortWords("слово і переклад у списку"), "слово і\u00a0переклад у\u00a0списку");
+  assert.equal(bindShortWords("І так"), "І\u00a0так");
+});
+
+test("face overlap geometry", () => {
+  const face = padFace({ x: 400, y: 300, w: 200, h: 240 });
+  assert.ok(overlapShare(face, { x: 450, y: 350, w: 300, h: 60 }) > 0.02);
+  assert.equal(overlapShare(face, { x: 72, y: 1000, w: 300, h: 60 }), 0);
 });

@@ -16,8 +16,14 @@ export function escapeHtml(value) {
 }
 
 // **слово** → акцентний колір; *фраза* → декоративний шрифт (якщо він є в tokens), інакше курсив.
+// Короткі слова («і», «у», «та»…) не лишаються в кінці рядка: прив'язуємо їх до наступного слова нерозривним пробілом.
+const SHORT_WORD_RE = /(^|[\s(«"])(і|й|у|в|а|о|з|та|не|І|Й|У|В|А|О|З|Та|Не) +(?=\S)/g;
+export function bindShortWords(text) {
+  return String(text).replace(SHORT_WORD_RE, "$1$2\u00a0");
+}
+
 export function inline(value, hasScript) {
-  return escapeHtml(value)
+  return bindShortWords(escapeHtml(value))
     .replace(/\*\*(.+?)\*\*/g, '<span class="accent">$1</span>')
     .replace(/\*(.+?)\*/g, hasScript ? '<span class="script">$1</span>' : "<em>$1</em>");
 }
