@@ -180,6 +180,21 @@ class EffectTests(unittest.TestCase):
         x, y = FACE
         self.assertLess(np.abs(out[y, x].astype(int) - self.frames[0][y, x].astype(int)).max(), 6)
 
+    def test_green_screen_scroll_moves_background_slowly(self):
+        from PIL import Image
+        path = Path(self.tmp.name) / "stripes.png"
+        stripes = np.zeros((2400, 1200, 3), np.uint8)
+        stripes[np.arange(2400) % 80 < 40] = (240, 240, 240)
+        Image.fromarray(stripes).save(path)
+        mattes, frames = self.inputs("green-screen")
+        fx = mx.build("green-screen", {"background": str(path), "bg_scroll": 40.0}, 0.0, 3.0, mattes, frames)
+        a = mx.render_frame(fx, 1.0, frames[0], mattes[0])[60:300, 60:120]
+        b = mx.render_frame(fx, 2.0, frames[0], mattes[0])[60:300, 60:120]
+        self.assertGreater(np.abs(a.astype(int) - b.astype(int)).mean(), 20, "background did not scroll")
+        still = mx.build("green-screen", {"background": str(path)}, 0.0, 3.0, mattes, frames)
+        np.testing.assert_array_equal(mx.render_frame(still, 1.0, frames[0], mattes[0])[60:300, 60:120],
+                                      mx.render_frame(still, 2.0, frames[0], mattes[0])[60:300, 60:120])
+
     def test_text_behind_head_refuses_when_head_hides_it(self):
         low = [np.roll(m, -560, axis=0) for m in self.mattes]  # head at the very top: no headroom
         low_frames = [person_frame(m) for m in low]
@@ -230,7 +245,7 @@ class ParamValidationTests(unittest.TestCase):
     """Validation happens in motion_effects.py before any matte or model is touched."""
 
     def args(self, **kw):
-        base = dict(text=None, items=None, images=None, background=None, bg_blur=0.0, values=None, labels=None,
+        base = dict(text=None, items=None, images=None, background=None, bg_blur=0.0, bg_scroll=0.0, values=None, labels=None,
                     unit=None, title=None, color=None)
         base.update(kw)
         return type("A", (), base)()
@@ -252,6 +267,11 @@ class ParamValidationTests(unittest.TestCase):
             me.matte_params("couch-wall", self.args(images="/nonexistent/a.png"))
         with self.assertRaisesRegex(vt.ToolkitError, "green-screen needs --background"):
             me.matte_params("green-screen", self.args())
+        bg = Path(tempfile.mkdtemp()) / "bg.png"
+        bg.write_bytes(b"x")
+        with self.assertRaisesRegex(vt.ToolkitError, "bg-scroll"):
+            me.matte_params("green-screen", self.args(background=str(bg), bg_scroll=200))
+        self.assertEqual(me.matte_params("green-screen", self.args(background=str(bg), bg_scroll=30))["bg_scroll"], 30.0)
 
     def test_text_effects(self):
         with self.assertRaisesRegex(vt.ToolkitError, "must not be empty"):

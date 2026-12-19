@@ -635,14 +635,29 @@ class GreenScreen(MatteEffect):
     effect_id = "green-screen"
 
     def setup(self, mattes, frames):
-        bg = cover_fit(load_user_image(self.p["background"]), WIDTH, HEIGHT).astype(np.float32)
+        # Optional slow vertical scroll (px/s), e.g. a Pinterest or course page drifting behind the
+        # speaker: the image is fitted taller than the frame and a window slides down it.
+        self.scroll = float(self.p.get("bg_scroll") or 0)
+        travel = int(round(self.scroll * max(0.0, self.t1 - self.t0)))
+        bg = cover_fit(load_user_image(self.p["background"]), WIDTH, HEIGHT + travel).astype(np.float32)
         blur = float(self.p.get("bg_blur") or 0)
         if blur > 0:
             bg = cv2.GaussianBlur(bg, (0, 0), blur)
-        self.bg = bg
-        self.wrap = cv2.GaussianBlur(bg, (0, 0), 25)
+        self.travel = travel
+        self.bg_full = bg
+        self.wrap_full = cv2.GaussianBlur(bg, (0, 0), 25)
+        self.bg = bg[:HEIGHT]
+        self.wrap = self.wrap_full[:HEIGHT]
+
+    def _window(self, t):
+        if self.travel <= 0:
+            return
+        y = int(round(min(self.travel, max(0.0, self.scroll * (t - self.t0)))))
+        self.bg = self.bg_full[y:y + HEIGHT]
+        self.wrap = self.wrap_full[y:y + HEIGHT]
 
     def background(self, t, frame, alpha):
+        self._window(t)
         e = self.env(t)
         if e >= 0.999:
             return self.bg.copy()
