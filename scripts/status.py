@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from datetime import date, datetime
@@ -82,6 +83,7 @@ def parse_session_log(text: str) -> list[dict]:
                 "next": row.get("наступний крок", ""),
                 "files": row.get("файли", ""),
                 "status": row.get("статус", ""),
+                "service": row.get("послуга", "").strip().strip("`").casefold(),
             })
     return items
 
@@ -96,8 +98,11 @@ def parse_date(value: str) -> date | None:
         return None
 
 
-def collect(root: Path, today: date | None = None) -> dict:
+def collect(root: Path, today: date | None = None, service: str | None = None, client: str | None = None) -> dict:
+    """service: show only the open work of this service (its session-log rows and its PROJECTS folder)."""
     today = today or date.today()
+    service = (service or "").strip().casefold() or None
+    client = (client or "").strip().casefold() or None
     profile_dir = root / ".user-profile"
     suggestions: list[dict] = []
     facts: dict = {}
@@ -119,6 +124,9 @@ def collect(root: Path, today: date | None = None) -> dict:
     log_path = profile_dir / "session-log.md"
     open_items = parse_session_log(log_path.read_text(encoding="utf-8")) if log_path.is_file() else []
     facts["session_log"] = log_path.is_file()
+    facts["service"] = service
+    if service:
+        open_items = [item for item in open_items if item["service"] == service]
     for item in open_items:
         waiting = "очікує" in item["status"].casefold() or "waiting" in item["status"].casefold()
         text = item["next"] or item["done"]
@@ -142,22 +150,28 @@ def collect(root: Path, today: date | None = None) -> dict:
     # 4. Projects: decisions waiting for approval.
     # Skills create PROJECTS/<slug>/{app,website}/01-discovery/; older projects used PROJECTS/<slug>/01-discovery/.
     projects = root / "PROJECTS"
-    logs = sorted({*projects.glob("*/01-discovery/PROJECT_DECISION_LOG.md"),
-                   *projects.glob("*/*/01-discovery/PROJECT_DECISION_LOG.md")})
+    scope = projects / client if client else projects
+    if service:
+        scope = scope / service
+        logs = sorted({*scope.glob("01-discovery/PROJECT_DECISION_LOG.md"),
+                       *scope.glob("*/01-discovery/PROJECT_DECISION_LOG.md")})
+    else:
+        logs = sorted({*scope.glob("*/01-discovery/PROJECT_DECISION_LOG.md"),
+                       *scope.glob("*/*/01-discovery/PROJECT_DECISION_LOG.md")})
     kinds = {"app": "застосунок", "website": "сайт"}
     for log in logs:
         text = log.read_text(encoding="utf-8")
         proposed = len(re.findall(r"^- Status:\s*PROPOSED\b", text, flags=re.MULTILINE))
         if proposed:
             folder = log.parents[1]
-            if folder.parent == projects:
+            if folder.parent in (projects, scope.parent if service else scope):
                 name = folder.name
             else:
                 name = f"{folder.parent.name} ({kinds.get(folder.name, folder.name)})"
             suggest(P_WAITING, "Проєкт", f"«{name}»: {plural(proposed, 'рішення чекає', 'рішення чекають', 'рішень чекають')} погодження", rel(root, log))
 
     # 5. Carousels whose last check still has FAIL.
-    for report_path in sorted(root.glob("PROJECTS/**/report.json")):
+    for report_path in sorted(scope.glob("**/report.json")):
         report = read_json(report_path)
         if report and report.get("status") == "FAIL" and "counts" in report:
             title = report.get("title") or report_path.parent.parent.name
@@ -195,10 +209,12 @@ def collect(root: Path, today: date | None = None) -> dict:
 
 
 def markdown(data: dict) -> str:
-    lines = ["# Що далі", ""]
+    service = data["facts"].get("service")
+    lines = [f"# Що далі — послуга {service}" if service else "# Що далі", ""]
     suggestions = data["suggestions"]
     if not suggestions:
-        lines += ["Незавершених справ не знайдено. Опиши, що хочеш зробити, або напиши «меню»."]
+        lines += ["Незавершених справ" + (" цієї послуги" if service else "")
+                  + " не знайдено. Опиши, що хочеш зробити, або напиши «меню»."]
         return "\n".join(lines) + "\n"
     for i, s in enumerate(suggestions[:MAX_SUGGESTIONS], start=1):
         lines.append(f"{i}. **{s['area']}** — {s['text']}  \n   _джерело: {s['source']}_")
@@ -214,9 +230,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", default=str(ROOT))
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--today", help="YYYY-MM-DD (for tests)")
+    parser.add_argument("--service", default=os.environ.get("AI_LAB_SERVICE"),
+                        help="лише справи цієї послуги (проєкт послуги, scripts/services.py)")
+    parser.add_argument("--client", default=os.environ.get("AI_LAB_CLIENT"),
+                        help="режим кількох клієнтів: лише файли цього клієнта")
     args = parser.parse_args(argv)
     today = datetime.strptime(args.today, "%Y-%m-%d").date() if args.today else None
-    data = collect(Path(args.root).resolve(), today)
+    data = collect(Path(args.root).resolve(), today, args.service, args.client)
     sys.stdout.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n" if args.json else markdown(data))
     return 0
 
