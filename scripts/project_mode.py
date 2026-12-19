@@ -9,6 +9,9 @@ The three hooks of .claude/settings.json, as commands Claude runs itself (Projec
     AI_LAB_MSG
     python3 scripts/project_mode.py finish [--client <id>]   # after an answer that changed files: save memory and video job
 
+A service project (scripts/services.py) adds --service <id> to all three: start names the service and its facts file,
+and the greeting and «що далі» show only this service's open work (AI_LAB_SERVICE).
+
 `route` runs the same logic as the UserPromptSubmit hook (.claude/hooks/onboarding-trigger.py) and prints its
 [AI LAB — …] blocks as plain text, or a line that no special route applies. The message comes on stdin (a quoted
 heredoc), never as an argument, so apostrophes and quotes in Ukrainian text are safe.
@@ -47,9 +50,34 @@ def memory_args(client: str | None, *extra: str) -> list[str]:
     return ["scripts/memory.py", "sync", *extra, *(["--client", client] if client else [])]
 
 
-def start(client: str | None) -> int:
+def service_block(client: str | None, service: str) -> str:
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import services as sv
+    try:
+        cid, cname = sv.owner(ROOT, client)
+        sid = sv.check_sid(service)
+    except sv.ServicesError as exc:
+        return f"[AI LAB — ПОСЛУГА НЕ ЗНАЙДЕНА] {exc} Зупинись і скажи людині, нічого не пиши."
+    path = sv.folder(ROOT, sid, cid)
+    name = sv.service_name(path)
+    rel = path.relative_to(ROOT).as_posix()
+    if not name:
+        return (f"[AI LAB — ПОСЛУГА НЕ ЗНАЙДЕНА] Немає {rel}/{sv.SERVICE_FILE}. Скажи людині: послугу треба додати "
+                f"(«Додай послугу …» у звичайному чаті) або оновити копію («онови AI LAB»). Нічого не пиши.")
+    head = f"Клієнт: {cname} · Послуга: {name}" if cid else f"Послуга: {name}"
+    return (f"[AI LAB — ПОСЛУГА] {head} ({sid}). Профіль (голос бренду, дизайн-система, журнал правок) — спільний; "
+            f"факти цієї послуги — лише з {rel}/{sv.SERVICE_FILE} (відкрий перед контентом), матеріали — лише в {rel}/. "
+            "Факти й файли інших послуг не бери. Правки лише про цю послугу записуй у її SERVICE.md, не в голос бренду. "
+            f"Кожну справу в журналі сесій позначай у колонці «Послуга»: {sid}. «Що далі» тут — лише її справи "
+            f"(python3 scripts/status.py --service {sid}{' --client ' + cid if cid else ''}). "
+            f"Першим рядком першої відповіді — «{head}».")
+
+
+def start(client: str | None, service: str | None = None) -> int:
     run(["scripts/cloud_prep.py", "start"], quiet=True)          # background, cloud only, no-op when ready
     run(["scripts/update_check.py", "refresh"], quiet=True)      # at most once a day
+    if service:
+        print(service_block(client, service) + "\n")
     print("[AI LAB — ПАМ'ЯТЬ]\n" + (run(memory_args(client)) or "Без змін."))
     print("\n[AI LAB — СЕРЕДОВИЩЕ]\nАвтоматичні кроки (hooks) тут не запускаються: цей звіт отримано вручну "
           "через scripts/project_mode.py.\n" + run(["scripts/env_check.py"]))
@@ -128,10 +156,16 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="AI LAB без hooks (Projects у Claude Code)")
     parser.add_argument("command", choices=["start", "route", "finish"])
     parser.add_argument("--client", help="режим кількох клієнтів: латинське ім'я клієнта")
+    parser.add_argument("--service", help="проєкт послуги: латинська назва послуги (scripts/services.py)")
     args = parser.parse_args()
     client = args.client or os.environ.get("AI_LAB_CLIENT")
+    service = (args.service or os.environ.get("AI_LAB_SERVICE") or "").strip().lower() or None
+    if service:
+        os.environ["AI_LAB_SERVICE"] = service  # the greeting and «що далі» show only this service's work
+    if client:
+        os.environ["AI_LAB_CLIENT"] = client
     if args.command == "start":
-        return start(client)
+        return start(client, service)
     if args.command == "finish":
         return finish(client)
     message = sys.stdin.read().strip()

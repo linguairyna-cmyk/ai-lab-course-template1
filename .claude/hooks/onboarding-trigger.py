@@ -174,6 +174,7 @@ MAX_ITEMS = 3
 def open_session_items(root: Path) -> list[str]:
     """Short descriptions of open rows in the «Відкриті справи» table (paused items are skipped)."""
     log = root / ".user-profile" / "session-log.md"
+    service = os.environ.get("AI_LAB_SERVICE", "").strip().casefold()  # set by scripts/project_mode.py --service
     try:
         text = log.read_text(encoding="utf-8")
     except OSError:
@@ -193,6 +194,8 @@ def open_session_items(root: Path) -> list[str]:
         if all(set(c) <= set("-: ") for c in cells):
             continue
         row = dict(zip(header, cells))
+        if service and row.get("послуга", "").strip().strip("`").casefold() != service:
+            continue  # a service project shows only its own work
         if row.get("статус", "").casefold() in OPEN_STATUSES:
             step = row.get("наступний крок") or row.get("що зроблено") or ""
             if step:
