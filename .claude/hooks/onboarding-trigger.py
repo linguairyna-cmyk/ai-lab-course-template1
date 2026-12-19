@@ -270,6 +270,29 @@ def video_link_request(prompt: str) -> bool:
     return bool(VIDEO_URL_RE.search(prompt) or VIDEO_LOOK_RE.search(text))
 
 
+MONTAGE_RE = re.compile(r"(?<!\w)(?:змонту\w*|монтаж\w*|edit(?:ing)? video)")
+ENV_OFFER_CONTEXT = (
+    "[AI LAB — СЕРЕДОВИЩЕ ДЛЯ МОНТАЖУ]\n"
+    "This is the person's first video-editing request in a cloud chat, and the separate \"AI LAB\" environment has not "
+    "been offered yet (.user-profile/cloud-environment.json is missing). Follow 00-START-HERE/CLOUD-ENVIRONMENT_UA.md, "
+    "section «Для Claude», steps 1-3: check get_environment first; if no environment is saved for this repository, "
+    "add at the END of your answer the ready offer text from step 3 (what it is, why, how, where to choose it, "
+    "in a chat and in a project), then write {\"offered\": true} to .user-profile/cloud-environment.json. "
+    "Do not create anything until the person answers «так» in the chat. Continue the editing work as usual."
+)
+
+
+def environment_offer(root: Path, prompt: str) -> str:
+    """Offer the "AI LAB" environment once, on the first editing request in a cloud chat."""
+    if os.environ.get("CLAUDE_CODE_REMOTE", "").lower() != "true":
+        return ""
+    if not MONTAGE_RE.search(normalize_greeting(prompt)):
+        return ""
+    if (root / ".user-profile" / "cloud-environment.json").exists():
+        return ""
+    return ENV_OFFER_CONTEXT
+
+
 def content_request(text: str) -> bool:
     if NOT_CONTENT_RE.search(text):
         return False
@@ -348,21 +371,31 @@ def main() -> int:
     prompt = payload.get("prompt")
     if not isinstance(prompt, str):
         return 0
+    try:
+        env_offer = environment_offer(resolve_project_root(payload), prompt)
+    except (OSError, RuntimeError):
+        env_offer = ""
+
+    def out(context: str) -> None:
+        emit(context + ("\n" + env_offer if env_offer else ""))
+
     normalized = normalize_greeting(prompt)
     if content_plan_request(normalized):
-        emit(CONTENT_PLAN_CONTEXT + "\n" + marketing_context(prompt, content_plan=True))
+        out(CONTENT_PLAN_CONTEXT + "\n" + marketing_context(prompt, content_plan=True))
         return 0
     if video_link_request(prompt):
         extra = marketing_context(prompt)
-        emit(VIDEO_LINK_CONTEXT + ("\n" + extra if extra else ""))
+        out(VIDEO_LINK_CONTEXT + ("\n" + extra if extra else ""))
         return 0
     if viral_request(prompt):
-        emit(VIRAL_CONTEXT)
+        out(VIRAL_CONTEXT)
         return 0
     if normalize_greeting(prompt) not in GREETINGS:
         context = marketing_context(prompt)
         if context:
-            emit(context)
+            out(context)
+        elif env_offer:
+            emit(env_offer)
         return 0
     try:
         root = resolve_project_root(payload)
@@ -375,7 +408,7 @@ def main() -> int:
         context = RESUME_CONTEXT.format(items="\n".join(items))
     else:
         context = CONTEXT
-    emit(context)
+    out(context)
     return 0
 
 
