@@ -59,3 +59,5 @@ Seamless is a first-class optional direction, not a mandatory effect. It support
 ## Approval rules
 
 Залишаються обов'язковими окремі погодження тексту, дизайн-плану та прямий дозвіл на створення. Вибір візуальної концепції не замінює затвердження дизайн-плану.
+
+- `DESIGN-PRESETS_UA.md` — 13 готових наборів шрифтів і кольорів із перевіреним контрастом (дані: `design-presets.json`, перевірка: `python3 scripts/design_presets.py check`).
