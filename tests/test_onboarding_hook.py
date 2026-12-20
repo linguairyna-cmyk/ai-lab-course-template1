@@ -257,6 +257,35 @@ class OnboardingHookTest(unittest.TestCase):
             with self.subTest(prompt=prompt):
                 self.assertNotIn("ЩО ЗАХОДИТЬ У НІШІ", run_hook(prompt, self.project).stdout)
 
+    def test_design_system_save_requests_get_save_route(self):
+        for prompt in ["додай дизайн систему", "Збережи мою дизайн-систему", "онови мою дизайн-систему",
+                       "ось мій брендбук", "запам'ятай мої фірмові кольори", "чому не видно моєї дизайн-системи",
+                       "add my design system"]:
+            with self.subTest(prompt=prompt):
+                result = run_hook(prompt, self.project)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                ctx = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("ЗБЕРЕЖЕННЯ ДИЗАЙН-СИСТЕМИ", ctx)
+                self.assertIn("DESIGN-SYSTEM-SAVE_UA.md", ctx)
+                self.assertIn("memory.py sync", ctx)
+                self.assertNotIn("ONBOARDING", ctx)
+
+    def test_design_system_use_or_repo_talk_is_not_a_save(self):
+        for prompt in ["зроби карусель у моїй дизайн-системі", "напиши пост про дизайн",
+                       "онови шаблон AI LAB, щоб дизайн-система зберігалась у учениці",
+                       "додай у hook маршрут для дизайн-системи", "привіт"]:
+            with self.subTest(prompt=prompt):
+                self.assertNotIn("ЗБЕРЕЖЕННЯ ДИЗАЙН-СИСТЕМИ", run_hook(prompt, self.project).stdout)
+
+    def test_design_system_save_doc_exists(self):
+        root = HOOK.parent.parent.parent
+        doc = root / "03-CAROUSEL-STUDIO" / "DESIGN-SYSTEM-SAVE_UA.md"
+        self.assertTrue(doc.is_file())
+        text = doc.read_text(encoding="utf-8")
+        for needle in ["memory.py status", "memory.py sync", ".user-profile/design-system.md",
+                       ".user-profile/design-tokens.json", "Design System"]:
+            self.assertIn(needle, text)
+
 if __name__ == "__main__":
     unittest.main()
 
