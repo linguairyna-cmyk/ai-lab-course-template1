@@ -730,13 +730,23 @@ def smooth_zoom_expr(events: list[tuple], ramp: float = 0.35) -> str:
     return "1" if not terms else "1+" + "+".join(terms)
 
 
-def zoom_filter(expr: str) -> str:
+def zoom_filter(expr: str, anchor: tuple[str, str] | None = None) -> str:
+    """Digital zoom over output time. Without an anchor it scales about the middle of the picture; with an anchor
+    (x, y expressions in t on the 1080x1920 canvas, e.g. the tracked face from face_track.py) it scales about that
+    point, so the face stays where it is on screen and only grows."""
     if expr == "1":
         return "null"
-    # centre the crop from the zoom itself: crop keeps the input size of the first frame, so its
-    # default (in_w-out_w)/2 stays 0 and the zoom would grow into the top-left corner
-    return (f"scale=w='trunc({W}*({expr})/2)*2':h='trunc({H}*({expr})/2)*2':eval=frame:flags=bicubic,"
-            f"crop={W}:{H}:x='(trunc({W}*({expr})/2)*2-{W})/2':y='(trunc({H}*({expr})/2)*2-{H})/2'")
+    size_w, size_h = f"trunc({W}*({expr})/2)*2", f"trunc({H}*({expr})/2)*2"
+    if anchor is None:
+        # centre the crop from the zoom itself: crop keeps the input size of the first frame, so its
+        # default (in_w-out_w)/2 stays 0 and the zoom would grow into the top-left corner
+        x, y = f"({size_w}-{W})/2", f"({size_h}-{H})/2"
+    else:
+        ax, ay = anchor
+        x = f"clip(({ax})*{size_w}/{W}-({ax}),0,{size_w}-{W})"
+        y = f"clip(({ay})*{size_h}/{H}-({ay}),0,{size_h}-{H})"
+    return (f"scale=w='{size_w}':h='{size_h}':eval=frame:flags=bicubic,"
+            f"crop={W}:{H}:x='{x}':y='{y}'")
 
 
 # ---------------------------------------------------------------- colour

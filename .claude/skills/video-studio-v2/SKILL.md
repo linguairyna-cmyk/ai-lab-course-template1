@@ -25,6 +25,7 @@ The workflow, approvals and hard rules are here; details live next to this file.
 | Inserts, effects, transitions | `references/inserts-effects-transitions.md` |
 | Look layer, subtitle fit, review sheet, safe zones | `references/look-layer.md` |
 | Sound library, table «коли який звук», extra sounds | `references/sound.md` |
+| Frame-by-frame face tracking; automatic music when the person asked for music | `references/face-and-music.md` |
 
 ## Product goal
 
@@ -122,11 +123,15 @@ Only on real cuts, at least 1 s apart, not on the first or last moments, never o
 
 The `look` object, styles, fonts, colour, size, case, shade, zoom and the measured checks: `references/look-layer.md` — open it before the first render. Hard rules:
 - Emphasis only from the approved file's gold/script marks; style, size, case and colour are display only and never touch the approval; a text change needs a new approval. Run `bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh` before the first render in a session.
-- `voice_clean` only when the person asks for it in their own words for this job; never suggest it. Whoosh/pop are generated; no background music.
+- `voice_clean` only when the person asks for it in their own words for this job; never suggest it. Whoosh/pop are generated; no background music unless the person asked for it (then `music-pick`, see below).
 - Every render with subtitles: subtitle fit is measured; what still fails at 70 % stops the render — tell the person and let them decide. Send `subtitle-sheet.png` with every delivered version. Open `review-sheet.png` yourself before uploading or sending any version and fix what you find. Fix `SAFE ZONE:` lines or tell the person before showing the version.
 - Render command:
 `v2_toolkit.py render --input … --plan … --approval … --subtitles … --transcript transcript.json --loudnorm --safe-zone-report job/qc/safe-zones.json --subtitle-fit-report job/qc/subtitle-fit.json --subtitle-sheet job/qc/subtitle-sheet.png --review-sheet job/qc/review-sheet.png --output …`
 - Mention the look in the Graphic Plan and in the Sound Design Plan.
+
+## Face tracking and automatic music
+
+Open `references/face-and-music.md` before a render with zooms, effects or a horizontal take, and when the person asks for music. Run `face-track` and render with `--face-track` (zooms about the face, 9:16 reframing, subtitles off the face); look at `face-track.png` yourself. Music only when the person asked in this reel: `music-pick` — Instagram library first (Buffer `search_instagram_audio` is search only), or the person's own licensed tracks, ducked under the voice.
 
 ## Sound library and rules «коли який звук»
 
