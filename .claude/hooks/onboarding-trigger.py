@@ -7,6 +7,8 @@
   (07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md), first question about platforms, second about topics.
 - A marketing or sales request (offer, launch, sales copy, objections, competitors' sites…) → the matching
   Marketing Skills from 07-INSTAGRAM-CONTENT-STUDIO/MARKETING-SKILLS-INTEGRATION.md, named to the user in one line.
+- «Додай / збережи / онови мою дизайн-систему» → save it to .user-profile/ and memory
+  (03-CAROUSEL-STUDIO/DESIGN-SYSTEM-SAVE_UA.md), then offer the «Design System» artifact in Claude.
 
 Read-only: checks only the submitted prompt and local profile files.
 No network calls, telemetry, writes, or external account access.
@@ -273,6 +275,39 @@ def video_link_request(prompt: str) -> bool:
     return bool(VIDEO_URL_RE.search(prompt) or VIDEO_LOOK_RE.search(text))
 
 
+# «Додай / збережи / онови мою дизайн-систему», «ось мій брендбук» -> save it to .user-profile/ for every module
+# and every later chat (03-CAROUSEL-STUDIO/DESIGN-SYSTEM-SAVE_UA.md). Using it («карусель у моїй дизайн-системі»)
+# is not a save request.
+DESIGN_SYSTEM_RE = re.compile(
+    r"дизайн\s*систем\w*|design\s*system\w*|брендбук\w*|бренд\s*бук\w*|фірмов\w*\s+(?:кольор\w*|шрифт\w*|стил\w*)"
+)
+DESIGN_SAVE_VERB_RE = re.compile(
+    r"(?<!\w)(?:дода\w*|додав\w*|збереж\w*|зберег\w*|збері\w*|запам\s*ята\w*|онов\w*|оновит\w*|"
+    r"підключ\w*|завантаж\w*|встанов\w*|внес\w*|занес\w*|запиш\w*|записат\w*|перенес\w*|"
+    r"не\s+збер\w*|не\s+видно|зникл\w*|загуби\w*|пропал\w*|ось\s+(?:мій|моя|мої)|"
+    r"save\w*|add\w*|update\w*)"
+)
+DESIGN_SAVE_NOT_RE = re.compile(r"репозитор|гілк|commit|коміт|pull request|скрипт|hook|skill|скіл|шаблон\s+ai\s+lab|учениц|учасник")
+DESIGN_SYSTEM_CONTEXT = (
+    "[AI LAB — ЗБЕРЕЖЕННЯ ДИЗАЙН-СИСТЕМИ]\n"
+    "The person wants to add, save or update their own design system (or says it was lost). Open "
+    "03-CAROUSEL-STUDIO/DESIGN-SYSTEM-SAVE_UA.md and follow it, one question at a time, in Ukrainian: "
+    "(1) run python3 scripts/memory.py status first and, if the repository is public or memory fails, say so plainly "
+    "with how to make it private; (2) gather only this person's sources, never invent values; (3) show a short "
+    "summary and wait for an explicit «так»; (4) then write .user-profile/design-system.md (APPROVED) and "
+    ".user-profile/design-tokens.json; (5) run python3 scripts/memory.py sync right away and report honestly whether "
+    "it is saved for later chats; (6) ask separately whether to create or update their private «Design System» "
+    "artifact in Claude with the same values. Never say «збережено» before the file exists and memory.py confirmed it.\n"
+)
+
+
+def design_system_save_request(prompt: str) -> bool:
+    text = normalize_greeting(prompt)
+    if DESIGN_SAVE_NOT_RE.search(text):
+        return False
+    return bool(DESIGN_SYSTEM_RE.search(text) and DESIGN_SAVE_VERB_RE.search(text))
+
+
 MONTAGE_RE = re.compile(r"(?<!\w)(?:змонту\w*|монтаж\w*|edit(?:ing)? video)")
 ENV_OFFER_CONTEXT = (
     "[AI LAB — СЕРЕДОВИЩЕ ДЛЯ МОНТАЖУ]\n"
@@ -383,6 +418,9 @@ def main() -> int:
         emit(context + ("\n" + env_offer if env_offer else ""))
 
     normalized = normalize_greeting(prompt)
+    if design_system_save_request(prompt):
+        out(DESIGN_SYSTEM_CONTEXT)
+        return 0
     if content_plan_request(normalized):
         out(CONTENT_PLAN_CONTEXT + "\n" + marketing_context(prompt, content_plan=True))
         return 0
