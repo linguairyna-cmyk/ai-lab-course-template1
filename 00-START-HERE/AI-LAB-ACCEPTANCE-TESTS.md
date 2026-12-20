@@ -94,7 +94,7 @@ Mark the system READY only after critical tests pass. Mark PARTIALLY VERIFIED wh
 | REEL-55 | Technical validation passes | Claude still manually inspects playback and compares output against the approved subtitle text and plans; unperformed checks are NOT RUN. |
 | REEL-56 | Final MP4 is ready | Actual MP4 is attached in the same Claude Code chat as the original request, along with Graphic Plan and Sound Design Plan. A link or GitHub Artifact does not pass. |
 | REEL-57 | Target Claude Code host cannot attach an MP4 | Delivery is reported BLOCKED; the job is not marked complete and no Drive/GitHub fallback is presented as equivalent. |
-| REEL-58 | V1 scope is described to the user | No automatic Drive watcher, B-roll search, complex 3D/Remotion, face tracking or auto music selection is claimed as implemented. |
+| REEL-58 | V1 scope is described to the user | No automatic Drive watcher, B-roll search, or complex 3D/Remotion is claimed as implemented; face tracking and automatic music are described as V2 only (one speaker; music only on request, Instagram library or the person's own licensed tracks). |
 
 Mark V1 READY only after REEL-42 through REEL-57 pass in the actual supported cloud environment and same-chat MP4 delivery is demonstrated. Otherwise mark PARTIALLY VERIFIED and list NOT RUN tests.
 

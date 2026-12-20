@@ -103,6 +103,12 @@ _fspec.loader.exec_module(subfit)  # type: ignore[union-attr]
 _pspec = importlib.util.spec_from_file_location("reel_pauses", HERE / "pauses.py")
 pauses = importlib.util.module_from_spec(_pspec)
 _pspec.loader.exec_module(pauses)  # type: ignore[union-attr]
+_ftspec = importlib.util.spec_from_file_location("reel_face_track", HERE / "face_track.py")
+facetrack = importlib.util.module_from_spec(_ftspec)
+_ftspec.loader.exec_module(facetrack)
+_muspec = importlib.util.spec_from_file_location("reel_music", HERE / "music.py")
+music = importlib.util.module_from_spec(_muspec)
+_muspec.loader.exec_module(music)
 _motion = None
 
 
@@ -443,7 +449,8 @@ def person_matte_file(source: Path, workspace: str | None) -> str:
 
 
 def subtitle_faces(source: Path, timeline: list[dict[str, float]], inserts: list[dict[str, Any]],
-                   scenes: list[dict[str, Any]], smooth: list[tuple[float, float, float]], sampler=None):
+                   scenes: list[dict[str, Any]], smooth: list[tuple[float, float, float]], sampler=None,
+                   anchored: bool = False):
     """faces_for(segment) for subtitle_fit: padded face boxes on the 1080x1920 canvas under one subtitle.
     Not checked (status skipped) during a full-screen insert or an effect that shows the speaker in a shape."""
     fd, why = motion()._face_module()
@@ -470,7 +477,10 @@ def subtitle_faces(source: Path, timeline: list[dict[str, float]], inserts: list
         zoom = max([zoom] + [z for z0, z1, z in smooth if z0 < b and a < z1])
         pad = fd.pad_face if fd is not None else (lambda f: f)
         boxes = [pad(f) for f in result["faces"]]
-        if zoom > 1.0001:
+        if zoom > 1.0001 and anchored:   # zoom about the tracked face: the box grows about its own centre
+            boxes = [{"x": f["x"] - f["w"] * (zoom - 1) / 2, "y": f["y"] - f["h"] * (zoom - 1) / 2,
+                      "w": f["w"] * zoom, "h": f["h"] * zoom} for f in boxes]
+        elif zoom > 1.0001:
             boxes = [fd.zoom_box(f, zoom) if fd is not None else f for f in boxes]
         return {"status": "ok", "faces": [{k: float(f[k]) for k in ("x", "y", "w", "h")} for f in boxes]}
     return faces_for
@@ -560,6 +570,18 @@ def command_render(args: argparse.Namespace) -> None:
                                + ". Run: bash VIDEO-EDITING-TOOLKIT/v2/setup_fonts.sh")
 
     cuts, zoom_events = plan.get("cuts", []), plan.get("zoom_events", [])
+    track = None
+    if getattr(args, "face_track", None):   # frame-by-frame face track: zooms stay on the face, 16:9 is reframed
+        try:
+            track = facetrack.Track(facetrack.load(Path(args.face_track).expanduser().resolve(), source))
+        except (facetrack.TrackError, OSError, ValueError) as exc:
+            raise ToolkitError(f"Face track: {exc}") from exc
+    music_plan = None
+    if plan.get("music"):
+        try:
+            music_plan = music.validate_plan(plan["music"])
+        except music.MusicError as exc:
+            raise ToolkitError(str(exc)) from exc
     if transcript:   # «жодне слово не вирізано»: shown before the render; check-words is the gate
         try:
             quiet = _silences(source, vt.resolve_noise_db("auto", source)[0], 0.1)
@@ -585,7 +607,7 @@ def command_render(args: argparse.Namespace) -> None:
     punch = transitions.zoom_terms(trans)
     if punch:
         zoom_expr = zoom_expr + "+" + "+".join(punch)
-    zoom_chain = look.zoom_filter(zoom_expr)
+    zoom_chain = look.zoom_filter(zoom_expr, track.zoom_anchor(timeline) if track is not None and zoom_expr != "1" else None)
     # the approved cover as the first frames: same check as V1 (exact PNG approval, never hides the first subtitle)
     cover_job = vt.check_cover_for_render(plan, args, subtitles, cuts, output_duration)
     inserts = validate_inserts(plan.get("inserts", []), output_duration)
@@ -631,7 +653,8 @@ def command_render(args: argparse.Namespace) -> None:
     safe_issues = look.safe_zone_report(style["subtitle_preset"], config, inserts, titles, style["subtitle_scale"], style["custom"])
     if subtitles is None:
         safe_issues = [i for i in safe_issues if not i.startswith("Субтитри")]
-    face_notes = [effects.place(scene, source, timeline, motion()) for scene in scenes]
+    track_sampler = track.sampler() if track is not None else None
+    face_notes = [effects.place(scene, source, timeline, motion(), track_sampler) for scene in scenes]
     if scenes:
         sub_rect = look.subtitle_area(style["subtitle_preset"], config, style["subtitle_scale"], style["custom"]) if subtitles is not None else None
         safe_issues += effects.layout_issues(scenes, motion(), look, sub_rect)
@@ -639,10 +662,19 @@ def command_render(args: argparse.Namespace) -> None:
         temp = Path(temp_name)
         parts, labels = [], []
         for index, seg in enumerate(timeline):
+            frame_crop, seg_zoom = f"crop={width}:{height}", f"crop={width}:{height}"
+            if track is not None:   # the 9:16 window and a static punch-in follow the tracked face
+                ex = track.segment_exprs(seg["start"], seg["end"], f"(t+{seg['start']:.3f})")
+                if track.reframe:
+                    frame_crop = f"crop={width}:{height}:x='clip({ex['crop_x']},0,iw-ow)':y='clip({ex['crop_y']},0,ih-oh)'"
+                z = float(seg["zoom"])
+                if z > 1.0001:
+                    seg_zoom = (f"crop={width}:{height}:x='clip(({ex['face_x']})*{z:.4f}-({ex['face_x']}),0,iw-ow)':"
+                                f"y='clip(({ex['face_y']})*{z:.4f}-({ex['face_y']}),0,ih-oh)'")
             parts.append(
                 f"[0:v]trim=start={seg['start']:.3f}:end={seg['end']:.3f},setpts=PTS-STARTPTS,"
-                f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
-                f"scale=ceil(iw*{seg['zoom']:.4f}/2)*2:ceil(ih*{seg['zoom']:.4f}/2)*2,crop={width}:{height},"
+                f"scale={width}:{height}:force_original_aspect_ratio=increase,{frame_crop},"
+                f"scale=ceil(iw*{seg['zoom']:.4f}/2)*2:ceil(ih*{seg['zoom']:.4f}/2)*2,{seg_zoom},"
                 f"fps={fps},setsar=1[v{index}]")
             parts.append(f"[0:a]atrim=start={seg['start']:.3f}:end={seg['end']:.3f},asetpts=PTS-STARTPTS[a{index}]")
             labels += [f"[v{index}]", f"[a{index}]"]
@@ -765,7 +797,9 @@ def command_render(args: argparse.Namespace) -> None:
                         for s in look.preview_segments(subtitles, transcript, lambda t: vt.map_time_to_output(t, cuts))]
             try:
                 fitted = subfit.fit(ass_text, segments, temp, look.SAFE_ZONES, look.ZONE_NAMES,
-                                    subtitle_faces(source, timeline, inserts, scenes, smooth, getattr(args, "face_sampler", None)))
+                                    subtitle_faces(source, timeline, inserts, scenes, smooth,
+                                                   getattr(args, "face_sampler", None) or track_sampler,
+                                                   anchored=track is not None))
             except subfit.FitError as exc:
                 raise ToolkitError(str(exc)) from exc
             if getattr(args, "subtitle_fit_report", None):
@@ -786,11 +820,22 @@ def command_render(args: argparse.Namespace) -> None:
 
         voice = (look.VOICE_CLEAN + ",") if style["voice_clean"] else ""
         sfx = look.sfx_events(inserts, titles) if style["sfx"] else []
+        if music_plan is not None:   # the requested background track, ducked under the voice (music.py)
+            mono = int((source_info.get("audio") or {}).get("channels") or 2) == 1
+            to_stereo = "pan=stereo|c0=c0|c1=c0" if mono else "aformat=channel_layouts=stereo"
+            parts.append(f"[acat]{voice}aresample=48000,{to_stereo}[avoicepre]")
+            m_index = inputs.count("-i")
+            inputs += music.input_args(music_plan, output_duration)
+            parts += music.mix_chain("avoicepre", m_index, music_plan, output_duration, "acatm")
+            voice = ""
+            acat = "acatm"
+        else:
+            acat = "acat"
         if sfx or library_sfx:
             # a mono voice is copied to both channels at full level (the default up-mix would lower it by 3 dB)
             mono = int((source_info.get("audio") or {}).get("channels") or 2) == 1
             to_stereo = "pan=stereo|c0=c0|c1=c0" if mono else "aformat=channel_layouts=stereo"
-            parts.append(f"[acat]{voice}aresample=48000,{to_stereo}[avoice]")
+            parts.append(f"[{acat}]{voice}aresample=48000,{to_stereo}[avoice]")
             mix = ["[avoice]"]
             first_extra = inputs.count("-i")
             for n, (kind, at) in enumerate(sfx):
@@ -814,7 +859,7 @@ def command_render(args: argparse.Namespace) -> None:
             parts.append("".join(mix) + f"amix=inputs={len(mix)}:duration=first:dropout_transition=0:normalize=0,"
                          f"alimiter=limit={vt.SFX_LIMIT}:level=0:latency=1[aout]")
         else:
-            parts.append(f"[acat]{voice}aresample=48000[aout]")
+            parts.append(f"[{acat}]{voice}aresample=48000[aout]")
 
         if cover_job:  # on top of everything for its first seconds; added last so the other input indexes stay put
             cover_index = inputs.count("-i")
@@ -869,6 +914,13 @@ def command_render(args: argparse.Namespace) -> None:
         print(f"Sound: {event['at']:.2f}s {event['sound']} {event['db']:+.0f} dB{extra}")
         if event.get("credit"):
             print(f"Credit: {event['sound']}: {event['credit']}")
+    if track is not None:
+        d = track.data
+        print(f"Face track: {d['frames_with_face']}/{d['frame_count']} frames with a face ({d['fps']:g} fps); "
+              + ("the take is reframed to 9:16 around the face; " if track.reframe else "")
+              + "zooms scale about the face — check the review sheet by eye")
+    if music_plan is not None:
+        print(music.render_note(music_plan))
     for scene, note in zip(scenes, face_notes):
         what = f"{len(scene['params']['items'])} items" if "items" in scene["params"] else scene["params"].get("text", scene["params"].get("color", ""))
         print(f"Effect: {scene['effect']} {scene['start']:.2f}-{scene['end']:.2f}s ({what}). {note}")
@@ -1440,6 +1492,78 @@ def command_effect_previews(args: argparse.Namespace) -> None:
           "(review aid only, sample text is a placeholder)")
 
 
+def command_face_track(args: argparse.Namespace) -> None:
+    """Frame-by-frame face track of the take (face_track.py) + a contact sheet to check by eye."""
+    source = Path(args.input).expanduser().resolve()
+    out = Path(args.output).expanduser().resolve()
+    try:
+        doc = facetrack.track(source, args.fps, lambda p: print(f"face-track: {p * 100:.0f} %", flush=True))
+    except facetrack.TrackError as exc:
+        raise ToolkitError(f"Face track: {exc}") from exc
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    if doc["status"] != "ok":
+        print(f"No face found in {doc['frame_count']} frames: render without --face-track (zooms about the centre)")
+        return
+    print(f"Wrote {out}: face in {doc['frames_with_face']}/{doc['frame_count']} frames "
+          f"({doc['coverage'] * 100:.0f} %, {doc['fps']:g} fps)"
+          + ("; the take is wider than 9:16 — render reframes it around the face" if doc["reframe"] else ""))
+    if doc["coverage"] < 0.6:
+        print("WARNING: the face is missing in many frames (turned away, covered, out of frame) — check the sheet")
+    if args.sheet:
+        sheet = facetrack.qa_sheet(source, doc, Path(args.sheet).expanduser().resolve())
+        print(f"Sheet: {sheet['sheet']} ({sheet['tiles']} moments; green = face found, orange = filled in) — look at it by eye")
+
+
+def command_music_scan(args: argparse.Namespace) -> None:
+    try:
+        doc = music.scan(Path(args.folder).expanduser().resolve())
+    except music.MusicError as exc:
+        raise ToolkitError(str(exc)) from exc
+    for t in doc["tracks"]:
+        ok, why = music.licence_ok(t)
+        print(f"{t['file']}: {t['duration']:.0f}s, {t['bpm'] or '—'} BPM, {t['energy']}, moods {t['moods'] or '—'}, "
+              + (f"licence {why}" if ok else f"NOT USED: {why}"))
+    print(f"Wrote {Path(args.folder) / music.CATALOG}: fill in licence/credit/moods for new tracks")
+
+
+def command_music_pick(args: argparse.Namespace) -> None:
+    """Profile of the reel (mood, pace, tempo) -> Instagram search words and the best tracks from the folder."""
+    transcript = vt.load_json(Path(args.transcript).expanduser().resolve()) if args.transcript else None
+    subtitles = None
+    if args.subtitles:
+        raw = vt.load_json(Path(args.subtitles).expanduser().resolve())
+        subtitles = raw.get("segments", raw) if isinstance(raw, dict) else raw
+    duration, cuts_count = args.duration, 0
+    if args.plan:
+        plan = vt.load_json(Path(args.plan).expanduser().resolve())
+        cuts_count = len(plan.get("cuts", []))
+        if args.input and not duration:
+            total = float(vt.probe_video(Path(args.input).expanduser().resolve())["duration_seconds"])
+            duration = sum(b - a for a, b in vt.remove_intervals(total, plan.get("cuts", [])))
+    if not duration and args.input:
+        duration = float(vt.probe_video(Path(args.input).expanduser().resolve())["duration_seconds"])
+    if not duration:
+        raise ToolkitError("Give --input (and --plan) or --duration")
+    try:
+        prof = music.reel_profile(float(duration), music.words_of(transcript, subtitles), cuts_count, args.mood)
+        result = music.pick(Path(args.folder).expanduser().resolve() if args.folder else None, prof)
+    except music.MusicError as exc:
+        raise ToolkitError(str(exc)) from exc
+    if args.output:
+        Path(args.output).expanduser().write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Reel: {prof['duration']:.1f}s, {prof['words_per_second']} words/s, mood «{prof['mood_name']}» ({prof['why']}), "
+          f"tempo {prof['target_bpm'][0]}–{prof['target_bpm'][1]} BPM")
+    print("Instagram library (best for Instagram, nothing burned in): search " + ", ".join(f"«{q}»" for q in prof["instagram_queries"]))
+    for n, t in enumerate(result["tracks"], 1):
+        print(f"{n}. {t['title']} — score {t['score']}: {'; '.join(t['why'])}. Licence {t['licence']}"
+              + (f", credit: {t['credit']}" if t["credit"] else ""))
+    for s_ in result["skipped"]:
+        print(f"Not used: {s_['file']} — {s_['why']}")
+    if args.folder and not result["tracks"]:
+        print("No track in the folder can be used: add licences in music.json or take the Instagram library")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="REEL AI STUDIO V2: inserts, look layer and review-page renders")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1473,9 +1597,30 @@ def build_parser() -> argparse.ArgumentParser:
                    "effect, title and the end, for a check by eye before sending")
     r.add_argument("--allow-subtitle-issues", action="store_true",
                    help="Render although a subtitle still leaves the frame, a zone or the face; only after the person accepted it")
+    r.add_argument("--face-track", help="face-track.json from `face-track`: zooms stay on the face, a horizontal take is "
+                   "reframed to 9:16 around the speaker, subtitles and effects avoid the face of every frame")
     r.add_argument("--clean-preview", action="store_true",
                    help="Review-page copy: check the subtitle lock as usual but do not burn the subtitles in")
     r.set_defaults(func=command_render)
+    ft = sub.add_parser("face-track", help="Track the speaker's face on every frame (YuNet) -> face-track.json for render")
+    ft.add_argument("--input", required=True)
+    ft.add_argument("--output", required=True, help="face-track.json")
+    ft.add_argument("--fps", type=float, help="frames per second to analyse (default: every frame of the take)")
+    ft.add_argument("--sheet", help="PNG contact sheet of the reframed picture with the tracked face, to check by eye")
+    ft.set_defaults(func=command_face_track)
+    ms = sub.add_parser("music-scan", help="Measure the person's music folder (tempo, loudness) into music.json")
+    ms.add_argument("--folder", required=True)
+    ms.set_defaults(func=command_music_scan)
+    mp = sub.add_parser("music-pick", help="Choose music for a reel automatically (only when the person asked for music)")
+    mp.add_argument("--input", help="the take (for its length)")
+    mp.add_argument("--plan", help="edit plan (cuts -> length after cuts, cut rate)")
+    mp.add_argument("--duration", type=float, help="reel length in seconds, instead of --input")
+    mp.add_argument("--transcript")
+    mp.add_argument("--subtitles")
+    mp.add_argument("--folder", help="the person's music folder with music.json (for a burned-in track)")
+    mp.add_argument("--mood", choices=sorted(music.MOODS), help="the mood the person asked for")
+    mp.add_argument("--output", help="write the choice as JSON (each track has a ready plan.music block)")
+    mp.set_defaults(func=command_music_pick)
     cs = sub.add_parser("cover-spec", help="Turn the page's state/cover into a V1 cover spec")
     cs.add_argument("--page", required=True, help="state/cover document saved as JSON")
     cs.add_argument("--source", required=True)

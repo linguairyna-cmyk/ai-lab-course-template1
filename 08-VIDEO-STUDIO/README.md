@@ -82,7 +82,7 @@ The Toolkit provides the first small executable FFmpeg workflow: metadata inspec
 - Input: Google Drive remains input-only. A file shared as "Anyone with the link" is downloaded into the cloud session with `video_toolkit.py fetch-drive <link>` (no account or keys). V1 does not include Drive OAuth for private files, folder downloads or folder watching.
 - Output: the final MP4 must be attached in the same Claude Code chat as the original request, alongside the Graphic Plan and separate Sound Design Plan.
 - GitHub Actions: synthetic tests only; private user videos must never enter CI.
-- Limits: no B-roll or stock-video search, complex 3D/Remotion scenes, face tracking, advanced masking or automatic music selection. GIF search is limited to GIPHY with the participant's own key (Meme & GIF Studio below).
+- Limits: no B-roll or stock-video search, complex 3D/Remotion scenes or advanced masking. Frame-by-frame face tracking (one speaker: zooms about the face, 9:16 reframing, subtitles off the face) and automatic music choice (only when the person asks; Instagram library first, or the person's own licensed tracks, ducked under the voice) are in V2: `.claude/skills/video-studio-v2/references/face-and-music.md`. GIF search is limited to GIPHY with the participant's own key (Meme & GIF Studio below).
 
 The repository CI tests have passed for the current Toolkit commit. The real Claude Code cloud setup, authorised Drive transfer and same-chat MP4 attachment delivery still require a test in the user's actual Claude Code host before this workflow can be called operational.
 
