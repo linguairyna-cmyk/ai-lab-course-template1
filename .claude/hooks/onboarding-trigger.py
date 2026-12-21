@@ -308,6 +308,25 @@ def design_system_save_request(prompt: str) -> bool:
     return bool(DESIGN_SYSTEM_RE.search(text) and DESIGN_SAVE_VERB_RE.search(text))
 
 
+# Code word from lesson 2.1+: «відкрий інтернет AI LAB» → full network access for the current environment.
+OPEN_NETWORK_RE = re.compile(r"(?<!\w)відкри\w*\s+інтернет\w*(?:\s+(?:для|у|в))?\s+ai\s*lab")
+OPEN_NETWORK_CONTEXT = (
+    "[AI LAB — ВІДКРИТИ ІНТЕРНЕТ]\n"
+    "The person typed the AI LAB code word «відкрий інтернет AI LAB»: they want this cloud environment to reach "
+    "Instagram, YouTube, TikTok and other public sites for analysis. Follow 00-START-HERE/CLOUD-ENVIRONMENT_UA.md, "
+    "section «Кодове слово «відкрий інтернет AI LAB»» → «Для Claude», in Ukrainian: call get_environment first; "
+    "if the network is already unrestricted, say so and change nothing; otherwise say in one sentence what will "
+    "change and call update_environment with network_access «unrestricted» for THIS environment (the code word is the "
+    "request, the approval window is the confirmation, do not ask again in chat). Then explain what happens next and "
+    "how to choose this environment in a new chat and in a project, exactly as that section says. Never claim it "
+    "works before the tool confirmed it; say honestly that Instagram and YouTube may still block cloud servers.\n"
+)
+
+
+def open_network_request(prompt: str) -> bool:
+    return bool(OPEN_NETWORK_RE.search(normalize_greeting(prompt)))
+
+
 MONTAGE_RE = re.compile(r"(?<!\w)(?:змонту\w*|монтаж\w*|edit(?:ing)? video)")
 ENV_OFFER_CONTEXT = (
     "[AI LAB — СЕРЕДОВИЩЕ ДЛЯ МОНТАЖУ]\n"
@@ -418,6 +437,9 @@ def main() -> int:
         emit(context + ("\n" + env_offer if env_offer else ""))
 
     normalized = normalize_greeting(prompt)
+    if open_network_request(prompt):
+        emit(OPEN_NETWORK_CONTEXT)
+        return 0
     if design_system_save_request(prompt):
         out(DESIGN_SYSTEM_CONTEXT)
         return 0

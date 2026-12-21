@@ -277,6 +277,21 @@ class OnboardingHookTest(unittest.TestCase):
             with self.subTest(prompt=prompt):
                 self.assertNotIn("ЗБЕРЕЖЕННЯ ДИЗАЙН-СИСТЕМИ", run_hook(prompt, self.project).stdout)
 
+    def test_open_network_code_word_routes_to_environment(self):
+        for prompt in ["відкрий інтернет AI LAB", "Відкрий інтернет для AI LAB!", "відкрийте інтернет в ai-lab"]:
+            with self.subTest(prompt=prompt):
+                result = run_hook(prompt, self.project)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                ctx = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("ВІДКРИТИ ІНТЕРНЕТ", ctx)
+                self.assertIn("CLOUD-ENVIRONMENT_UA.md", ctx)
+                self.assertIn("unrestricted", ctx)
+        for prompt in ["відкрий сайт AI LAB", "привіт", "що працює в цій сесії?"]:
+            with self.subTest(prompt=prompt):
+                self.assertNotIn("ВІДКРИТИ ІНТЕРНЕТ", run_hook(prompt, self.project).stdout)
+        doc = (HOOK.parent.parent.parent / "00-START-HERE" / "CLOUD-ENVIRONMENT_UA.md").read_text(encoding="utf-8")
+        self.assertIn("Кодове слово «відкрий інтернет AI LAB»", doc)
+
     def test_design_system_save_doc_exists(self):
         root = HOOK.parent.parent.parent
         doc = root / "03-CAROUSEL-STUDIO" / "DESIGN-SYSTEM-SAVE_UA.md"
