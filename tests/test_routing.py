@@ -35,6 +35,8 @@ CASES = {
     "зроби прогрів у Telegram до старту курсу": "telegram-studio",
     "потрібен Telegram-контент на тиждень": "instagram-content",
     "змонтуй моє відео": "video-studio",
+    "хочу редагувати відео": "video-studio",
+    "відредагувати моє відео": "video-studio",
     "встав мем у моє відео": "video-studio",
     "додай гіфку у відео на 5 секунді": "video-studio",
     "додай кліп за посиланням у моє відео": "video-studio",
