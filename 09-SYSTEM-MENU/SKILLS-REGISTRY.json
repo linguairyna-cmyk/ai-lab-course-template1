@@ -529,6 +529,24 @@
       "route_via": "video-studio"
     },
     {
+      "name": "montage-studio-page",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "AI LAB",
+      "purpose": "Власна приватна сторінка «Студія монтажу»: відео, субтитри, стиль, написи, схеми, переходи, звуки, обкладинка, підпис і фінал кнопками; монтаж виконує рушій video-studio-v2",
+      "triggers": [
+        "моя студія",
+        "студія монтажу на сторінці",
+        "зроби мені студію",
+        "СТУДІЯ МОНТАЖУ"
+      ],
+      "extra_paths": [
+        "VIDEO-EDITING-TOOLKIT/v2/gfx_kit/"
+      ],
+      "route_via": "video-studio"
+    },
+    {
       "name": "skill-creator",
       "group": "core",
       "status": "active",

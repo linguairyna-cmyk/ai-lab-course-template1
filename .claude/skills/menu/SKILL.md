@@ -18,6 +18,7 @@ description: >-
 - «телеграм», «телеграм-канал», «допис у телеграм», «прогрів у Telegram», «закріп для каналу» → Telegram Studio (`telegram-studio`); широкий контент-план на кілька платформ — через /instagram-content.
 - «карусель», «слайди», «карусельний пост» → /carousel-studio. Спочатку проведи короткий content intake: перевір профіль і бриф, запитай відсутню інформацію.
 - «відео», «монтаж», «змонтуй», «edit video», «video editing» → /video-studio.
+- «моя студія», «студія монтажу на сторінці» → `montage-studio-page`.
 - «сценарій Reels», «ідея для Reels», «хук для Reels» → /instagram-content, а не монтаж відео.
 - «застосунок», «додаток», «платформа», «кабінет учня», «Telegram Mini App», «app» → /app-builder.
 - «сайт», «лендінг», «вебсайт», «website», «landing page» → /website-builder.

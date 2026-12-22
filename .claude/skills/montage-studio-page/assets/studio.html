@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Студія монтажу</title>
+<meta name="claude:search" content="Моя студія — приватна контент-студія на одній сторінці: планувальник ідей за результатами рілсів, сценарист, тести хуків, відеомонтаж і стилі, дизайн слайдів, каталог відзнятого матеріалу, календар місяця й довідник бренду. Людина додає ідеї, просить Claude написати сценарій чи варіанти хука, зберігає їх, позначає зняте й копіює завдання для чату. Мрійливе небо з хмарами, скляні панелі, заголовки із зарубками; три кольорові теми. Схожа на content studio чи creator dashboard.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* layout: frosted glass panels over a dark field with three soft colour orbs; one sans family */
+:root{--light:#f4f6fb;--bg:#0d1626;--o1:#3e5a99;--o2:#9cc0ff;--o3:#ffd23f;--tint:14,26,52;--deep:#14213d;color-scheme:dark}
+[data-theme=sky]{--bg:#0d1836;--o1:#3f74d8;--o2:#9cc0ff;--o3:#f3b6d0;--tint:14,30,74;--deep:#123070}
+[data-theme=dawn]{--bg:#21122b;--o1:#a2527f;--o2:#f0a98c;--o3:#ffd9a8;--tint:52,22,58;--deep:#43295f}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:Montserrat,system-ui,sans-serif;color:var(--light);font-size:14.5px;line-height:1.5;background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.sky{position:fixed;inset:0;background:var(--bg);pointer-events:none;overflow:hidden;z-index:0}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);animation:drift 50s ease-in-out infinite alternate}
+.orb.a{width:54vmax;height:54vmax;left:-16vmax;top:-18vmax;background:var(--o1);opacity:.85}
+.orb.b{width:40vmax;height:40vmax;right:-12vmax;top:18vh;background:var(--o2);opacity:.38;animation-duration:70s}
+.orb.c{width:36vmax;height:36vmax;left:28vw;bottom:-22vmax;background:var(--o3);opacity:.16;animation-duration:90s}
+.stars{position:absolute;inset:0;background-image:radial-gradient(circle,rgba(244,246,251,.9) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(244,246,251,.6) 0 1px,transparent 1.4px);background-size:190px 170px,130px 210px;background-position:20px 30px,90px 120px;opacity:.55}
+.cloud{position:absolute;right:-6%;top:16%;width:min(62vw,820px);aspect-ratio:1.7;filter:blur(14px);opacity:.92;animation:drift 60s ease-in-out infinite alternate}
+.cloud i{position:absolute;border-radius:50%;background:radial-gradient(circle at 38% 32%,var(--c1),var(--c2) 62%,rgba(205,189,240,0) 74%)}
+.cloud i:nth-child(1){left:6%;top:38%;width:36%;height:52%}
+.cloud i:nth-child(2){left:26%;top:12%;width:40%;height:66%}
+.cloud i:nth-child(3){left:52%;top:4%;width:42%;height:70%}
+.cloud i:nth-child(4){left:36%;top:44%;width:44%;height:54%}
+.cloud i:nth-child(5){left:66%;top:36%;width:32%;height:50%}
+.cloud.b{left:-12%;right:auto;top:auto;bottom:-8%;width:min(46vw,560px);opacity:.5;animation-duration:80s}
+@keyframes drift{to{transform:translate(-3%,2%)}}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
+.glass{background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);border-radius:22px;box-shadow:0 12px 40px rgba(8,4,26,.3),inset 0 1px 0 rgba(255,255,255,.22)}
+.side{margin:14px 0 14px 14px;padding:18px 12px;position:sticky;top:14px;height:calc(100vh - 28px);overflow:auto;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:8px;padding:0 8px 12px;font-family:Montserrat,system-ui,sans-serif;font-size:25px;font-weight:700;letter-spacing:.01em}
+.brand svg{width:22px;height:22px;flex:none}
+.newidea{width:100%;text-align:left;background:var(--light);color:var(--deep);border:0;border-radius:12px;padding:9px 12px;font-weight:600;margin-bottom:10px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:none;border:0;border-radius:11px;padding:8px 10px;font-weight:500;font-size:13.5px}
+.nav button:hover{background:rgba(244,246,251,.12)}
+.nav button[aria-current=page]{background:rgba(244,246,251,.22);font-weight:700}
+.nav .dot{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--light);flex:none}
+.nav button[aria-current=page] .dot{background:var(--light)}
+.nav .cnt{margin-left:auto;font-size:11.5px;opacity:.8}
+.nav .sep{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.72;padding:14px 10px 5px}
+.themes{margin-top:auto;padding:14px 8px 2px;display:flex;gap:8px;align-items:center;font-size:11.5px}
+.themes button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(244,246,251,.5);padding:0}
+.themes button[aria-pressed=true]{border-color:var(--light);box-shadow:0 0 0 2px rgba(var(--tint),.6)}
+:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+main{padding:30px clamp(16px,3.6vw,44px) 70px;min-width:0}
+.crumb{font-size:12px;opacity:.8;margin-bottom:4px}.crumb b{font-weight:700;opacity:1}
+.head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+h1{font-family:Montserrat,system-ui,sans-serif;font-weight:600;font-size:clamp(34px,4.6vw,54px);line-height:1;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 i{font-style:italic}
+.lead{margin:10px 0 0;max-width:60ch;opacity:.92}
+h2{font-family:Montserrat,system-ui,sans-serif;font-weight:600;font-size:26px;margin:30px 0 10px;line-height:1.1}
+.pilltitle{display:inline-block;border:1px solid rgba(244,246,251,.7);border-radius:99px 99px 99px 99px/120% 120% 120% 120%;padding:3px 16px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.card{padding:16px 18px;min-width:0}
+.card h3{margin:0 0 6px;font-size:14.5px;font-weight:700}
+.mut{font-size:12.5px;opacity:.84}
+.big{font-family:Montserrat,system-ui,sans-serif;font-size:42px;font-weight:600;line-height:1.05;font-variant-numeric:lining-nums;margin:4px 0}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;border:1px solid rgba(244,246,251,.7);border-radius:99px;padding:2px 9px;white-space:nowrap}
+.tag.fill{background:var(--light);color:var(--deep);border-color:var(--light)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.btn{background:var(--light);color:var(--deep);border:0;border-radius:99px;padding:8px 16px;font-weight:700;font-size:13px}
+.btn.ghost{background:rgba(244,246,251,.1);color:var(--light);border:1px solid rgba(244,246,251,.6)}
+.btn.sm{padding:5px 12px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}
+.chip{background:rgba(244,246,251,.08);border:1px solid rgba(244,246,251,.4);border-radius:99px;padding:5px 13px;font-size:12.5px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--light);color:var(--deep);border-color:var(--light)}
+.field{width:100%;background:rgba(244,246,251,.12);border:1px solid rgba(244,246,251,.4);border-radius:14px;padding:10px 13px;color:var(--light)}
+.field::placeholder{color:rgba(244,246,251,.7)}
+select.field option{color:var(--deep);background:var(--light)}
+textarea.field{min-height:110px;resize:vertical}
+label{display:block;font-size:12px;font-weight:600;margin:10px 0 4px}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.strip .card{flex:0 0 210px;scroll-snap-align:start;min-height:150px;display:flex;flex-direction:column;gap:6px;text-align:left}
+.strip .hooktxt{font-family:Montserrat,system-ui,sans-serif;font-size:19px;line-height:1.15;font-weight:600}
+.reel{display:grid;grid-template-columns:auto 1fr auto;gap:3px 12px;align-items:baseline;padding:10px 0;border-top:1px solid rgba(244,246,251,.22)}
+.reel:first-of-type{border-top:0}
+.reel .n{font-variant-numeric:lining-nums;font-family:Montserrat,system-ui,sans-serif;font-weight:700;font-size:24px}
+.reel .s{grid-column:1/-1;font-size:12px;opacity:.82}
+.bar{grid-column:1/-1;height:4px;border-radius:4px;background:rgba(244,246,251,.2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--light);border-radius:4px}
+.next{margin-top:12px;padding:10px 12px;border-radius:14px;border:1px dashed rgba(244,246,251,.7);font-size:13px}
+.next b{display:block;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase}
+.script{white-space:pre-wrap;font-size:13.5px;background:rgba(244,246,251,.1);border:1px solid rgba(244,246,251,.3);border-radius:14px;padding:13px 15px;margin:10px 0 0;max-height:400px;overflow:auto;font-family:inherit}
+.hook{font-family:Montserrat,system-ui,sans-serif;font-weight:600;font-size:21px;line-height:1.15;margin:8px 0 2px}
+details summary{cursor:pointer;font-weight:700;font-size:12.5px;margin-top:10px}
+.empty{border:1px dashed rgba(244,246,251,.7);border-radius:20px;padding:20px}
+.item{padding:11px 0;border-top:1px solid rgba(244,246,251,.22)}
+.item:first-child{border-top:0}
+ul.clean{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+ul.clean li{padding-left:15px;position:relative}
+ul.clean li::before{content:"✦";position:absolute;left:0;top:0;font-size:10px;line-height:2.1}
+.calhead{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.calhead strong{font-family:Montserrat,system-ui,sans-serif;font-size:26px;font-weight:600;min-width:170px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.8;padding:0 4px 2px}
+.day{background:rgba(var(--tint),.3);border:1px solid rgba(244,246,251,.22);border-radius:14px;min-height:88px;padding:7px;text-align:left;display:flex;flex-direction:column;gap:4px;min-width:0}
+.day.out{background:none;border-style:dashed;min-height:0}
+.day.today{border:2px solid var(--light)}
+.day.sel{background:rgba(244,246,251,.24)}
+.day .num{font-weight:700;font-size:12.5px}
+.pills{display:flex;gap:3px;flex-wrap:wrap}
+.pill{font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;border:1px solid rgba(244,246,251,.7)}
+.pill.on{background:var(--light);color:var(--deep)}
+.sw{display:flex;align-items:center;gap:10px;font-size:13px}
+.sw i{width:32px;height:32px;border-radius:10px;border:1px solid rgba(244,246,251,.6);flex:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;opacity:.82;padding:6px 8px 6px 0}
+td{padding:8px 8px 8px 0;border-top:1px solid rgba(244,246,251,.22);vertical-align:top}
+.scrollx{overflow-x:auto}
+.note{font-size:12.5px;border-left:2px solid rgba(244,246,251,.7);padding:2px 0 2px 12px;margin:14px 0 0;opacity:.92}
+.out{white-space:pre-wrap;min-height:60px}
+.win{box-shadow:inset 0 0 0 2px var(--light);border-radius:14px;padding:8px 10px;margin:0 -10px}
+#embedwrap{margin-top:16px}#embed{height:86vh;min-height:520px;border-radius:22px;overflow:hidden}
+.stage{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.stage span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 11px;border-radius:99px;border:1px solid rgba(244,246,251,.4);opacity:.7}
+.stage span.on{background:var(--light);color:var(--deep);opacity:1;border-color:var(--light)}
+.stage span.done{opacity:1}
+.work{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:16px;align-items:start}
+.phone{border-radius:26px;overflow:hidden;border:1px solid rgba(244,246,251,.5);background:rgba(var(--tint),.6);aspect-ratio:9/16;width:100%}
+.phone video,.phone img{width:100%;height:100%;object-fit:contain;display:block}
+.prog{height:6px;border-radius:6px;background:rgba(244,246,251,.2);overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;background:var(--light);border-radius:6px;transition:width .4s}
+.subline{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start;margin-bottom:6px}
+.subline .tc{font-size:12px;opacity:.8;padding-top:10px;font-variant-numeric:tabular-nums}
+.subline textarea{min-height:42px;padding:8px 11px}
+.jobcard{padding:0;overflow:hidden;text-align:left;display:grid;grid-template-columns:84px minmax(0,1fr);align-items:stretch;min-height:132px}
+.jobcard .thumb{background:rgba(var(--tint),.55);display:flex;align-items:center;justify-content:center}.jobcard .thumb img{width:100%;height:100%;object-fit:cover;display:block}.jobcard .ph{font-size:22px;opacity:.6}
+.jobcard .jbody{padding:12px 14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}.jobcard b{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.steps{list-style:none;margin:6px 0 10px;padding:0;font-size:13.5px}.steps li{padding:3px 0;opacity:.65}.steps li.now{opacity:1;font-weight:700}.steps li.done{opacity:.9}.steps span{display:inline-block;width:20px}
+.subrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;padding:9px 0;border-top:1px solid rgba(244,246,251,.22)}.subrow .sw{display:flex;flex-wrap:wrap;gap:5px}
+.wchip{min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid rgba(244,246,251,.35);background:rgba(244,246,251,.06);font-size:14px;font-weight:500}
+.wchip.on{background:#ffd23f;border-color:#ffd23f;color:#1d1530;font-weight:800;text-transform:uppercase}.wchip.ch{box-shadow:0 0 0 2px var(--light)}
+.tablewrap{overflow-x:auto}table.plan{width:100%;border-collapse:collapse;font-size:13px}table.plan th,table.plan td{text-align:left;padding:7px 8px;border-top:1px solid rgba(244,246,251,.22);vertical-align:top}table.plan th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.8;border-top:0}
+.sticky{position:sticky;bottom:10px}
+[hidden]{display:none!important}
+.tl{margin-bottom:12px;padding:10px 12px 12px;border-radius:18px;border:1px solid rgba(244,246,251,.4);background:rgba(var(--tint),.35)}
+.tlin{position:relative;cursor:pointer}
+.tlrow{margin-top:6px}.tlrow small{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-bottom:2px}
+.tltrack{position:relative;height:30px;border-radius:7px;background:rgba(244,246,251,.1)}
+.tli{position:absolute;top:3px;bottom:3px;min-width:0;padding:0 4px;border-radius:5px;border:1px solid rgba(244,246,251,.55);background:rgba(244,246,251,.2);font-size:10px;line-height:22px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:inherit;text-align:left}
+.tli.tcut{width:18px;transform:translateX(-50%);padding:0;border:0;border-radius:0;background:linear-gradient(90deg,transparent 7px,var(--light) 7px,var(--light) 11px,transparent 11px)}
+.tli.tsnd{width:20px;top:5px;bottom:5px;transform:translateX(-50%);padding:0;border-radius:50%;background:#ffd23f;border-color:#ffd23f}
+.tli.tfx{background:rgba(255,210,63,.4);border-color:#ffd23f;min-width:14px;cursor:grab;touch-action:none}
+.tli.pend{border-style:dashed;border-width:2px}.tli.off{opacity:.35}
+.tli[aria-pressed=true]{box-shadow:0 0 0 2px var(--light)}
+.tlhead{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;background:#ffd23f;pointer-events:none}
+.tlsel{margin-top:10px;font-size:13.5px}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(20,12,45,.62);display:grid;place-items:center;padding:16px}
+.mbox{max-width:520px;width:100%;max-height:86vh;overflow:auto;border-radius:22px;padding:20px;background:#1b2338;color:#f4f6fb;border:1px solid rgba(244,246,251,.5)}
+.cfg{margin-top:12px;font-size:13.5px}.cfg b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-bottom:3px}.cfg div{padding:2px 0}
+.ln{display:flex;flex-wrap:wrap;gap:5px;align-items:center;width:100%}
+.cutrow .sw{opacity:.45;text-decoration:line-through}
+.rowbtns{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.offrow>span:first-child{opacity:.5}
+.ck{display:inline-block;width:20px;font-weight:700}.ck.warn{color:#ffd23f}
+
+.chip.sw{display:inline-flex;align-items:center;gap:7px}.chip.sw i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.35);box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.lookprev{border-radius:14px;padding:22px 12px;text-align:center;font-weight:700;margin:8px 0 4px;min-height:76px;display:flex;align-items:center;justify-content:center}.lookprev b{font-weight:800}
+label.check{display:flex;gap:8px;align-items:center;margin-top:10px;min-height:32px;cursor:pointer}label.check input{width:18px;height:18px;accent-color:#ffd23f}
+@media (max-width:560px){.subrow{grid-template-columns:minmax(0,1fr)}.subrow>.btn:first-child{justify-self:start}.rowbtns{flex-direction:row;flex-wrap:wrap}}
+.stylecard{padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.stylecard img{width:100%;aspect-ratio:9/16;object-fit:cover;display:block}
+.stylecard div{padding:10px 12px}
+.drop{border:1.5px dashed rgba(244,246,251,.7);border-radius:18px;padding:22px;text-align:center}
+@media (max-width:840px){.work{grid-template-columns:minmax(0,1fr)}.phone{max-width:280px;margin:0 auto}}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--light);color:var(--deep);padding:9px 18px;border-radius:99px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+.toast.on{opacity:1}
+@media (max-width:840px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;margin:10px;padding:12px;flex-direction:column}
+  .nav{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .nav button{width:auto;white-space:nowrap}
+  .nav .sep{display:none}
+  .themes{margin-top:8px;padding:4px 4px 0}
+  .day{min-height:58px;padding:5px}
+  .pill{font-size:0;width:8px;height:8px;padding:0;border-radius:50%}
+}
+
+h1{font-weight:700;font-size:clamp(27px,3.4vw,40px);line-height:1.08;letter-spacing:-.02em}
+h2{font-weight:700;font-size:21px;letter-spacing:-.01em}
+.brand{font-size:19px;font-weight:800;letter-spacing:-.01em}
+.big{font-size:34px;font-weight:700}.hook{font-size:16.5px;font-weight:700;line-height:1.25}.strip .hooktxt{font-size:14.5px;font-weight:700;line-height:1.25}
+.reel .n{font-size:19px}.calhead strong{font-size:20px;font-weight:700}
+.field{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.26)}
+.tl,.day{background:rgba(255,255,255,.06)}
+.lnk{color:var(--light);font-weight:600;font-size:12.5px;text-underline-offset:3px;word-break:break-all}
+.fstep{display:flex;gap:12px;padding:13px 0;border-top:1px solid rgba(244,246,251,.18)}.fstep:first-of-type{border-top:0}
+.fnum{flex:none;width:26px;height:26px;border-radius:50%;background:var(--light);color:var(--deep);font-weight:700;font-size:12.5px;display:grid;place-items:center}
+.fstep b{display:block;margin-bottom:6px}.fstep .chips{margin-bottom:6px}
+.todo{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid rgba(244,246,251,.18)}.todo:first-of-type{border-top:0}
+.slds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sld{aspect-ratio:4/5;border-radius:12px;padding:14px 12px;background:#f4f6fb;color:#1b2338;font-size:10.5px;line-height:1.3;overflow:hidden;position:relative;display:flex;flex-direction:column;gap:5px;justify-content:center}
+.sld.st{aspect-ratio:9/16}.sld.dk{background:#3e5a99;color:#f4f6fb}.sld b{font-size:13px;font-weight:800;line-height:1.15}.sld p{margin:0;white-space:pre-wrap}
+.sld .sn{position:absolute;top:8px;right:10px;font-size:9px;opacity:.7}.sld .sw2{position:absolute;left:8px;bottom:8px;background:#1b2338;color:#ffd23f;font-weight:700;border-radius:99px;padding:1px 7px;font-size:9px}
+@media (max-width:560px){.tlsel>span:first-child{flex-basis:100%}}
+.tli.tsnd{cursor:grab;touch-action:none}
+.tli.tsnd.tw{background:#f4f6fb;box-shadow:0 0 0 3px #ffd23f}.tli.tsnd.tw::after{content:"!";position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:12px;line-height:1;color:#1b2338}
+@media (max-width:840px){.tlsel{flex-wrap:wrap}.tlsel>span:first-child{flex-basis:100%}}
+.twn{color:#ffd23f;font-size:12.5px;font-weight:600;margin-top:6px;min-height:0}.twn:empty{display:none}
+.cvimg{display:block;width:100%;max-width:220px;border-radius:14px;margin:10px 0}
+@media (min-width:841px){.work>div:first-child{position:sticky;top:14px}}
+#player.pip{position:fixed;right:10px;bottom:10px;width:118px;height:210px;z-index:55;border-radius:14px;border:1px solid rgba(244,246,251,.6);box-shadow:0 10px 30px rgba(0,0,0,.5);background:#000}
+.fxp{position:fixed;z-index:56;pointer-events:none;overflow:hidden;container-type:inline-size;font-family:Montserrat,sans-serif;color:#f4f6fb;border-radius:14px;animation:fxFade var(--d) linear both}
+@keyframes fxFade{0%{opacity:0}6%{opacity:1}92%{opacity:1}100%{opacity:0}}
+.fxp .sc{position:absolute;inset:0;background:linear-gradient(160deg,#3e5a99,#1b2338)}
+.fxp .ct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.2cqw;padding:8cqw;text-align:center}
+.fxp .ct.top{justify-content:flex-start;padding-top:26cqw}
+.fxp .h{font-weight:800;font-size:6.6cqw;line-height:1.15}
+.fxp .sm{font-size:4cqw;opacity:.85}
+.fxp .pl{background:rgba(27,35,56,.86);padding:2.6cqw 4.2cqw;border-radius:3.2cqw;font-weight:700;font-size:5.6cqw;line-height:1.2;max-width:100%}
+.fxp .lt{align-self:stretch;text-align:left}
+.fxp .pop{animation:fxPop .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i,0)*var(--s,.4s) + .15s)}
+@keyframes fxPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.fxp .dn{animation:fxDn .4s ease-out both;animation-delay:calc(var(--i,0)*.5s + .15s)}
+@keyframes fxDn{from{opacity:0;transform:translateY(-12cqw)}to{opacity:1;transform:none}}
+.fxp .ty{display:inline-block;clip-path:inset(0 100% 0 0);animation:fxType calc(var(--d)*.55) steps(22) .25s forwards}
+@keyframes fxType{to{clip-path:inset(0 0 0 0)}}
+.fxp .mk{background:linear-gradient(#ffd23f,#ffd23f) no-repeat 0 94%/0% 16%;animation:fxMk .6s ease-out .5s forwards}
+@keyframes fxMk{to{background-size:100% 16%}}
+.fxp .row2{align-self:stretch;text-align:left;font-size:4.2cqw;font-weight:600}
+.fxp .trk{height:4.6cqw;border-radius:3cqw;background:rgba(244,246,251,.16);margin:1.4cqw 0;overflow:hidden}
+.fxp .bar{height:100%;border-radius:3cqw;background:#ffd23f;transform-origin:left;animation:fxGrow .9s ease-out both;animation-delay:calc(var(--i,0)*.35s + .2s)}
+@keyframes fxGrow{from{transform:scaleX(0)}}
+.fxp .sw{position:relative;height:1.3em;min-width:70cqw;overflow:hidden}.fxp .sw span{position:absolute;inset:0}
+.fxp .sw .a{animation:fxOut .35s ease-in calc(var(--d)*.42) forwards}.fxp .sw .b{transform:translateY(110%);color:#ffd23f;animation:fxInUp .35s ease-out calc(var(--d)*.42 + .2s) forwards}
+@keyframes fxOut{to{transform:translateY(-110%);opacity:0}}@keyframes fxInUp{to{transform:none}}
+.fxp .abs{position:absolute}.fxp .big{font-weight:800;font-size:19cqw;line-height:1;text-transform:uppercase;opacity:.92}
+.fxp .win{position:absolute;background:rgba(27,35,56,.9);border:1px solid rgba(244,246,251,.4);border-radius:2.4cqw;font-size:3.4cqw;font-weight:600;padding:1.6cqw 2.4cqw 9cqw;width:38cqw;text-align:left}
+.fxp .fl{display:inline-block;width:7cqw;height:9cqw;border-radius:1.2cqw;background:#f4f6fb;margin:.8cqw}
+.fxp .num{font-weight:800;font-size:24cqw;line-height:1;color:#ffd23f}
+.fxp .tagp{position:absolute;left:3cqw;top:3cqw;font-size:3cqw;background:rgba(0,0,0,.55);padding:1cqw 2cqw;border-radius:2cqw}
+.sndv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.sndv .chip{min-width:44px;min-height:40px;justify-content:center}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-theme="lavender">
+<div class="sky" aria-hidden="true"><i class="orb a"></i><i class="orb b"></i><i class="orb c"></i></div>
+<div class="app">
+  <aside class="side glass">
+    <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg>студія</div>
+    <button class="newidea" data-act="newVideo">＋ Нове відео</button>
+    <nav class="nav" id="nav" aria-label="Розділи студії"></nav>
+    <div class="themes" role="group" aria-label="Кольори сторінки">
+      <button data-theme-set="lavender" style="background:linear-gradient(135deg,#3e5a99,#9cc0ff)" aria-label="Лаванда"></button>
+      <button data-theme-set="sky" style="background:linear-gradient(135deg,#3f74d8,#9cc0ff)" aria-label="Небо"></button>
+      <button data-theme-set="dawn" style="background:linear-gradient(135deg,#a2527f,#f0a98c)" aria-label="Світанок"></button>
+      <span>кольори</span>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1"><div id="view"></div></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>/* Graphics Kit: nine on-screen schemes drawn as a pure function of time.
+   GK.html(spec, t) returns the HTML of one frame, so the same code draws the try-on
+   on the review page and the frames that render.mjs turns into a video overlay.
+   spec = { type, duration, params }. Sizes are in cqw (1% of the frame width). */
+(function (root) {
+  const C = { light: "#f4f6fb", accent: "#ffd23f", dark: "#1b2338", mid: "#2a3a63", main: "#3e5a99" };
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(",");
+  const hex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+  const TYPES = ["objections", "files", "rings", "windows", "compare", "process", "notify", "prompt", "proof"];
+  const FULL = { files: 1, rings: 1, compare: 1, process: 1, prompt: 1, proof: 1 };
+  const cl = x => Math.max(0, Math.min(1, x));
+  const eo = x => 1 - Math.pow(1 - cl(x), 3);
+  const pr = (t, s, l) => cl((t - s) / l);
+  const f = n => (Math.round(n * 1000) / 1000).toString();
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  const pop = (k, dy) => { const e = eo(k); return `opacity:${f(e)};transform:translateY(${f((1 - e) * (dy == null ? 4 : dy))}cqw) scale(${f(0.94 + 0.06 * e)});`; };
+  const pill = () => `background:rgba(${rgb(C.dark)},.9);border:.25cqw solid rgba(${rgb(C.light)},.28);border-radius:5cqw;padding:2.2cqw 4.2cqw;font-weight:700;`;
+  const scene = () => `<div style="position:absolute;inset:0;background:linear-gradient(180deg,${C.main} 0%,${C.mid} 55%,${C.dark} 100%)"><\/div>`;
+  const col = inner => `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.6cqw;padding:9cqw;box-sizing:border-box;text-align:center">${inner}<\/div>`;
+  const title = (p, t) => p.title ? `<div style="font-weight:800;font-size:6.4cqw;line-height:1.15;${pop(pr(t, 0.05, 0.4))}">${esc(p.title)}<\/div>` : "";
+  const track = (w, color) => `<div style="height:3.2cqw;border-radius:2cqw;background:rgba(${rgb(C.light)},.18);overflow:hidden;margin-top:1.6cqw"><div style="height:100%;width:${f(w)}%;border-radius:2cqw;background:${color}"><\/div><\/div>`;
+
+  const DRAW = {
+    objections(p, t, d, T) {
+      const it = p.items || [], P = [[6, 12], [52, 20], [4, 44], [50, 52], [10, 66], [54, 72], [28, 80]];
+      return it.map((x, i) => { const k = pr(t, T * i / it.length, 0.4), fl = Math.sin(t * 1.4 + i * 1.7) * 0.7;
+        return `<div style="position:absolute;left:${P[i % 7][0]}%;top:${P[i % 7][1]}%;max-width:44cqw;font-size:3.9cqw;line-height:1.2;${pill()}opacity:${f(eo(k))};transform:translateY(${f((1 - eo(k)) * 5 + fl)}cqw) scale(${f(0.9 + 0.1 * eo(k))})">${esc(x)}<\/div>`; }).join("");
+    },
+    windows(p, t, d, T) {
+      const it = p.items || [], P = [[5, 12], [55, 18], [4, 46], [56, 50]];
+      return it.map((x, i) => { const k = eo(pr(t, T * i / it.length, 0.5)), side = i % 2 ? 1 : -1, fl = Math.sin(t * 1.1 + i * 2.1) * 0.8;
+        return `<div style="position:absolute;left:${P[i % 4][0]}%;top:${P[i % 4][1]}%;width:39cqw;height:25cqw;border-radius:3cqw;background:rgba(${rgb(C.dark)},.92);border:.35cqw solid rgba(${rgb(C.light)},.9);box-sizing:border-box;overflow:hidden;opacity:${f(k)};transform:translate(${f((1 - k) * 22 * side)}cqw,${f(fl)}cqw)">
+          <div style="display:flex;align-items:center;gap:1.2cqw;padding:1.6cqw 2.2cqw;border-bottom:.25cqw solid rgba(${rgb(C.light)},.25)"><i style="width:1.6cqw;height:1.6cqw;border-radius:50%;background:${C.accent}"><\/i><i style="width:1.6cqw;height:1.6cqw;border-radius:50%;background:rgba(${rgb(C.light)},.5)"><\/i><i style="width:1.6cqw;height:1.6cqw;border-radius:50%;background:rgba(${rgb(C.light)},.5)"><\/i><\/div>
+          <div style="padding:2.6cqw;font-weight:800;font-size:4.2cqw;text-align:left">${esc(x)}<\/div><\/div>`; }).join("");
+    },
+    notify(p, t, d, T) {
+      const it = p.items || [];
+      return `<div style="position:absolute;left:6cqw;right:6cqw;top:9cqw;display:flex;flex-direction:column;gap:2.4cqw">${it.map((x, i) => { const k = eo(pr(t, T * i / Math.max(1, it.length), 0.45));
+        return `<div style="background:rgba(${rgb(C.light)},.97);color:${C.dark};border-radius:4.6cqw;padding:3cqw 4cqw;text-align:left;box-shadow:0 2cqw 6cqw rgba(0,0,0,.25);opacity:${f(k)};transform:translateY(${f((k - 1) * 9)}cqw)">
+          <div style="display:flex;justify-content:space-between;font-size:3cqw;font-weight:600;opacity:.65"><span>${esc(x.app || "")}<\/span><span>${esc(x.time || "")}<\/span><\/div>
+          <div style="font-weight:800;font-size:4.3cqw;line-height:1.2;margin-top:.6cqw">${esc(x.title)}<\/div>${x.text ? `<div style="font-weight:500;font-size:3.8cqw;line-height:1.25;margin-top:.5cqw">${esc(x.text)}<\/div>` : ""}<\/div>`; }).join("")}<\/div>`;
+    },
+    files(p, t, d, T) {
+      const n = Math.max(1, Math.min(12, +p.count || 8)); let inF = 0;
+      const files = Array.from({ length: n }, (_, i) => { const s = T * i / n, a = eo(pr(t, s, 0.2)), g = eo(pr(t, s + 0.28, 0.35)); if (g >= 1) inF++;
+        return `<span style="display:inline-block;width:7cqw;height:9cqw;margin:1cqw;border-radius:1.2cqw;background:${C.light};opacity:${f(a * (1 - g))};transform:translateY(${f(g * 16)}cqw) scale(${f(0.7 + 0.3 * a - 0.4 * g)})"><\/span>`; }).join("");
+      const folder = `<div style="position:relative;width:26cqw;height:19cqw;margin:0 auto"><div style="position:absolute;left:0;top:0;width:11cqw;height:5cqw;border-radius:1.6cqw 1.6cqw 0 0;background:${C.accent}"><\/div><div style="position:absolute;left:0;right:0;top:3cqw;bottom:0;border-radius:0 2.4cqw 2.4cqw 2.4cqw;background:${C.accent}"><\/div><\/div>`;
+      return scene() + col(`${p.title ? `<div style="font-weight:600;font-size:3.6cqw;opacity:.75">${esc(p.title)}<\/div>` : ""}<div style="min-height:24cqw;max-width:74cqw">${files}<\/div>${folder}
+        <div style="font-weight:800;font-size:6cqw">${esc(p.folder)}<\/div><div style="width:70cqw"><div style="font-weight:700;font-size:3.8cqw">${inF} / ${n}<\/div>${track(inF / n * 100, C.accent)}<\/div>
+        <div style="font-size:4.6cqw;${pill()}${pop(pr(t, T + 0.45, 0.4))}"><span style="color:${C.accent}">✓<\/span> ${esc(p.done)}<\/div>`);
+    },
+    rings(p, t, d, T) {
+      const rows = p.rows || [], R = 9, L = 2 * Math.PI * R;
+      return scene() + col(title(p, t) + rows.map((r, i) => { const s = 0.3 + i * T * 0.45, k = eo(pr(t, s, T * 0.5)), v = (+r.value || 0) * k, c = i ? C.accent : C.light;
+        return `<div style="display:flex;align-items:center;gap:5cqw;width:78cqw;text-align:left;${pop(pr(t, s - 0.15, 0.35))}"><svg viewBox="0 0 24 24" style="width:30cqw;height:30cqw;flex:none"><circle cx="12" cy="12" r="${R}" fill="none" stroke="rgba(${rgb(C.light)},.18)" stroke-width="2.6"/><circle cx="12" cy="12" r="${R}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${f(L * v / 100)} ${f(L)}" transform="rotate(-90 12 12)"/><text x="12" y="13.9" text-anchor="middle" font-size="5.2" font-weight="800" fill="${C.light}" font-family="Montserrat,sans-serif">${Math.round(v)}%<\/text><\/svg>
+          <div><div style="font-weight:800;font-size:5.4cqw;line-height:1.15">${esc(r.label)}<\/div>${r.tag ? `<div style="font-weight:600;font-size:3.6cqw;opacity:.75;margin-top:1cqw">${esc(r.tag)}<\/div>` : ""}<\/div><\/div>`; }).join(""));
+    },
+    compare(p, t, d, T) {
+      const rows = p.rows || [], mx = Math.max(1, ...rows.map(r => +r.value || 0));
+      return scene() + col(title(p, t) + rows.map((r, i) => { const s = 0.3 + i * 0.35, k = eo(pr(t, s, T * 0.7)), v = (+r.value || 0) * k, shown = r.text ? (String(r.text).includes(String(r.value)) ? String(r.text).replace(String(r.value), num(v)) : r.text) : num(v);
+        return `<div style="width:78cqw;text-align:left;${pop(pr(t, s - 0.15, 0.35))}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:3cqw"><span style="font-weight:700;font-size:4.6cqw">${esc(r.label)}<\/span><span style="font-weight:800;font-size:5.6cqw;color:${i === rows.length - 1 ? C.accent : C.light}">${esc(shown)}<\/span><\/div>${track(Math.max(2, (+r.value || 0) / mx * 100 * k), i === rows.length - 1 ? C.accent : C.light)}${r.note ? `<div style="font-weight:500;font-size:3.4cqw;opacity:.75;margin-top:1cqw">${esc(r.note)}<\/div>` : ""}<\/div>`; }).join("") +
+        (p.conclusion ? `<div style="font-size:4.8cqw;line-height:1.2;${pill()}${pop(pr(t, T + 0.5, 0.4))}">${esc(p.conclusion)}<\/div>` : ""));
+    },
+    process(p, t, d, T) {
+      const st = p.steps || [], n = Math.max(1, st.length);
+      return scene() + col(title(p, t) + st.map((x, i) => { const s = 0.25 + T * i / n;
+        return (i ? `<div style="width:.5cqw;height:${f(5 * eo(pr(t, s - T / n * 0.5, T / n * 0.5)))}cqw;background:repeating-linear-gradient(180deg,${C.light} 0 1cqw,transparent 1cqw 2cqw);margin:-1.6cqw 0"><\/div>` : "") +
+          `<div style="min-width:46cqw;font-size:5cqw;line-height:1.15;${pill()}${pop(pr(t, s, 0.4))}"><span style="color:${C.accent};margin-right:1.6cqw">${i + 1}<\/span>${esc(x.name)}${x.sub ? `<div style="font-weight:500;font-size:3.6cqw;opacity:.8;margin-top:.8cqw">${esc(x.sub)}<\/div>` : ""}<\/div>`; }).join(""));
+    },
+    prompt(p, t, d) {
+      const tx = String(p.text || ""), len = Math.min(d * 0.7, 3.2), shown = tx.slice(0, Math.round(tx.length * pr(t, 0.4, len))), caret = Math.floor(t * 2.5) % 2 === 0 || shown.length < tx.length;
+      return scene() + col(`<div style="align-self:flex-start;font-weight:700;font-size:3.8cqw;opacity:.8;${pop(pr(t, 0.05, 0.3))}">${esc(p.label || "Промпт")}<\/div>
+        <div style="width:100%;box-sizing:border-box;min-height:26cqw;text-align:left;background:rgba(${rgb(C.dark)},.9);border:.3cqw solid rgba(${rgb(C.light)},.45);border-radius:4cqw;padding:4cqw;font-weight:500;font-size:4.6cqw;line-height:1.35;${pop(pr(t, 0.1, 0.35))}">${esc(shown)}<span style="display:inline-block;width:.5cqw;height:5cqw;margin-left:.4cqw;vertical-align:-0.8cqw;background:${C.accent};opacity:${caret ? 1 : 0}"><\/span><\/div>`);
+    },
+    proof(p, t, d) {
+      const len = Math.min(d * 0.5, 1.6), k = eo(pr(t, 0.2, len));
+      return scene() + col(`<div style="font-weight:900;font-size:${String(Math.round(+p.value || 0)).length > 5 ? 17 : 24}cqw;line-height:1;color:${C.accent};font-variant-numeric:tabular-nums;${pop(pr(t, 0.05, 0.3))}">${num((+p.value || 0) * k)}<\/div>` +
+        (p.label ? `<div style="font-weight:800;font-size:5.4cqw;line-height:1.2;${pop(pr(t, 0.2 + len, 0.4))}">${esc(p.label)}<\/div>` : ""));
+    }
+  };
+
+  function html(spec, t) {
+    const draw = DRAW[spec && spec.type]; if (!draw) return "";
+    const d = Math.max(0.5, +spec.duration || +spec.dur || 3.5), tt = Math.max(0, Math.min(d, +t || 0)), T = Math.min(d * 0.55, 2.4);
+    const env = Math.min(pr(tt, 0, 0.25), 1 - pr(tt, d - 0.3, 0.3));
+    return `<div style="position:absolute;inset:0;container-type:inline-size;overflow:hidden;font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;color:${C.light};opacity:${f(env)}">${draw(spec.params || {}, tt, d, T)}<\/div>`;
+  }
+  const theme = t => { for (const k of Object.keys(C)) if (t && hex(t[k])) C[k] = t[k]; return { ...C }; };
+  const GK = { html, theme, TYPES, FULL, has: t => !!DRAW[t] };
+  root.GK = GK; if (typeof module !== "undefined" && module.exports) module.exports = GK;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+/*__THEME__*/</script>
+<script>
+const D = {"built": "", "voice": "", "scripts": [], "reels": [], "threads": [], "findings": [], "todo": [], "proposals": [], "summary": [], "cal": [], "ideas": [], "ideasUsed": 0, "open": [], "jobs": [], "styles": [{"k": "A", "name": "Основний стиль"}], "codewords": [], "brand": [], "palette": []};
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cut = (s, n) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s; };
+const MON_GEN = ["січня","лютого","березня","квітня","травня","червня","липня","серпня","вересня","жовтня","листопада","грудня"];
+const MON_MY = ["Мій січень","Мій лютий","Мій березень","Мій квітень","Мій травень","Мій червень","Мій липень","Мій серпень","Мій вересень","Мій жовтень","Мій листопад","Мій грудень"];
+const KIND = { threads: "Треди", reel: "Рілс", plan: "План", script: "Сценарій", post: "Пост", story: "Сторіз", mix: "Кілька форматів", hook: "Тест хука", clip: "Матеріал" };
+const REVIEWS = [];
+const CLIP_TYPES = ["Говоряча голова", "Заняття", "Закулісся", "B-roll", "Мем", "Інше"];
+const now = new Date();
+const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const todayIso = iso(now), todayYm = todayIso.slice(0, 7);
+
+/* ---------- state ---------- */
+const boot = (window.claude && window.claude.hot && window.claude.hot.data) || {};
+const S = Object.assign({ ym: todayYm, day: now.getDate(), calKind: "all", edTab: "studio", job: "", pick: "", subEdit: {}, markEdit: {}, txtEdit: {}, viewVer: {}, rTab: "notes", lookEdit: {}, brkEdit: {}, dropEdit: {}, deck: "", subMode: "mark", tlSel: "", confirm: false, at: 0, doubtAt: -1, fx: { kind: "insert", mode: "card", dur: "2", itype: "circle", idur: "2", ttype: "dissolve", tcut: "0", ok: false }, newJob: false, rename: false, sentAt: 0, look: "", clipType: "all", forms: {} }, boot.S || {});
+if (!S.subEdit) S.subEdit = {};
+const live = { plan: [], decks: [], sfx: [], jobs: [], notes: [], reviews: [], scripts: [], ideas: [], hooks: [], clips: [], marks: {} };
+const cap = { comments: undefined, assets: undefined, downloads: undefined, up: "", db: undefined, sample: undefined, loaded: false, stale: false, busy: false };
+try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ S })); } catch (e) {}
+try { const t = localStorage.getItem("studio-theme"); if (t) document.body.dataset.theme = t; } catch (e) {}
+
+/* ---------- data helpers ---------- */
+function allScripts() {
+  const base = D.scripts.map(s => ({ id: "f-" + s.file.replace(/[^A-Za-z0-9_-]/g, "-"), base: true, day: s.day, goal: s.goal, word: s.word, hook: s.hook, body: s.body, status: (live.marks["f-" + s.file.replace(/[^A-Za-z0-9_-]/g, "-")] || {}).status || "approved" }));
+  const mine = live.scripts.map(s => ({ id: s.id, base: false, day: (s.created || "").slice(8, 10) + "." + (s.created || "").slice(5, 7), goal: s.goal || "", word: s.word || "", hook: s.hook || "", body: s.body || "", status: s.status || "draft", created: s.created }));
+  return [...mine.sort((a, b) => (b.created || "").localeCompare(a.created || "")), ...base];
+}
+const STATUS = { draft: "чернетка", approved: "погоджено", filmed: "знято" };
+function allIdeas() {
+  const base = D.ideas.map((i, n) => ({ id: "f-idea-" + n, base: true, text: i.text, date: i.date, used: (live.marks["f-idea-" + n] || {}).status === "used" }));
+  const mine = live.ideas.map(i => ({ id: i.id, base: false, url: /^https?:\/\//i.test(i.url || "") ? i.url : "", text: i.text || "", date: i.created || "", used: !!i.used }));
+  return [...mine.sort((a, b) => b.date.localeCompare(a.date)), ...base];
+}
+function calItems(ym, d) {
+  const dd = ym + "-" + String(d).padStart(2, "0");
+  const out = D.cal.filter(c => c.ym === ym && (c.to ? d >= c.d && d <= c.to : c.d === d)).map(c => ({ kind: c.kind, plat: c.plat, topic: c.topic, angle: c.angle, status: c.status }));
+  live.scripts.forEach(s => s.created === dd && out.push({ kind: "script", plat: "Студія", topic: s.hook || cut(s.body, 120), angle: s.goal, status: STATUS[s.status || "draft"] }));
+  live.hooks.forEach(h => h.created === dd && out.push({ kind: "hook", plat: "Студія", topic: h.title, angle: (h.variants || []).length + " варіанти", status: "" }));
+  live.plan.forEach(p => p.date === dd && out.push({ kind: "plan", plat: p.fmt || "", topic: p.topic, angle: "", status: PST[p.status] || "" }));
+  live.clips.forEach(c => c.date === dd && out.push({ kind: "clip", plat: "Студія", topic: c.name, angle: [c.type, c.note].filter(Boolean).join(" · "), status: "" }));
+  return out;
+}
+function allReviews() { return [...live.reviews.map(r => ({ id: r.id, name: r.name || "Ролик", date: "", url: r.url })).filter(r => /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9-]+$/.test(r.url)), ...REVIEWS]; }
+const canWrite = () => !!cap.db && cap.loaded;
+const saveNote = () => cap.db === null ? `<p class="note">Збереження зараз недоступне в цьому вікні. Відкрий сторінку в claude.ai під своїм акаунтом.</p>` : (cap.stale ? `<p class="note">Не вдається зв'язатися зі сховищем. Показані дані можуть бути неповні.</p>` : "");
+const aiNote = () => cap.sample === null ? `<p class="note">Claude на цій сторінці зараз недоступний. Попроси про це в чаті.</p>` : "";
+const F = (k, v) => v === undefined ? (S.forms[k] ?? "") : (S.forms[k] = v);
+
+
+const STAGES = [["requested", "Відео"], ["subtitles", "Субтитри"], ["styles", "Стиль"], ["review", "Правки"], ["final", "Фінал"]];
+const STAGE_OF = { draft: 0, requested: 0, transcribing: 0, subtitles: 1, subs_approved: 1, styles: 2, render_requested: 2, rendering: 2, review: 3, fix_requested: 3, fixing: 3, final_requested: 4, final: 4 };
+const WAITING = { requested: "Передано Claude. Чекаю, поки почне.", transcribing: "Claude розпізнає мовлення.", subs_approved: "Субтитри погоджено. Claude готує наступний крок.", render_requested: "Стиль обрано. Claude монтує першу версію.", rendering: "Claude монтує.", fix_requested: "Правки передано Claude.", fixing: "Claude вносить правки.", final_requested: "Claude готує фінальний файл." };
+const MINE = { draft: "Передай відео Claude", subtitles: "Перевір субтитри", styles: "Обери стиль", review: "Подивись версію" };
+const shelf = j => j.stage === "final" ? "done" : MINE[j.stage] ? "mine" : "work";
+const tc = s => { s = Math.max(0, +s || 0); return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); };
+const blob = id => /^[A-Za-z0-9_-]{8,64}$/.test(String(id || "")) ? "/_blob/" + id : "";
+const dmy = s => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ""); return m ? +m[3] + " " + MON_GEN[+m[2] - 1] : ""; };
+const jkey = j => j.id + ":" + (j.subtitles || []).map(s => s.text).join("|").length + ":" + (j.version || 0);
+const words = t => String(t || "").trim().split(/\s+/).filter(Boolean);
+const lastVer = j => (j.versions || []).length ? j.versions[j.versions.length - 1] : null;
+function stageBar(j) { const n = STAGE_OF[j.stage] ?? 0; return `<div class="stage">${STAGES.map((s, i) => `<span class="${i === n ? "on" : i < n ? "done" : ""}">${i < n ? "✓ " : ""}${s[1]}</span>`).join("")}</div>`; }
+function wakeNote() { return cap.comments === null ? `<p class="note">З цього вікна не вдається покликати Claude. Відкрий студію на claude.ai під своїм акаунтом.</p>` : ""; }
+function prevJob(j) { return live.jobs.filter(x => x.id !== j.id && x.look && (x.stage === "final" || x.stage === "review") && (x.createdAt || "") < (j.createdAt || "~")).sort((a, b) => (shelf(b) === "done") - (shelf(a) === "done") || (b.createdAt || "").localeCompare(a.createdAt || ""))[0] || null; }
+function prevSum(p) { const sl = p.subLook || {}, snd = [...new Set((Array.isArray(p.sound) ? p.sound : []).map(x => String(x.name || "").replace(/\s*№?\s*\d+$/, "")).filter(Boolean))]; return ["стиль " + p.look, sl.scale ? "розмір субтитрів " + Math.round(sl.scale * 100) + " %" : "", p.pace ? "темп: " + (p.pace === "tighter" ? "щільніше" : p.pace === "looser" ? "більше повітря" : p.pace) : "", snd.length ? "звуки: " + snd.slice(0, 6).join(", ") : ""].filter(Boolean).join(" · "); }
+const LIKE = p => " Зроби як у ролику jobs/" + p.id + ": той самий стиль і вигляд субтитрів (look, subLook), та сама щільність пауз, ті самі групи звуків на відповідних за змістом місцях (хук, акценти, фінал). Звуки все одно покажи в Плані звуку.";
+const fullOf = j => { const f = j && j.video_full; return f && Array.isArray(f.parts) && f.parts.length && f.version === j.version && f.parts.every(p => blob(p)) ? f : null; };
+function jobSources() { return []; return [...live.plan.filter(p => p.fmt === "Рілс" && p.status !== "posted").sort((a, b) => (a.date || "").localeCompare(b.date || "")).map(p => ["p:" + p.id, "План, " + dmy(p.date) + ": " + cut(p.topic, 60)]), ...allScripts().filter(x => x.status !== "filmed").slice(0, 25).map(x => ["s:" + x.id, "Сценарій: " + cut(x.hook || x.body, 60)])]; }
+const tKey = t => [...new Set(String(t || "").toLowerCase().replace(/[^a-zа-яіїєґ'ʼ0-9\s-]/gi, " ").split(/\s+/).filter(w => w.length > 3).map(w => w.slice(0, 5)))];
+function similarTopics(topic) { const a = tKey(topic); if (a.length < 2) return [];
+  const pool = [...live.plan.map(p => ({ t: p.topic, w: "у плані на " + dmy(p.date) })), ...D.cal.map(c => ({ t: c.topic, w: "у календарі, " + c.d + "." + String(c.ym).slice(5) })), ...allScripts().map(x => ({ t: x.hook, w: "у сценаріях" }))];
+  return pool.map(x => { const b = tKey(x.t), n = a.filter(w => b.includes(w)).length; return { ...x, n, r: n / Math.max(1, a.length + b.length - n) }; }).filter(x => x.n >= 2 && x.r >= 0.45).sort((x, y) => y.r - x.r).slice(0, 3); }
+function newJobForm() {
+  return `<div class="card glass"><h3>Нове відео</h3>
+    <div class="drop"><label for="f-file" class="btn" style="display:inline-block;margin:0;cursor:pointer;position:relative;overflow:hidden">Обрати відео<input type="file" id="f-file" accept="video/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label><div class="mut" id="filehint" style="margin-top:8px">${cap.fileName ? esc(cap.fileName) + " · " + (cap.fileSize / 1048576).toFixed(0) + " МБ" : "з телефона чи комп'ютера"}</div></div>
+    <label for="f-jb-drive">або посилання на файл у Google Drive, до якого ти сама відкрила доступ за посиланням</label><input class="field" id="f-jb-drive" data-f="jbDrive" value="${esc(F("jbDrive"))}" placeholder="https://drive.google.com/file/d/…">
+    ${(() => { const o = jobSources(), v = F("jbFrom"); return o.length ? `<label for="f-jb-from">Це ролик за планом чи сценарієм? (можна не обирати)</label><select class="field" id="f-jb-from" data-f="jbFrom"><option value="">Без прив'язки</option>${o.map(x => `<option value="${esc(x[0])}" ${x[0] === v ? "selected" : ""}>${esc(x[1])}</option>`).join("")}</select>` : ""; })()}
+    <label for="f-jb-name">Назва ролика</label><input class="field" id="f-jb-name" data-f="jbName" value="${esc(F("jbName"))}" placeholder="Можна лишити порожнім: назву візьму з перших слів ролика">
+    <label for="f-jb-notes">Побажання до монтажу</label><textarea class="field" id="f-jb-notes" data-f="jbNotes" style="min-height:60px" placeholder="За бажанням: що вирізати, який настрій, кодове слово">${esc(F("jbNotes"))}</textarea>
+    <div class="row" style="margin-top:12px"><button class="btn" data-act="startJob" ${canWrite() && cap.comments && !cap.up ? "" : "disabled"}>${cap.up ? esc(cap.up) : "Почати монтаж"}</button>${live.jobs.length ? `<button class="btn ghost" data-newjob="0">Скасувати</button>` : ""}</div>
+    ${cap.up ? `<div class="prog"><i style="width:${cap.upPct || 3}%"></i></div>` : ""}
+    <p class="mut" style="margin:10px 0 0">Відео зберігається лише на цій приватній сторінці. Стиль субтитрів оберемо після того, як ти погодиш текст.</p></div>`;
+}
+function jobCard(j) {
+  const sh = shelf(j), label = sh === "mine" ? MINE[j.stage] : sh === "done" ? "Готовий" : "Claude працює" + (+j.progress > 0 && +j.progress < 100 ? " · " + Math.round(j.progress) + " %" : "");
+  const meta = [dmy(j.createdAt), j.duration ? tc(j.duration) : "", j.version ? "версія " + j.version : "", j.look ? "стиль " + j.look : "", j.from && j.from.title ? (j.from.kind === "plan" ? "за планом: " : "за сценарієм: ") + cut(j.from.title, 40) : ""].filter(Boolean).join(" · ");
+  return `<button class="card glass jobcard" data-job="${esc(j.id)}"><span class="thumb">${blob(j.thumb) ? `<img src="${blob(j.thumb)}" alt="" loading="lazy">` : `<span class="ph">▶</span>`}</span><span class="jbody"><span class="tag ${sh === "mine" ? "fill" : ""}">${esc(label)}</span><b>${esc(j.name || "Ролик")}</b><span class="mut">${esc(meta)}</span></span></button>`;
+}
+function jobList() {
+  const by = k => live.jobs.filter(j => shelf(j) === k).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  const sec = (title, lead, arr) => arr.length ? `<h2>${title} <span class="mut" style="font:inherit;font-size:13px">${arr.length}</span></h2>${lead ? `<div class="mut" style="margin:-6px 0 10px">${lead}</div>` : ""}<div class="grid g3">${arr.map(jobCard).join("")}</div>` : "";
+  return sec("Чекає на тебе", "Тут потрібна твоя дія.", by("mine")) + sec("Claude працює", "Можна закрити сторінку: результат з'явиться тут.", by("work")) + sec("Архів", "Готові ролики.", by("done"));
+}
+function progCard(j, msg) {
+  const steps = Array.isArray(j.steps) ? j.steps : [], old = j.updatedAt && Date.now() - Date.parse(j.updatedAt) > 6e5;
+  return `<div class="card glass" style="margin-bottom:12px"><h3>${esc(msg)}</h3>${j.blocked ? `<p class="note">${esc(j.blocked)}</p>` : `<div class="prog"><i style="width:${Math.min(100, Math.max(4, +j.progress || 4))}%"></i></div>
+    ${steps.length ? `<ul class="steps">${steps.map(s => `<li class="${esc(s.s || "next")}"><span>${s.s === "done" ? "✓" : s.s === "now" ? "✱" : "○"}</span>${esc(s.n)}${s.s === "now" && s.p ? " · " + Math.round(s.p) + " %" : ""}</li>`).join("")}</ul>` : ""}
+    <div class="mut">Сторінку можна закрити: стан збережеться, а результат з'явиться тут.${j.eta ? " Лишилось приблизно " + esc(j.eta) + "." : ""}</div>`}
+    ${old || j.blocked || !steps.length ? `<div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="nudge" ${Date.now() - (S.sentAt || 0) < 60000 ? "disabled" : ""}>${old ? "Давно без змін. Нагадати Claude" : "Нагадати Claude"}</button></div>` : ""}</div>`;
+}
+const NOTE_ST = { new: "нова", sent: "у роботі", done: "зроблено", blocked: "не вийшло" };
+function noteList(notes) {
+  return notes.map(n => `<div class="item"><div class="row sp" style="align-items:flex-start"><span style="flex:1;min-width:0;white-space:pre-wrap">${n.t != null ? `<button class="btn ghost sm" data-seek="${+n.t}">${tc(n.t)}</button> ` : ""}${esc(n.text)}</span><span class="tag ${n.status === "done" ? "fill" : ""}">${NOTE_ST[n.status || "new"]}</span></div>${n.reply ? `<div class="mut" style="margin-top:4px">Claude: ${esc(n.reply)}</div>` : ""}${(n.status || "new") === "new" ? `<button class="btn ghost sm" style="margin-top:6px" data-del="mnotes/${esc(n.id)}">Прибрати</button>` : ""}</div>`).join("");
+}
+const tcx = s => { const d = Math.round(Math.max(0, +s || 0) * 10); return Math.floor(d / 600) + ":" + String(Math.floor(d / 10) % 60).padStart(2, "0") + "." + d % 10; };
+const here = () => { const v = $("#player"); return v && isFinite(v.currentTime) ? Math.round(v.currentTime * 10) / 10 : 0; };
+const hereSpan = () => `<span data-here>${tcx(S.at || 0)}</span>`;
+const isNew = n => (n.status || "new") === "new";
+const LVL = { very_quiet: "дуже тихо", quiet: "тихо", normal: "звичайно", accent: "акцент" };
+const isBass = s => /bass-drop|бас-дроп/i.test([s.group, s.src, s.name].join(" "));
+const brkOf = (j, k, i) => (S.brkEdit[k] || {})[i] ?? (j.breaks || {})[i] ?? [];
+function linesOf(ws, br) { const out = [[]]; ws.forEach((w, x) => { if (x && br.includes(x)) out.push([]); out[out.length - 1].push({ w, x }); }); return out; }
+function sndList(j, notes) {
+  const nw = notes.filter(isNew);
+  const base = (Array.isArray(j.sound) ? j.sound : []).map((s, i) => { const mv = nw.find(n => n.kind === "sound_move" && Math.abs(+n.from - +s.t) < 0.05); return { ...s, t: mv ? +mv.t : +s.t || 0, t0: +s.t || 0, moved: !!mv, key: "s" + i, i, off: nw.some(n => n.kind === "sound" && Math.abs(+n.t - +s.t) < 0.05) }; });
+  const add = nw.filter(n => n.kind === "sound_add").map(n => ({ t: +n.t || 0, name: (n.sound || {}).name, group: (n.sound || {}).group, level: LVL[(n.sound || {}).level] || "", key: "n" + n.id, nid: n.id, pend: true }));
+  return [...base, ...add].sort((a, b) => a.t - b.t);
+}
+function checks(j, notes) {
+  const out = [], k = jkey(j), nw = notes.filter(isNew), subs = j.subtitles || [];
+  (Array.isArray(j.checks) ? j.checks : []).forEach(c => out.push({ lv: c.ok ? "ok" : "warn", text: String(c.text || ""), t: c.t, tab: c.tab, by: "Claude" }));
+  const snd = sndList(j, notes).filter(x => !x.off);
+  snd.forEach((x, i) => { if (i && x.t - snd[i - 1].t < 2.5) out.push({ lv: "warn", text: "Два звуки ближче ніж 2,5 с: «" + (snd[i - 1].name || "") + "» і «" + (x.name || "") + "»", t: snd[i - 1].t, tab: "snd" }); });
+  if (snd.filter(isBass).length > 1) out.push({ lv: "warn", text: "Бас-дроп у ролику більше одного разу. За твоїм правилом він один, на хуку", tab: "snd" });
+  const known = !!j.breaks || Object.keys(S.brkEdit[k] || {}).length > 0;
+  subs.forEach((x, i) => {
+    if (/[\[\]]/.test(x.text)) out.push({ lv: "warn", text: "У субтитрі лишились [дужки]: " + cut(x.text, 60), t: x.start, tab: "subs" });
+    if (known) linesOf(words(x.text), brkOf(j, k, i)).forEach(l => { if (l.length > 3) out.push({ lv: "warn", text: "Рядок довший за 3 слова (" + l.length + "): " + l.map(o => o.w).join(" "), t: x.start, tab: "subs" }); });
+  });
+  const look = { color: "#FFFFFF", accent: "#ffd23f", ...(j.subLook || {}), ...((nw.find(n => n.kind === "sublook") || {}).subLook || {}) };
+  if (String(look.color).toUpperCase() === String(look.accent).toUpperCase()) out.push({ lv: "warn", text: "Текст і виділені слова одного кольору: виділення не буде видно", tab: "subs" });
+  const ins = (Array.isArray(j.fx) ? j.fx : []).filter(f => f.kind !== "transition").length + nw.filter(n => n.kind === "insert" || n.kind === "break").length;
+  if (ins > 2) out.push({ lv: "warn", text: "Вставок і перебивок уже " + ins + ". У твоєму стилі спокійніше одна-дві на ролик", tab: "fx" });
+  if (nw.some(n => n.kind === "text")) out.push({ lv: "info", text: "У правках є новий текст субтитрів. Ти погоджуєш його, коли натискаєш «Застосувати правки»", tab: "notes" });
+  if (nw.some(n => n.kind === "drop" && n.drop)) out.push({ lv: "info", text: "У правках є вирізана фраза: вона зникне разом із голосом", tab: "notes" });
+  return out;
+}
+function tlItems(j, notes) {
+  const nw = notes.filter(isNew), it = { sub: [], cut: [], fx: [], snd: [] };
+  (Array.isArray(j.plan) ? j.plan : []).forEach((r, i) => { if (r.sub) it.sub.push({ key: "p" + i, a: +r.a || 0, b: +r.b || 0, label: r.sub, what: "Субтитр" }); });
+  (Array.isArray(j.cuts) ? j.cuts : []).forEach((c, i) => it.cut.push({ key: "c" + i, a: +c.at || 0, label: "Склейка: вирізано " + (c.reason || "паузу") + ", " + (+c.len || 0).toFixed(1) + " с", i, off: nw.some(n => n.kind === "restore" && n.cut && Math.abs(+n.cut.at - +c.at) < 0.05) }));
+  (Array.isArray(j.fx) ? j.fx : []).forEach((f, i) => { const mv = nw.find(n => n.kind === "fx_move" && Math.abs(+n.from - +f.t) < 0.05), a = mv ? +mv.t : +f.t || 0; it.fx.push({ key: "f" + i, a, b: a + (+f.dur || 0), label: (f.name || "ефект") + (mv ? " · пересунуто" : ""), i, mv: true, off: nw.some(n => n.kind === "fx_remove" && Math.abs(+n.t - +f.t) < 0.05) }); });
+  nw.filter(n => ["insert", "break", "transition", "text_fx", "graphic"].includes(n.kind)).forEach(n => { const d = (n.insert && +n.insert.dur) || (n.effect && +n.effect.duration) || 0; it.fx.push({ key: "n" + n.id, a: +n.t || 0, b: (+n.t || 0) + d, label: n.text, pend: true, nid: n.id, mv: true }); });
+  const sw = {}, sl = sndList(j, notes).filter(x => !x.off); sl.forEach((x, i) => { if (i && x.t - sl[i - 1].t < 2.5) { sw[x.key] = "ближче ніж 2,5 с до «" + (sl[i - 1].name || "звуку") + "»"; sw[sl[i - 1].key] = sw[sl[i - 1].key] || "ближче ніж 2,5 с до «" + (x.name || "звуку") + "»"; } });
+  sl.filter(isBass).slice(1).forEach(x => { sw[x.key] = (sw[x.key] ? sw[x.key] + "; " : "") + "це другий бас-дроп, краще один на ролик"; });
+  sndList(j, notes).forEach(x => it.snd.push({ warn: sw[x.key] || "", bass: isBass(x), key: x.key, a: x.t, label: "Звук: " + (x.name || "") + (x.level ? " · " + x.level : "") + (x.moved ? " · пересунуто" : ""), i: x.i, off: x.off, pend: x.pend, nid: x.nid, mv: true }));
+  return it;
+}
+function timeline(j, notes, busy) {
+  const D = +j.duration || 0; if (!D) return "";
+  const it = tlItems(j, notes), pc = t => Math.min(100, Math.max(0, t / D * 100)).toFixed(2), can = canWrite() && !busy ? "" : "disabled";
+  const bar = (x, cls) => `<button class="tli ${cls}${x.pend ? " pend" : ""}${x.off ? " off" : ""}${x.warn ? " tw" : ""}" data-tlsel="${esc(x.key)}" data-at="${x.a}" aria-pressed="${S.tlSel === x.key}" aria-label="${esc(tc(x.a) + " " + x.label)}" title="${esc(x.label)}" style="left:${pc(x.a)}%${cls === "tsub" || cls === "tfx" ? ";width:" + Math.max(1.5, ((x.b > x.a ? x.b - x.a : 0.3)) / D * 100).toFixed(2) + "%" : ""}">${cls === "tsub" ? esc(x.label) : ""}</button>`;
+  const rows = [["Субтитри", it.sub, "tsub"], ["Склейки", it.cut, "tcut"], ["Вставки й переходи", it.fx, "tfx"], ["Звуки", it.snd, "tsnd"]];
+  const kind = { p: "sub", c: "cut", f: "fx", s: "snd", n: "" }[(S.tlSel || " ")[0]], sel = [...it.sub, ...it.cut, ...it.fx, ...it.snd].find(x => x.key === S.tlSel);
+  let act = "";
+  if (sel) {
+    const mvb = sel.mv && !sel.off ? `<button class="btn ghost sm" data-fxmove="-1" aria-label="Пересунути раніше" ${can}>←</button><button class="btn ghost sm" data-fxmove="1" aria-label="Пересунути пізніше" ${can}>→</button><button class="btn ghost sm" data-fxmove="here" ${can}>Сюди: ${hereSpan()}</button>` : "";
+    if (sel.pend) act = mvb + `<button class="btn ghost sm" data-del="mnotes/${esc(sel.nid)}">Прибрати</button>`;
+    else if (sel.off) act = `<span class="tag">уже у правках</span>`;
+    else if (kind === "sub") act = `<button class="btn ghost sm" data-rtab="subs">Відкрити субтитри</button>`;
+    else if (kind === "cut") act = `<button class="btn ghost sm" data-restore="${sel.i}" ${can}>Повернути вирізане</button><button class="btn ghost sm" data-totrans="${sel.i}">Додати перехід</button>`;
+    else if (kind === "fx") act = mvb + `<button class="btn ghost sm" data-fxoff="${sel.i}" ${can}>Прибрати</button>`;
+    else if (kind === "snd") act = mvb + `<button class="btn ghost sm" data-sndoff="${sel.i}" ${can}>Прибрати</button>`;
+  }
+  return `<div class="tl"><div class="row sp"><b style="font-size:13px">Шкала часу</b><span class="mut">зараз ${hereSpan()} з ${tc(D)}</span></div>
+    <div class="tlin" id="tlin" data-d="${D}">${rows.map(r => `<div class="tlrow"><small>${r[0]}${r[1].length ? "" : " · немає"}</small><div class="tltrack">${r[1].map(x => bar(x, r[2])).join("")}</div></div>`).join("")}<i class="tlhead" id="tlhead"></i></div>
+    <div class="twn" id="tlwarn" role="status">${(() => { const n = it.snd.filter(x => x.warn && !x.off).length; return n && !(sel && sel.warn) ? "⚠ Звуки стоять надто близько або з другим бас-дропом: " + n + ". Торкнись позначки зі знаком оклику." : ""; })()}</div>
+    ${sel ? `<div class="tlsel row sp"><span style="flex:1;min-width:0">${tc(sel.a)} · ${esc(cut(sel.label, 90))}${sel.warn ? `<div class="twn">⚠ ${esc(sel.warn)}</div>` : ""}</span><span class="row">${act}</span></div>` : `<div class="mut" style="margin-top:8px">Торкнись шкали, щоб перейти до моменту, або позначки, щоб побачити, що це. Вставки, переходи й звуки можна перетягувати.</div>`}</div>`;
+}
+const NGROUPS = [["Субтитри", ["text", "mark", "breaks", "drop"]], ["Вигляд субтитрів", ["style", "sublook", "like"]], ["Темп", ["pace", "restore", "cut"]], ["Звуки", ["sound", "sound_add", "sound_move"]], ["Вставки й переходи", ["insert", "break", "text_fx", "graphic", "transition", "fx_remove", "fx_move"]]];
+function confirmBox(j, notes) {
+  const nw = notes.filter(isNew), used = new Set(), gs = NGROUPS.map(g => [g[0], nw.filter(n => g[1].includes(n.kind) && used.add(n.id))]); gs.push(["Інше", nw.filter(n => !used.has(n.id))]);
+  const w = checks(j, notes).filter(c => c.lv === "warn").length;
+  return `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="cf-h"><div class="mbox"><h3 id="cf-h" style="margin-top:0">Що зміниться в наступній версії</h3>
+    ${gs.filter(g => g[1].length).map(g => `<div class="cfg"><b>${g[0]} · ${g[1].length}</b>${g[1].map(n => `<div>${n.t != null ? tc(n.t) + " · " : ""}${esc(cut(n.text, 130))}</div>`).join("")}</div>`).join("")}
+    ${nw.some(n => n.kind === "text") ? `<p class="note">Тут є новий текст субтитрів. Натиснувши «Так», ти погоджуєш саме його.</p>` : ""}${w ? `<p class="note">У вкладці «Перевірки» є зауваження: ${w}.</p>` : ""}
+    <div class="row" style="margin-top:16px"><button class="btn" data-act="applyNotes">Так, застосувати</button><button class="btn ghost" id="cf-back" data-act="cancelApply">Ще правлю</button></div></div></div>`;
+}
+const TRN = [["dip", "Спокійна зміна", "коротке затемнення на склейці"], ["dissolve", "Перетікання", "старий кадр тане в новому"], ["iris", "Діафрагма з точки", "новий кадр розкривається колом із центру"], ["slide", "Зсув угору", "новий кадр виштовхує старий угору"], ["wipe", "Шторка", "скісна шторка відкриває новий кадр"], ["pixel", "Розсипання", "старий кадр розсипається на квадратики"], ["flash", "Спалах", "короткий білий спалах на склейці"]];
+const TFX = { typewriter: { n: "Машинка", about: "Напис друкується по літерах. Добре для теми ролика на початку.", text: 28 }, marker: { n: "Маркер", about: "Напис, який підкреслює жовтий маркер. Для головної фрази.", text: 24 }, "word-swap": { n: "Зміна слова", about: "Одне слово змінюється на інше: «не …, а …».", text: 18, text2: 18 }, checklist: { n: "Чекліст", about: "Пункти з'являються один за одним із галочками.", items: true } };
+const GFX = {
+  objections: { n: "Хмара заперечень", about: "Бульбашки із запереченнями спливають навколо тебе.", behind: 1, f: [{ k: "items", t: "lines", lb: "Заперечення", ph: "по одному в рядку, 2–7, до 26 знаків", n: [2, 7], len: 26 }] },
+  files: { n: "Файли в папку", about: "Файли по одному залітають у папку, внизу напис «готово». На весь екран.", f: [{ k: "folder", t: "text", lb: "Папка", len: 20 }, { k: "count", t: "num", lb: "Скільки файлів", min: 3, max: 12, def: 8 }, { k: "done", t: "text", lb: "Напис у кінці", len: 30 }, { k: "title", t: "text", lb: "Назва вікна", len: 24, opt: 1 }] },
+  rings: { n: "Кільця з відсотками", about: "Два рядки з кільцями й відсотками: як було і як стало. На весь екран.", f: [{ k: "title", t: "text", lb: "Заголовок", len: 32, opt: 1 }, { k: "rows", t: "table", lb: "Два рядки", n: [2, 2], cols: [["label", 26], ["value", 0, 100], ["tag", 8, true]], ph: "Назва | відсоток | мітка\nБез системи | 100\nЗ системою | 30" }] },
+  headword: { n: "Слово за головою", about: "Велике слово стоїть позаду тебе, голова частково його перекриває.", behind: 2, f: [{ k: "text", t: "text", lb: "Слово", len: 14 }] },
+  windows: { n: "Вікна за спиною", about: "Вікна програм залітають і легенько плавають.", behind: 1, f: [{ k: "items", t: "lines", lb: "Назви вікон", ph: "по одному в рядку, 2–4, до 18 знаків", n: [2, 4], len: 18 }] },
+  compare: { n: "Порівняння", about: "Дві чи три смуги ростуть, цифри доганяють, висновок з'являється знизу. На весь екран.", f: [{ k: "title", t: "text", lb: "Заголовок", len: 32, opt: 1 }, { k: "rows", t: "table", lb: "Рядки", n: [2, 3], cols: [["label", 18], ["value", 0, 1e9], ["text", 12, true], ["note", 10, true]], ph: "Назва | число | як показати | дрібно\nСамотужки | 180 | 180 днів\nЗі мною | 40 | 40 днів" }, { k: "conclusion", t: "text", lb: "Висновок", len: 40, opt: 1 }] },
+  process: { n: "Схема процесу", about: "Блоки з'являються по черзі, пунктир тягнеться між ними. На весь екран.", f: [{ k: "title", t: "text", lb: "Заголовок", len: 28, opt: 1 }, { k: "steps", t: "table", lb: "Кроки", n: [2, 5], cols: [["name", 18], ["sub", 24, true]], ph: "Крок | підпис\nСлухаю | щодня 10 хв\nПовторюю | вголос" }] },
+  notify: { n: "Сповіщення", about: "Цитата чи коментар як сповіщення на телефоні. Поверх відео.", f: [{ k: "items", t: "table", lb: "Сповіщення", n: [1, 3], cols: [["app", 16, true], ["title", 32], ["text", 44, true], ["time", 8, true]], ph: "Програма | заголовок | текст | час\nПошта | Новий лист | Учень пише… | зараз" }] },
+  prompt: { n: "Промпт на екрані", about: "Команда набирається по літерах у полі вводу. На весь екран.", f: [{ k: "label", t: "text", lb: "Підпис над полем", len: 20, opt: 1 }, { k: "text", t: "area", lb: "Текст", len: 110 }] },
+  proof: { n: "Лічильник-доказ", about: "Число крутиться з нуля, під ним підпис. На весь екран.", f: [{ k: "value", t: "num", lb: "Число", min: 1, max: 99999999 }, { k: "label", t: "text", lb: "Підпис", len: 32, opt: 1 }] }
+};
+const fxName = t => (TFX[t] || GFX[t] || {}).n || t;
+function gxParse(type) {
+  const out = {};
+  for (const f of GFX[type].f) {
+    const raw = String(F("gx_" + type + "_" + f.k) || "").trim();
+    if (!raw) { if (f.opt) continue; if (f.t === "num" && f.def != null) { out[f.k] = f.def; continue; } return "Заповни поле «" + f.lb + "»"; }
+    if (f.t === "text" || f.t === "area") { if (raw.length > f.len) return "«" + f.lb + "»: до " + f.len + " знаків"; out[f.k] = raw; }
+    else if (f.t === "num") { const v = +raw.replace(",", "."); if (!isFinite(v) || v < f.min || v > f.max) return "«" + f.lb + "»: число від " + f.min + " до " + f.max; out[f.k] = v; }
+    else { const ls = raw.split("\n").map(l => l.trim()).filter(Boolean); if (ls.length < f.n[0] || ls.length > f.n[1]) return "«" + f.lb + "»: рядків " + (f.n[0] === f.n[1] ? "рівно " + f.n[0] : "від " + f.n[0] + " до " + f.n[1]);
+      if (f.t === "lines") { const bad = ls.find(l => l.length > f.len); if (bad) return "Задовгий рядок (до " + f.len + " знаків): " + cut(bad, 30); out[f.k] = ls; }
+      else { const rows = []; for (const l of ls) { const cs = l.split("|").map(c => c.trim()), r = {}; for (let i = 0; i < f.cols.length; i++) { const c = f.cols[i], v = cs[i] || "";
+            if (typeof c[2] === "number") { const nv = +v.replace(",", ".").replace(/\s/g, ""); if (!v || !isFinite(nv) || nv < c[1] || nv > c[2]) return "У рядку «" + cut(l, 30) + "» потрібне число на " + (i + 1) + "-му місці"; r[c[0]] = nv; }
+            else { if (!v) { if (c[2]) continue; return "У рядку «" + cut(l, 30) + "» бракує " + (i + 1) + "-ї частини"; } if (v.length > c[1]) return "Задовго (до " + c[1] + " знаків): " + cut(v, 30); r[c[0]] = v; } } rows.push(r); } out[f.k] = rows; } }
+  }
+  return out;
+}
+function gxSum(p) { return Object.values(p).map(v => Array.isArray(v) ? v.map(x => typeof x === "string" ? x : Object.values(x).join(" ")).join("; ") : v).join(" · "); }
+const SG_STEP = /^(по-перше|по-друге|по-третє|по-четверте|по-п'яте|по-пʼяте|перший|перша|перше|другий|друга|друге|третій|третя|третє|четвертий|крок|спочатку|потім|далі|нарешті|наостанок)$/i, SG_OBJ = /(ви скажете|скажете|але ж|а якщо|не вийде|нема часу|немає часу|це дорого|дорого|не вмію|не знаю як|страшно|соромно|пізно)/i, SG_STOP = /^(для|на|в|у|з|із|зі|і|й|та|а|але|що|як|до|по|від|за|про|не|я|ти|ми|це)$/i;
+const sgClean = t => String(t).replace(/[«»"“”„.,!?:;…—–()\[\]]/g, "").trim();
+const sgCut = (s, n) => { s = String(s).trim(); let w = s.split(/\s+/); if (s.length > n) { w = s.slice(0, n + 1).split(" "); w.pop(); } while (w.length > 1 && SG_STOP.test(w[w.length - 1])) w.pop(); return (w.join(" ") || s.slice(0, n)).trim(); };
+let SUG = [];
+function suggestFx(j, notes) {
+  const dropped = new Set((Array.isArray(j.dropped) ? j.dropped : []).map(Number)), segs = (j.subtitles || []).map((s, n) => ({ n, a: +(s.start ?? s.a ?? 0), b: +(s.end ?? s.b ?? 0), ws: String(s.text || "").split(/\s+/).filter(Boolean) })).filter(s => !dropped.has(s.n) && s.ws.length), out = [];
+  const words = segs.flatMap(s => s.ws.map((w, i) => ({ seg: s, i, raw: w, t: sgClean(w), a: s.a + (s.b - s.a) * i / s.ws.length })));
+  words.forEach((w, k) => w.k = k);
+  const num = w => /^\d[\d\s]*(?:[.,]\d+)?%?$/.test(w.t) ? w.t : null, val = m => parseFloat(m.replace(/\s/g, "").replace(",", "."));
+  const nums = words.filter(num), used = new Set(), unit = w => (words[w.k + 1] && words[w.k + 1].seg === w.seg && !/^\d/.test(words[w.k + 1].t) ? " " + words[w.k + 1].t : "");
+  for (let q = 0; q < nums.length - 1; q++) { const a = nums[q], b = nums[q + 1]; if (b.a - a.a > 6) continue;
+    const lab = w => sgCut(words.slice(Math.max(0, w.k - 2), w.k).map(x => x.t).filter(Boolean).join(" ") || "—", 18);
+    out.push({ type: "compare", at: a.a, dur: 3.5, why: "два числа поруч: «" + a.t + unit(a) + "» і «" + b.t + unit(b) + "»", params: { rows: [{ label: lab(a), value: val(a.t), text: sgCut(a.t + unit(a), 12) }, { label: lab(b), value: val(b.t), text: sgCut(b.t + unit(b), 12) }] } });
+    used.add(a.k); used.add(b.k); q++; }
+  nums.filter(w => !used.has(w.k)).forEach(w => { const v = Math.round(val(w.t)); if (!(v >= 2 && v < 1e8) || /%$/.test(w.t)) return;
+    const after = words.slice(w.k + 1, w.k + 5).filter(x => x.seg === w.seg).map(x => x.t).filter(Boolean).join(" ");
+    out.push({ type: "proof", at: w.a, dur: 3, why: "число «" + w.t + "» у фразі «" + sgCut(w.seg.ws.map(sgClean).join(" "), 60) + "»", params: { value: v, label: sgCut(after, 32) } }); });
+  const marks = words.filter(w => SG_STEP.test(w.t));
+  for (let q = 0; q < marks.length;) { const grp = [marks[q]]; let z = q + 1; while (z < marks.length && marks[z].a - grp[0].a < 40 && grp.length < 5) grp.push(marks[z++]);
+    if (grp.length >= 2) { const steps = grp.map(m => ({ name: sgCut(words.slice(m.k + 1, m.k + 4).filter(x => x.seg === m.seg).map(x => x.t).filter(Boolean).join(" ") || m.t, 18) })).filter(x => x.name);
+      if (steps.length >= 2) out.push({ type: "process", at: grp[0].a, dur: 3.5, why: "кроки: " + grp.map(m => "«" + m.t + "»").join(", "), params: { steps } }); }
+    q = Math.max(z, q + 1); }
+  const obj = segs.filter(s => SG_OBJ.test(s.ws.join(" ")));
+  if (obj.length >= 2) { const g = obj.filter(s => s.a - obj[0].a < 20).slice(0, 7); if (g.length >= 2) out.push({ type: "objections", at: obj[0].a, dur: 3.5, why: "заперечення у фразах на " + g.map(s => tc(s.a)).join(", "), params: { items: g.map(s => sgCut(s.ws.map(sgClean).join(" ").replace(/^(ну\s+)?(ви\s+)?скажете\s+/i, ""), 26)) } }); }
+  segs.forEach(s => { const tx = s.ws.map(w => sgClean(w).toLowerCase()), ni = tx.indexOf("не"), ai = tx.indexOf("а", ni + 2);
+    if (ni >= 0 && ai > ni + 1 && ai - ni <= 5) { const x = sgCut(tx.slice(ni + 1, ai).join(" "), 18), y = sgCut(tx.slice(ai + 1, ai + 4).join(" "), 18); if (x && y) out.push({ type: "word-swap", at: s.a + (s.b - s.a) * ni / s.ws.length, dur: 2.5, why: "«не " + x + ", а " + y + "»", text: x, text2: y }); } });
+  const busy = tlItems(j, notes).fx.filter(f => !f.off && f.b > f.a), D = +j.duration || 1e9, off = S.sugOff || [];
+  return out.map(c => ({ ...c, at: Math.round(c.at * 10) / 10, id: j.id + ":" + c.type + ":" + Math.round(c.at * 10) })).filter(c => !off.includes(c.id) && !busy.some(f => c.at < f.b && f.a < c.at + c.dur) && c.at + c.dur <= D + 0.01).sort((a, b) => a.at - b.at).slice(0, 8);
+}
+function sugBlock(j, notes, can) {
+  if (!S.sugShown) { SUG = []; return `<div class="card glass" style="margin:10px 0 14px;padding:12px 14px"><b>Графіка з тексту ролика</b> <span class="mut">я пропоную, ти обираєш</span><div class="mut" style="margin:6px 0 10px">Шукаю у твоїх фразах числа, кроки, заперечення й «не …, а …» і пропоную, де яка графіка доречна. Тексти беру лише з твоїх слів.</div><button class="btn ghost sm" data-sug="show">Запропонувати графіку</button></div>`; }
+  SUG = suggestFx(j, notes);
+  return `<details class="card glass" open style="margin:10px 0 14px;padding:12px 14px"><summary><b>Графіка з тексту ролика</b> <span class="mut">я пропоную, ти обираєш</span></summary>${SUG.map((c, i) => `<div class="item"><div><button class="btn ghost sm" data-seek="${Math.max(0, c.at - 0.5)}">${tc(c.at)}</button> <b style="display:inline">${esc(fxName(c.type))}</b></div><div class="mut" style="margin:4px 0 8px">${esc(c.why)}</div><div class="row"><button class="btn ghost sm" data-sug="see:${i}" aria-label="Приміряти на відео">▶</button><button class="btn sm" data-sug="ok:${i}" ${can}>Прийняти</button><button class="btn ghost sm" data-sug="no:${i}">Відхилити</button></div></div>`).join("") || `<div class="mut" style="margin-top:8px">Нових пропозицій немає: у фразах не знайшлося чисел, кроків, заперечень чи «не …, а …», або ці моменти вже зайняті.</div>`}</details>`;
+}
+function fxPrevHTML(it) {
+  const p = it.params || {}, e = esc, i = n => `style="--i:${n}"`, sc = `<div class="sc"></div>`, ttl = p.title ? `<div class="h pop">${e(p.title)}</div>` : "";
+  switch (it.type) {
+    case "typewriter": return `<div class="ct top"><div class="pl"><span class="ty">${e(it.text)}</span></div></div>`;
+    case "marker": return `<div class="ct top"><div class="pl pop"><span class="mk">${e(it.text)}</span></div></div>`;
+    case "word-swap": return `<div class="ct top"><div class="pl"><div class="sw"><span class="a">${e(it.text)}</span><span class="b">${e(it.text2)}</span></div></div></div>`;
+    case "checklist": return `<div class="ct top">${(it.items || []).map((x, n) => `<div class="pl lt pop" ${i(n)}><span style="color:#ffd23f">✓</span> ${e(x)}</div>`).join("")}</div>`;
+    case "objections": { const P = [[6, 12], [52, 20], [4, 44], [50, 52], [10, 66], [54, 72], [28, 80]]; return (p.items || []).map((x, n) => `<div class="pl abs pop" style="--i:${n};left:${P[n % 7][0]}%;top:${P[n % 7][1]}%;font-size:3.8cqw;max-width:44cqw">${e(x)}</div>`).join(""); }
+    case "windows": { const P = [[5, 12], [56, 17], [4, 46], [57, 50]]; return (p.items || []).map((x, n) => `<div class="win pop" style="--i:${n};left:${P[n % 4][0]}%;top:${P[n % 4][1]}%">${e(x)}</div>`).join(""); }
+    case "headword": return `<div class="ct top" style="padding-top:12cqw"><div class="big pop">${e(p.text)}</div></div>`;
+    case "notify": return `<div class="ct top" style="padding-top:10cqw">${(p.items || []).map((x, n) => `<div class="pl lt dn" style="--i:${n};font-size:4cqw"><div class="sm" style="font-size:3cqw">${e(x.app || "")}${x.time ? " · " + e(x.time) : ""}</div>${e(x.title)}${x.text ? `<div class="sm" style="font-weight:500;font-size:3.6cqw">${e(x.text)}</div>` : ""}</div>`).join("")}</div>`;
+    case "files": return sc + `<div class="ct">${p.title ? `<div class="sm">${e(p.title)}</div>` : ""}<div>${Array.from({ length: p.count || 8 }, (_, n) => `<span class="fl pop" style="--i:${n};--s:.18s"></span>`).join("")}</div><div class="h">📁 ${e(p.folder)}</div><div class="row2"><div class="trk"><div class="bar" style="animation-duration:calc(var(--d)*.6)"></div></div></div><div class="pl pop" style="--i:1;--s:calc(var(--d)*.65)">✓ ${e(p.done)}</div></div>`;
+    case "rings": return sc + `<div class="ct">${ttl}${(p.rows || []).map((r, n) => `<div class="row2">${e(r.label)} · <b>${r.value}%</b>${r.tag ? ` <span class="sm">${e(r.tag)}</span>` : ""}<div class="trk"><div class="bar" style="--i:${n};width:${Math.max(3, r.value)}%;${n ? "" : "background:#f4f6fb"}"></div></div></div>`).join("")}</div>`;
+    case "compare": { const mx = Math.max(1, ...(p.rows || []).map(r => +r.value || 0)); return sc + `<div class="ct">${ttl}${(p.rows || []).map((r, n) => `<div class="row2">${e(r.label)} · <b>${e(r.text || r.value)}</b>${r.note ? ` <span class="sm">${e(r.note)}</span>` : ""}<div class="trk"><div class="bar" style="--i:${n};width:${Math.max(3, r.value / mx * 100)}%"></div></div></div>`).join("")}${p.conclusion ? `<div class="pl pop" style="--i:1;--s:calc(var(--d)*.6)">${e(p.conclusion)}</div>` : ""}</div>`; }
+    case "process": return sc + `<div class="ct">${ttl}${(p.steps || []).map((x, n) => `${n ? `<div class="sm pop" style="--i:${n}">┊</div>` : ""}<div class="pl pop" style="--i:${n}">${e(x.name)}${x.sub ? `<div class="sm" style="font-weight:500">${e(x.sub)}</div>` : ""}</div>`).join("")}</div>`;
+    case "prompt": return sc + `<div class="ct"><div class="sm" style="align-self:flex-start">${e(p.label || "Промпт")}</div><div class="pl lt" style="font-weight:500;font-size:4.4cqw;border:1px solid rgba(244,246,251,.4)"><span class="ty">${e(p.text)}</span></div></div>`;
+    case "proof": return sc + `<div class="ct"><div class="num" data-cnt="${+p.value || 0}">0</div>${p.label ? `<div class="h" style="font-size:5cqw">${e(p.label)}</div>` : ""}</div>`;
+  }
+  return "";
+}
+let fxTryT = 0;
+function fxTry(it, at) {
+  const v = $("#player"); if (!v) return toast("Спершу відкрий відео");
+  document.querySelectorAll(".fxp").forEach(x => x.remove()); clearTimeout(fxTryT);
+  if (!v.classList.contains("pip")) v.scrollIntoView({ block: "nearest" });
+  if (at != null && isFinite(at)) v.currentTime = Math.max(0, at);
+  const el = document.createElement("div"), d = +it.dur || 2.5; el.className = "fxp"; el.style.setProperty("--d", d + "s"); const gk = !!(window.GK && GK.has(it.type)); el.innerHTML = gk ? "" : fxPrevHTML(it) + `<div class="tagp">примірка, приблизно</div>`; document.body.append(el);
+  if (gk) { const t0 = performance.now(), run = now => { if (!el.isConnected) return; el.innerHTML = GK.html({ type: it.type, duration: d, params: it.params }, (now - t0) / 1000) + `<div class="tagp">примірка</div>`; requestAnimationFrame(run); }; run(t0); }
+  const place = () => { if (!el.isConnected) return; const r = v.getBoundingClientRect(), ar = (v.videoWidth && v.videoHeight) ? v.videoWidth / v.videoHeight : 9 / 16; let w = r.width, h = r.height; if (w / h > ar) w = h * ar; else h = w / ar; Object.assign(el.style, { left: r.left + (r.width - w) / 2 + "px", top: r.top + (r.height - h) / 2 + "px", width: w + "px", height: h + "px" }); requestAnimationFrame(place); };
+  place();
+  const c = el.querySelector("[data-cnt]"); if (c) { const to = +c.dataset.cnt, t0 = performance.now(), run = now => { if (!c.isConnected) return; const k = Math.min(1, (now - t0) / (d * 600)); c.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString("uk-UA"); if (k < 1) requestAnimationFrame(run); }; requestAnimationFrame(run); }
+  v.play().catch(() => {});
+  fxTryT = setTimeout(() => { el.remove(); v.pause(); }, d * 1000 + 250);
+}
+function pipCheck() { const v = $("#player"); if (!v) return; const ph = v.closest(".phone"); const on = !!ph && innerWidth <= 840 && ph.getBoundingClientRect().bottom < 70; if (on !== v.classList.contains("pip")) v.classList.toggle("pip", on); }
+addEventListener("scroll", pipCheck, { passive: true }); addEventListener("resize", pipCheck);
+let sndA = null, sndT = 0;
+function sndPlay(g, k) { if (!g || !blob(g.asset)) return toast("Прослухати зараз не вийде"); clearTimeout(sndT); const at = (k - 1) * g.slot, go = () => { try { sndA.currentTime = at; sndA.play().catch(() => toast("Не вдалося відтворити звук")); sndT = setTimeout(() => sndA && sndA.pause(), g.slot * 1000 - 40); } catch (e) { toast("Не вдалося відтворити звук"); } };
+  if (sndA && sndA.dataset.g === g.id) { sndA.pause(); return go(); } if (sndA) sndA.pause(); sndA = new Audio(blob(g.asset)); sndA.dataset.g = g.id; sndA.preload = "auto"; sndA.addEventListener("loadedmetadata", go, { once: true }); sndA.addEventListener("error", () => toast("Не вдалося відтворити звук"), { once: true }); }
+const RTABS = [["notes", "Правки"], ["subs", "Субтитри"], ["style", "Стиль"], ["pace", "Темп"], ["fx", "Вставки"], ["snd", "Звуки"], ["chk", "Перевірки"], ["vers", "Версії"], ["plans", "Плани"], ["pub", "Обкладинка й підпис"]];
+const SUB_COL = [["#FFFFFF", "білий"], ["#f4f6fb", "світлий"], ["#1b2338", "темний"]], ACC_COL = [["#ffd23f", "жовтий"], ["#f4f6fb", "світлий"], ["#FFFFFF", "білий"]], SUB_SIZE = [["0.85", "Менший"], ["1", "Звичайний"], ["1.15", "Більший"], ["1.3", "Великий"]];
+function lookBlock(j, busy) {
+  const base = { scale: "1", color: "#FFFFFF", accent: "#ffd23f", ...(j.subLook || {}) }, e = { ...base, ...(S.lookEdit[j.id] || {}) }, changed = ["scale", "color", "accent"].some(k => String(e[k]) !== String(base[k]));
+  const sw = (key, list) => `<div class="chips">${list.map(c => `<button class="chip sw" data-sl="${key}:${c[0]}" aria-pressed="${String(e[key]).toUpperCase() === c[0]}"><i style="background:${c[0]}"></i>${c[1]}</button>`).join("")}</div>`;
+  const ws = words(((j.subtitles || [])[3] || (j.subtitles || [])[0] || { text: "приклад субтитра" }).text).slice(0, 3), dark = String(e.color).toUpperCase() === "#1b2338";
+  return `<h3 style="margin-top:18px">Розмір і колір</h3>
+    <div class="lookprev" style="background:${dark ? "#d9c7a8" : "#3a2d2a"}"><span style="font-size:${Math.round(22 * +e.scale)}px;color:${esc(e.color)};${dark ? "" : "text-shadow:0 2px 8px rgba(0,0,0,.55)"}">${ws.map((w, i) => i === ws.length - 1 ? `<b style="color:${esc(e.accent)}">${esc(w.toUpperCase())}</b>` : esc(w.toLowerCase())).join(" ")}</span></div>
+    <label>Розмір</label><div class="chips">${SUB_SIZE.map(s => `<button class="chip" data-sl="scale:${s[0]}" aria-pressed="${String(e.scale) === s[0]}">${s[1]}</button>`).join("")}</div>
+    <label>Колір тексту</label>${sw("color", SUB_COL)}<label>Колір виділених слів</label>${sw("accent", ACC_COL)}
+    ${String(e.color).toUpperCase() === String(e.accent).toUpperCase() ? `<p class="note">Текст і виділені слова одного кольору: виділення не буде видно.</p>` : ""}
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="addLook" ${changed && !busy && canWrite() ? "" : "disabled"}>Додати до правок</button>${changed ? `<button class="btn ghost" data-act="resetLook">Скинути</button>` : ""}</div><p class="mut" style="margin:8px 0 0">Це приблизний вигляд. Кольори лише з твоєї палітри.</p>`;
+}
+function reviewTab(j, notes, busy) {
+  const k = jkey(j), subs = j.subtitles || [], can = canWrite() && !busy ? "" : "disabled";
+  if (S.rTab === "subs") {
+    const me = S.markEdit[k] || {}, te = S.txtEdit[k] || {}, be = S.brkEdit[k] || {}, de = S.dropEdit[k] || {}, split = S.subMode === "split", known = !!j.breaks || Object.keys(be).length > 0;
+    const n = Object.keys(me).length + Object.keys(te).filter(i => te[i].trim() !== (subs[i] || {}).text).length + Object.keys(be).length + Object.keys(de).length;
+    return `<h3>Субтитри</h3><div class="chips" style="margin-bottom:8px">${[["mark", "Виділення"], ["split", "Рядки"]].map(m => `<button class="chip" data-submode="${m[0]}" aria-pressed="${(split ? "split" : "mark") === m[0]}">${m[1]}</button>`).join("")}</div>
+      <div class="mut" style="margin-bottom:10px">${split ? "Торкнись слова, з якого має початися новий рядок. Торкнись ще раз, щоб з'єднати рядки." : "Торкнись слова, щоб зробити його жовтим або звичайним."}</div>
+      ${subs.map((s, i) => { const off = de[i] ?? (j.dropped || []).includes(i), ls = linesOf(words(s.text), brkOf(j, k, i));
+        return `<div class="subrow ${off ? "cutrow" : ""}"><button class="btn ghost sm" data-seek="${+s.start}">${tc(s.start)}</button><div class="sw">${te[i] !== undefined ? `<textarea class="field" aria-label="Текст рядка ${i + 1}" data-txt="${i}">${esc(te[i])}</textarea>` : ls.map(l => `<div class="ln">${l.map(o => { const id = i + ":" + o.x, on = (me[id] ?? (j.marks || {})[id] ?? "normal") === "accent"; return split ? `<button class="wchip ${on ? "on" : ""}" data-brk="${id}" aria-label="Новий рядок зі слова ${esc(o.w)}">${esc(o.w)}</button>` : `<button class="wchip ${on ? "on" : ""} ${me[id] ? "ch" : ""}" data-word="${id}" aria-pressed="${on}">${esc(o.w)}</button>`; }).join("")}${known && l.length > 3 ? `<span class="tag">⚠ ${l.length} сл.</span>` : ""}</div>`).join("")}</div><div class="rowbtns">${te[i] === undefined ? `<button class="btn ghost sm" data-txtopen="${i}">Змінити текст</button>` : `<button class="btn ghost sm" data-txtclose="${i}">Скасувати</button>`}<button class="btn ghost sm" data-drop="${i}" aria-pressed="${!!off}">${off ? "Повернути фразу" : "Вирізати фразу"}</button></div></div>`; }).join("") || `<div class="empty">Ролик без субтитрів.</div>`}
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="addSubEdits" ${n && !busy && canWrite() ? "" : "disabled"}>Додати до правок${n ? " (" + n + ")" : ""}</button></div><p class="mut" style="margin:8px 0 0">Змінений текст ти погоджуєш кнопкою «Застосувати правки». Вирізана фраза зникає разом із голосом.</p>${lookBlock(j, busy)}`;
+  }
+  if (S.rTab === "style") {
+    const styles = Array.isArray(j.styles) ? j.styles : [];
+    const lp = prevJob(j), likeB = lp ? `<div class="card glass" style="margin:0 0 14px;padding:12px 14px"><b>Як у минулому ролику</b><div class="mut" style="margin:4px 0 10px">«${esc(cut(lp.name || "Ролик", 50))}»: ${esc(prevSum(lp))}</div><button class="btn ghost sm" data-act="likePrevNote" ${!busy && canWrite() ? "" : "disabled"}>Додати до правок</button></div>` : "";
+    return likeB + `<h3>Стиль субтитрів</h3><div class="mut" style="margin-bottom:10px">Зараз: ${esc(j.look || "без стилю")}. Обери інший, і Claude перемонтує ролик у ньому.</div>
+      <div class="grid g3">${styles.map(s => `<button class="card glass stylecard" data-pick="${esc(s.k)}" aria-pressed="${S.pick === s.k}" style="${S.pick === s.k ? "box-shadow:inset 0 0 0 3px var(--light)" : ""}">${blob(s.img) ? `<img src="${blob(s.img)}" alt="Приклад стилю ${esc(s.k)}" loading="lazy">` : ""}<div><b>${esc(s.k)}</b> · ${esc(s.name || "")}${s.k === j.look ? " · зараз" : ""}</div></button>`).join("") || `<div class="empty">Приклади стилів ще не готові.</div>`}</div>
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="addStyle" ${S.pick && S.pick !== j.look && !busy && canWrite() ? "" : "disabled"}>Додати до правок: стиль ${esc(S.pick || "…")}</button></div>`;
+  }
+  if (S.rTab === "pace") {
+    const cuts = Array.isArray(j.cuts) ? j.cuts : [], kept = Array.isArray(j.kept) ? j.kept : [];
+    return `<h3>Темп</h3><div class="mut" style="margin-bottom:10px">Змінюються лише паузи між фразами. Голос не пришвидшується.</div>
+      <div class="chips">${[["tighter", "Щільніше"], ["keep", "Як зараз"], ["airier", "Більше повітря"]].map(p => `<button class="chip" data-pace="${p[0]}" aria-pressed="${p[0] === "keep"}" ${p[0] === "keep" ? "disabled" : can}>${p[1]}</button>`).join("")}</div>
+      <h3 style="margin-top:14px">Що вирізано</h3>
+      ${cuts.map((c, i) => `<div class="item row sp"><span><button class="btn ghost sm" data-seek="${Math.max(0, +c.at - 1.5)}">${tc(c.at)}</button> ${esc(c.reason || "пауза")} · ${(+c.len || 0).toFixed(1)} с</span><button class="btn ghost sm" data-restore="${i}" ${can}>Повернути</button></div>`).join("") || `<div class="mut">У цій версії нічого не вирізано або список ще не готовий.</div>`}
+      ${kept.length ? `<h3 style="margin-top:14px">Паузи, що лишились</h3>${kept.map((c, i) => `<div class="item row sp"><span><button class="btn ghost sm" data-seek="${Math.max(0, +c.at - 1.5)}">${tc(c.at)}</button> пауза · ${(+c.len || 0).toFixed(1)} с</span><button class="btn ghost sm" data-cutkept="${i}" ${can}>Прибрати</button></div>`).join("")}` : ""}
+      <div class="row" style="margin-top:14px"><button class="btn ghost" data-act="cutHere" ${can}>✂ Прибрати паузу на ${hereSpan()}</button></div>`;
+  }
+  if (S.rTab === "fx") {
+    const x = S.fx, kind = ["insert", "break", "text", "gfx", "trans"].includes(x.kind) ? x.kind : "insert", cuts = Array.isArray(j.cuts) ? j.cuts : [], ch = (key, opts) => `<div class="chips">${opts.map(o => `<button class="chip" data-fx="${key}:${o[0]}" aria-pressed="${String(x[key]) === String(o[0])}">${o[1]}</button>`).join("")}</div>`;
+    const DUR = [["1.5", "1,5 с"], ["2", "2 с"], ["3", "3 с"], ["4", "4 с"]], GDUR = [["2.5", "2,5 с"], ["3", "3 с"], ["3.5", "3,5 с"], ["4", "4 с"], ["5", "5 с"]], tt = TFX[x.ttx] ? x.ttx : "typewriter", gt = GFX[x.gtype] ? x.gtype : "compare", inp = (id, key, max, ph) => `<input class="field" id="${id}" data-f="${key}" maxlength="${max}" value="${esc(F(key))}" placeholder="${esc(ph || "")}">`, st = (n, title, body) => `<div class="fstep"><span class="fnum">${n}</span><div style="flex:1;min-width:0"><b>${title}</b>${body}</div></div>`;
+    const moment = what => st(1, "Момент", `<div>Зараз відео стоїть на <b style="display:inline">${hereSpan()}</b>.</div><div class="mut">Перемотай відео або торкнись шкали часу там, де ${what}.</div>`);
+    const added = [...(Array.isArray(j.fx) ? j.fx : []).map((f, i) => ({ t: +f.t || 0, text: f.name || "ефект", i })), ...notes.filter(n => isNew(n) && ["insert", "break", "transition", "text_fx", "graphic"].includes(n.kind)).map(n => ({ t: +n.t || 0, text: n.text, nid: n.id }))].sort((a, b) => a.t - b.t);
+    const WHAT = { insert: "Картинка, GIF або відео поверх кадру.", break: "Кадр на мить змінюється, а голос іде далі.", text: "Короткий анімований напис поверх відео.", gfx: "Схема або графіка, що пояснює думку. Голос іде далі.", trans: "Плавний стик на місці, де вирізано паузу." };
+    let body = "";
+    if (kind === "insert") body = moment("вставка має з'явитись") +
+      st(2, "Файл або посилання", `<div class="row"><label for="f-fxfile" class="btn ghost sm" style="cursor:pointer;margin:0;position:relative;overflow:hidden">Обрати файл<input type="file" id="f-fxfile" accept="image/*,video/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label><span class="mut" id="fxhint">${cap.fxName ? esc(cap.fxName) : "до 30 МБ"}</span></div><label for="f-fxurl">або посилання на картинку, GIF чи відео</label><input class="field" id="f-fxurl" data-f="fxUrl" value="${esc(F("fxUrl"))}" placeholder="https://…">`) +
+      st(3, "Як показати", ch("mode", [["card", "Карткою під субтитром"], ["full", "На весь екран"], ["pip", "У кутку"]]) + `<label>Скільки тримати</label>` + ch("dur", DUR)) +
+      st(4, "Дозвіл", `<label class="check" style="margin-top:0"><input type="checkbox" data-fxok ${x.ok ? "checked" : ""}> Це мій файл або я маю дозвіл його використати</label>`) +
+      `<div class="row" style="margin-top:6px"><button class="btn" data-act="addInsert" ${can}>${cap.fxUp ? "Завантажую…" : "Додати вставку на " + hereSpan()}</button></div>`;
+    if (kind === "break") body = moment("має початися перебивка") +
+      st(2, "Вигляд", ch("itype", [["circle", "Я в колі"], ["square", "Я у квадраті"], ["bg-only", "Лише фон з текстом"]]) + `<label for="f-fxtext">Текст на екрані${x.itype === "bg-only" ? "" : ", якщо потрібен"} (лише слова з ролика)</label><input class="field" id="f-fxtext" data-f="fxText" value="${esc(F("fxText"))}" placeholder="${x.itype === "bg-only" ? "Обов'язково для фону" : "Можна лишити порожнім"}">`) +
+      st(3, "Скільки тримати", ch("idur", DUR)) +
+      `<div class="row" style="margin-top:6px"><button class="btn" data-act="addBreak" ${can}>Додати перебивку на ${hereSpan()}</button></div>`;
+    if (kind === "text") { const T = TFX[tt]; if (!x.tdur) x.tdur = "2"; body = moment("має з'явитися напис") +
+      st(2, "Вид напису", ch("ttx", Object.keys(TFX).map(k => [k, TFX[k].n])) + `<div class="mut">${T.about}</div>`) +
+      st(3, "Текст (лише слова з ролика)", T.items ? `<label for="f-txitems">Пункти: по одному в рядку, до 5, кожен до 24 знаків</label><textarea class="field" id="f-txitems" data-f="txItems" style="min-height:96px">${esc(F("txItems"))}</textarea>` : `<label for="f-txtext">${T.text2 ? "Спершу" : "Напис"}, до ${T.text} знаків</label>` + inp("f-txtext", "txText", T.text) + (T.text2 ? `<label for="f-txtext2">Потім, до ${T.text2} знаків</label>` + inp("f-txtext2", "txText2", T.text2) : "")) +
+      st(4, "Скільки тримати", ch("tdur", DUR)) +
+      `<div class="row" style="margin-top:6px"><button class="btn ghost" data-act="tryFx">▶ Приміряти на відео</button><button class="btn" data-act="addTextFx" ${can}>Додати напис на ${hereSpan()}</button></div>`; }
+    if (kind === "gfx") { const G = GFX[gt]; if (!x.gdur) x.gdur = "3.5"; body = moment("має з'явитися графіка") +
+      st(2, "Яка графіка", ch("gtype", Object.keys(GFX).map(k => [k, GFX[k].n])) + `<div class="mut">${G.about}${G.behind ? " Щоб графіка була за твоєю спиною, Claude вирізає тебе з фону й показує тобі перевірочний кадр." : ""}</div>`) +
+      st(3, "Що написати (лише твої слова й перевірені числа)", G.f.map(f => { const key = "gx_" + gt + "_" + f.k, id = "f-" + key, lb = `<label for="${id}">${f.lb}${f.opt ? " (можна без)" : ""}${f.len && f.t !== "lines" ? ", до " + f.len + " знаків" : ""}</label>`;
+        return lb + (f.t === "text" ? inp(id, key, f.len) : f.t === "num" ? `<input class="field" id="${id}" data-f="${key}" inputmode="numeric" value="${esc(F(key))}" placeholder="${f.def != null ? f.def : ""}">` : `<textarea class="field" id="${id}" data-f="${key}" style="min-height:96px" placeholder="${esc(f.ph || "")}">${esc(F(key))}</textarea>`); }).join("") +
+        (G.behind === 1 ? `<label class="check"><input type="checkbox" data-gxbehind ${x.behind ? "checked" : ""}> Поставити за спиною</label>` : "")) +
+      st(4, "Скільки тримати", ch("gdur", GDUR)) +
+      `<div class="mut">${gt === "headword" ? "Примірка показує слово приблизно: у ролику голова його частково перекриє." : "Примірка показує графіку такою, якою вона буде в ролику" + (x.behind ? " (але поверх тебе, а не за спиною)." : ".")}</div>
+      <div class="row" style="margin-top:6px"><button class="btn ghost" data-act="tryFx">▶ Приміряти на відео</button><button class="btn" data-act="addGraphic" ${can}>Додати графіку на ${hereSpan()}</button></div>`; }
+    if (kind === "trans") body = cuts.length ? st(1, "Склейка", `<div class="mut" style="margin-bottom:6px">Торкнись часу: відео покаже це місце.</div><div class="chips">${cuts.map((c, i) => `<button class="chip" data-fx="tcut:${i}" data-seek="${Math.max(0, +c.at - 1)}" aria-pressed="${String(x.tcut) === String(i)}">${tc(c.at)}</button>`).join("")}</div>`) +
+      st(2, "Вид переходу", ch("ttype", TRN.map(t => [t[0], t[1]])) + `<div class="mut">${(TRN.find(t => t[0] === x.ttype) || TRN[1])[2]}</div>`) +
+      `<div class="row" style="margin-top:6px"><button class="btn" data-act="addTrans" ${can}>Додати перехід</button></div>` : `<div class="mut">У цій версії немає склейок, тож перехід поставити нікуди.</div>`;
+    return `<h3>Що додати</h3><div class="chips" style="margin-bottom:4px">${[["insert", "Вставка"], ["break", "Перебивка"], ["text", "Текст"], ["gfx", "Графіка"], ["trans", "Перехід"]].map(o => `<button class="chip" data-fx="kind:${o[0]}" aria-pressed="${kind === o[0]}">${o[1]}</button>`).join("")}</div><div class="mut" style="margin-bottom:4px">${WHAT[kind]}</div>
+      ${sugBlock(j, notes, can)}${body}
+      <h3 style="margin-top:20px">Уже в ролику й у правках</h3>${added.map(a => `<div class="item row sp"><span style="flex:1;min-width:0"><button class="btn ghost sm" data-seek="${Math.max(0, a.t - 0.5)}">${tc(a.t)}</button> ${esc(cut(a.text, 90))}${a.nid ? ` <span class="tag">нове</span>` : ""}</span>${a.nid ? `<button class="btn ghost sm" data-del="mnotes/${esc(a.nid)}">Прибрати</button>` : `<button class="btn ghost sm" data-fxoff="${a.i}" ${can}>Прибрати</button>`}</div>`).join("") || `<div class="mut">Поки нічого.</div>`}
+      <p class="mut" style="margin:14px 0 0">Нове з'явиться в наступній версії після «Застосувати правки». У твоєму стилі спокійніше одна-дві вставки на ролик.</p>`;
+  }
+  if (S.rTab === "snd") {
+    const list = sndList(j, notes), lib = live.sfx || [];
+    return `<h3>Звуки в ролику</h3>${list.map(x => `<div class="item row sp ${x.off ? "offrow" : ""}"><span style="flex:1;min-width:0"><button class="btn ghost sm" data-seek="${Math.max(0, x.t - 0.5)}">${tc(x.t)}</button> ${esc(x.name || "")}${x.pend ? ` <span class="tag">нове</span>` : ""}${x.off ? ` <span class="tag">прибираємо</span>` : ""}<div class="mut">${esc([x.why, x.level, x.src].filter(Boolean).join(" · "))}</div></span>${x.pend ? `<button class="btn ghost sm" data-del="mnotes/${esc(x.nid)}">Прибрати</button>` : x.off ? "" : `<button class="btn ghost sm" data-sndoff="${x.i}" ${can}>Прибрати</button>`}</div>`).join("") || `<div class="mut">Звуків немає.</div>`}
+      <h3 style="margin-top:18px">Додати звук</h3><div class="mut" style="margin-bottom:6px">Постав відео на потрібний момент, відкрий групу, послухай варіанти й додай обраний. Гучність уже виставлена за правилами монтажу.</div>
+      ${(() => { const gs = live.sfxg || [], pk = String(S.sndPick || "").split(":"), row = g => { const k = pk[0] === g.id ? +pk[1] || 1 : 0; return `<details class="item" ${S.sndOpen === g.id ? "open" : ""} data-sndgrp="${esc(g.id)}"><summary><b style="display:inline">${esc(g.name)}</b> <span class="mut">· ${g.n} ${g.n === 1 ? "звук" : "зв."}${LVL[g.level] ? " · " + LVL[g.level] : ""}</span><div class="mut">${esc(g.when || "")}</div></summary><div class="sndv">${Array.from({ length: g.n }, (_, i) => `<button class="chip" data-sndv="${esc(g.id)}:${i + 1}" aria-pressed="${k === i + 1}" aria-label="Послухати ${esc(g.name)} ${i + 1}">▶ ${i + 1}</button>`).join("")}</div><button class="btn sm" data-sndaddg="${esc(g.id)}" ${can}>＋ ${k ? "№" + k : "Обери варіант"} на ${hereSpan()}</button></details>`; };
+        return gs.length ? `<div class="mut" style="margin:10px 0 2px">Твоя бібліотека · ${gs.filter(g => !g.cc0).reduce((a, g) => a + g.n, 0)} звуків</div>` + gs.filter(g => !g.cc0).map(row).join("") + `<div class="mut" style="margin:14px 0 2px">Додаткові звуки інтерфейсу (вільна ліцензія CC0) · ${gs.filter(g => g.cc0).reduce((a, g) => a + g.n, 0)}</div>` + gs.filter(g => g.cc0).map(row).join("") : `<div class="mut">Каталог звуків ще не завантажився.</div>`; })()}
+      <p class="mut" style="margin:12px 0 0">Музики немає, доки ти сама не попросиш. Якщо потрібного звуку тут немає, опиши його словами у «Правках».</p>`;
+  }
+  if (S.rTab === "chk") {
+    const cs = checks(j, notes), w = cs.filter(c => c.lv === "warn").length;
+    return `<h3>Перевірки</h3><div class="mut" style="margin-bottom:6px">${w ? "Є на що глянути: " + w + "." : "Зауважень немає."} Це підказки, рішення за тобою.</div>
+      ${cs.map(c => `<div class="item row sp"><span style="flex:1;min-width:0"><span class="ck ${c.lv}">${c.lv === "ok" ? "✓" : c.lv === "warn" ? "⚠" : "•"}</span>${esc(c.text)}${c.by ? `<span class="mut"> · перевірив ${c.by}</span>` : ""}</span>${c.tab && c.tab !== "chk" ? `<button class="btn ghost sm" data-rtab="${esc(c.tab)}" ${c.t != null ? `data-at="${+c.t}"` : ""}>Показати</button>` : c.t != null ? `<button class="btn ghost sm" data-seek="${+c.t}">${tc(c.t)}</button>` : ""}</div>`).join("") || `<div class="mut">Перевірки з'являться разом із версією.</div>`}`;
+  }
+  if (S.rTab === "vers") {
+    const vs = Array.isArray(j.versions) ? j.versions : [];
+    return `<h3>Версії</h3><div class="mut" style="margin-bottom:10px">Торкнись версії, щоб подивитись її з того самого місця.</div>
+      ${[...vs].reverse().map(v => { const cur = (S.viewVer[j.id] || j.version) === v.n; return `<div class="item row sp"><span><b>Версія ${esc(v.n)}</b>${v.n === j.version ? " · остання" : ""}<div class="mut">${esc(v.note || "")}</div></span><button class="btn ${cur ? "" : "ghost"} sm" data-ver="${esc(v.n)}">${cur ? "Дивишся" : "Показати"}</button></div>`; }).join("") || `<div class="mut">Поки одна версія.</div>`}`;
+  }
+  if (S.rTab === "pub") {
+    const cv = j.cover || {}, cp = j.caption || {}, ok = canWrite() && cap.comments ? "" : "disabled", ct = (S.coverT || {})[j.id], safe = u => /^https:\/\/claude\.ai\/[A-Za-z0-9/_-]+$/.test(u || "") ? u : "";
+    const cover = cv.status === "requested" ? `<div class="mut">Claude збирає макет у Design: кадр ${tc(cv.t)}, заголовок «${esc(cv.title || "")}». Можна закрити сторінку.</div>` :
+      `${cv.status === "ready" ? `${blob(cv.img) ? `<img class="cvimg" src="${blob(cv.img)}" alt="Обкладинка">` : ""}${cv.message ? `<div class="mut">${esc(cv.message)}</div>` : ""}${safe(cv.url) ? `<div class="row" style="margin:8px 0 14px"><a class="btn sm" href="${esc(safe(cv.url))}" target="_blank" rel="noopener">Відкрити макет у Design ↗</a></div>` : ""}<div class="mut" style="margin-bottom:6px">Зробити іншу:</div>` : `<div class="mut" style="margin-bottom:8px">Постав відео на кадр, який підходить для обкладинки, і напиши заголовок. Claude збере макет у Design у твоєму стилі.</div>`}
+      <div class="row"><button class="btn ghost sm" data-act="coverFrame">Взяти цей кадр: ${hereSpan()}</button>${ct != null ? `<span class="tag">обрано ${tc(ct)}</span>` : ""}</div>
+      <label for="f-cv-title">Заголовок на обкладинці, до 40 знаків</label><input class="field" id="f-cv-title" data-f="cvTitle_${esc(j.id)}" maxlength="40" value="${esc(F("cvTitle_" + j.id))}" placeholder="Твої слова">
+      <div class="row" style="margin-top:10px"><button class="btn" data-act="askCover" ${ok}>Зібрати обкладинку</button></div>`;
+    const key = "cp_" + j.id, caption = cp.status === "requested" ? `<div class="mut">Claude пише підпис твоїм голосом із тексту ролика. Можна закрити сторінку.</div>` :
+      `${cp.status === "ready" ? `${cp.message ? `<div class="mut" style="margin-bottom:6px">${esc(cp.message)}</div>` : ""}<textarea class="field" id="f-cp-text" data-f="${esc(key)}" aria-label="Підпис до ролика" style="min-height:180px">${esc(F(key) || cp.text || "")}</textarea><div class="row" style="margin:10px 0 14px"><button class="btn" data-act="copyCaption">Скопіювати підпис</button><button class="btn ghost" data-act="saveCaption" ${canWrite() ? "" : "disabled"}>Зберегти мої правки</button></div><div class="mut" style="margin-bottom:6px">Написати інакше:</div>` : `<div class="mut" style="margin-bottom:8px">Claude напише підпис твоїм голосом із погодженого тексту ролика. Ти правиш і копіюєш, публікуєш сама.</div>`}
+      <label for="f-cp-wish">Побажання (можна без)</label><input class="field" id="f-cp-wish" data-f="cpWish_${esc(j.id)}" maxlength="200" value="${esc(F("cpWish_" + j.id))}" placeholder="Наприклад: коротко, із закликом написати кодове слово">
+      <div class="row" style="margin-top:10px"><button class="btn ${cp.status === "ready" ? "ghost" : ""}" data-act="askCaption" ${ok}>${cp.status === "ready" ? "Написати ще раз" : "Написати підпис"}</button></div>`;
+    return `<h3>Обкладинка</h3>${cover}<h3 style="margin-top:22px">Підпис до ролика</h3>${caption}`;
+  }
+  if (S.rTab === "plans") {
+    const plan = Array.isArray(j.plan) ? j.plan : [], snd = Array.isArray(j.sound) ? j.sound : [];
+    return `<h3>План графіки</h3>${plan.length ? `<div class="tablewrap"><table class="plan"><thead><tr><th>#</th><th>Час</th><th>Субтитри</th><th>Камера / ефект</th></tr></thead><tbody>${plan.map((r, i) => `<tr><td>${i + 1}</td><td><button class="btn ghost sm" data-seek="${+r.a || 0}">${esc(tc(r.a))}–${esc(tc(r.b))}</button></td><td>${esc(r.sub || "")}</td><td>${esc(r.cam || "")}</td></tr>`).join("")}</tbody></table></div><div class="mut" style="margin-top:6px">ВЕЛИКИМИ — слова, виділені жовтим.</div>` : `<div class="mut">План з'явиться разом із версією.</div>`}
+      <h3 style="margin-top:16px">Звуки</h3>${snd.map((s, i) => `<div class="item row sp"><span><button class="btn ghost sm" data-seek="${Math.max(0, +s.t - 0.5)}">${tc(s.t)}</button> ${esc(s.name || "")}<div class="mut">${esc([s.why, s.level, s.src].filter(Boolean).join(" · "))}</div></span></div>`).join("") || `<div class="mut">Звуків немає.</div>`}<div class="mut" style="margin-top:8px">Додати чи прибрати звук можна у вкладці «Звуки».</div>`;
+  }
+  return `<h3>Правки</h3><label for="f-note">Що змінити. Постав відео на потрібний момент, і він запишеться до правки</label><textarea class="field" id="f-note" data-f="note" style="min-height:64px" placeholder="Наприклад: опусти субтитри нижче, прибери звук на хуку, додай вставку за посиланням">${esc(F("note"))}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="addNote" ${canWrite() ? "" : "disabled"}>Додати правку на ${hereSpan()}</button><button class="btn ghost" data-act="addNoteAll" ${canWrite() ? "" : "disabled"}>Додати без часу</button></div>${noteList(notes) || `<p class="mut" style="margin:12px 0 0">Правок ще немає. Субтитри, стиль і темп змінюються у вкладках вище.</p>`}`;
+}
+function jobBody(j) {
+  const st = j.stage, msg = j.message || WAITING[st] || "", k = jkey(j);
+  if (st === "subtitles") {
+    const subs = Array.isArray(j.subtitles) ? j.subtitles : [];
+    return `${j.message ? `<p class="note">${esc(j.message)}</p>` : ""}<div class="card glass"><h3>Перевір субтитри</h3><div class="mut" style="margin-bottom:10px">Виправ слова прямо тут. Сумнівні місця Claude взяв у [квадратні дужки]. Натиснувши «Погоджую», ти погоджуєш саме цей текст.</div>
+      ${subs.map((s, i) => `<div class="subline"><span class="tc">${tc(s.start)}</span><textarea class="field" aria-label="Субтитр ${i + 1}" data-sub="${i}">${esc((S.subEdit[k] || {})[i] ?? s.text)}</textarea></div>`).join("") || `<div class="empty">Claude ще не записав текст.</div>`}
+      ${(() => { const nb = subs.filter((s, i) => /[\[\]]/.test((S.subEdit[k] || {})[i] ?? s.text)).length; return `<p class="note" id="doubt-note" ${nb ? "" : "hidden"}>Лишились сумнівні місця в [дужках]. Перевір слово, виправ і прибери дужки: тоді кнопка «Погоджую» запрацює.</p>
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="b-nextq" data-act="nextDoubt" ${nb ? "" : "hidden"}>Наступне сумнівне (<span id="n-doubt">${nb}</span>)</button><button class="btn" id="b-approve" data-act="approveSubs" ${subs.length && !nb && canWrite() && cap.comments ? "" : "disabled"}>Погоджую субтитри</button><button class="btn ghost" data-act="noSubs" ${canWrite() && cap.comments ? "" : "disabled"}>Монтувати без субтитрів</button></div>`; })()}</div>`;
+  }
+  if (st === "styles") {
+    const styles = Array.isArray(j.styles) ? j.styles : [];
+    return `${j.message ? `<p class="note">${esc(j.message)}</p>` : ""}<div class="card glass"><h3>Обери стиль субтитрів</h3><div class="mut" style="margin-bottom:10px">Приклади зроблено на твоєму відео. Стиль можна змінити й після першої версії.</div>
+      <div class="grid g3">${styles.map(s => `<button class="card glass stylecard" data-pick="${esc(s.k)}" aria-pressed="${S.pick === s.k}" style="${S.pick === s.k ? "box-shadow:inset 0 0 0 3px var(--light)" : ""}">${blob(s.img) ? `<img src="${blob(s.img)}" alt="Приклад стилю ${esc(s.k)}" loading="lazy">` : ""}<div><b>${esc(s.k)}</b> · ${esc(s.name || "")}</div></button>`).join("")}</div>
+      ${(() => { const p = prevJob(j); return p ? `<div class="card glass" style="margin-top:12px;padding:12px 14px"><b>Як у минулому ролику</b><div class="mut" style="margin:4px 0 10px">«${esc(cut(p.name || "Ролик", 50))}»: ${esc(prevSum(p))}</div><button class="btn ghost" data-act="likePrev" ${canWrite() && cap.comments ? "" : "disabled"}>Монтувати як минулий</button></div>` : ""; })()}
+      <div class="row sticky" style="margin-top:12px"><button class="btn" data-act="pickStyle" ${S.pick && canWrite() && cap.comments ? "" : "disabled"}>Монтувати в стилі ${esc(S.pick || "…")}</button></div></div>`;
+  }
+  if (STAGE_OF[st] >= 3) {
+    const notes = live.notes.filter(n => n.job === j.id).sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")), fresh = notes.filter(n => (n.status || "new") === "new"), busy = st !== "review" && st !== "final";
+    const vs = Array.isArray(j.versions) ? j.versions : [], vn = S.viewVer[j.id] || j.version, vv = vs.find(v => v.n === vn), vid = vv && vn !== j.version ? vv.video : j.video;
+    if (!RTABS.some(t => t[0] === S.rTab)) S.rTab = "notes";
+    return `<div class="work"><div><div class="phone">${blob(vid) ? `<video id="player" src="${blob(vid)}" controls playsinline preload="metadata"></video>` : ""}</div><div class="mut" style="text-align:center;margin-top:8px">версія ${esc(vn || 1)}${vn !== j.version ? " · не остання" : j.vnote ? " · " + esc(cut(j.vnote, 90)) : ""}</div>
+      <div class="row" style="justify-content:center;margin-top:10px">${(() => { const pv = vs.filter(v => v.n < j.version && v.video).map(v => v.n).sort((a, b) => b - a)[0]; return pv ? `<div class="chips" role="group" aria-label="Порівняти версії" style="margin:0"><button class="chip" data-ver="${esc(pv)}" aria-pressed="${vn === pv}">Було · v${esc(pv)}</button><button class="chip" data-ver="${esc(j.version)}" aria-pressed="${vn === j.version}">Стало · v${esc(j.version)}</button></div>` : ""; })()}${vn !== j.version && !vs.some(v => v.n < j.version && v.video && v.n === vn) ? `<button class="btn sm" data-ver="${esc(j.version)}">До останньої версії</button>` : ""}<button class="btn ghost sm" data-act="download" ${blob(vid) && cap.downloads ? "" : "disabled"}>${fullOf(j) ? "Зберегти в повній якості" : "Зберегти копію для перегляду"}</button></div><div class="mut" style="text-align:center;margin-top:6px">${fullOf(j) ? "На сторінці легка копія, а зберігається фінал з оригіналу, " + Math.round((fullOf(j).bytes || 0) / 1048576) + " МБ." : "На сторінці легка копія. Фінал збирається з твого оригіналу в повній якості."}</div>
+      <div class="card glass" style="margin-top:12px"><div class="row" style="justify-content:center"><button class="btn" data-act="askApply" ${fresh.length && !busy && cap.comments && canWrite() ? "" : "disabled"}>Застосувати правки (${fresh.length})</button><button class="btn ghost" data-act="finalize" ${!fresh.length && !busy && st !== "final" && cap.comments && canWrite() ? "" : "disabled"}>Готово, фінал</button></div>${fresh.length && !busy ? `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost sm" data-act="undoLast">↶ Скасувати останню правку</button></div>` : ""}${fresh.length && S.rTab !== "notes" ? `<div class="mut" style="text-align:center;margin-top:8px">Список правок у вкладці «Правки».</div>` : ""}</div></div>
+      <div>${busy ? progCard(j, msg) : ""}
+      ${st === "final" ? `<div class="card glass" style="margin-bottom:12px"><h3>Ролик готовий</h3><div class="mut">${esc(j.message || "Фінальна версія на сторінці; файл і плани також у чаті.")}</div><div class="row" style="margin-top:10px"><button class="btn ghost sm" data-rtab="pub">Обкладинка й підпис</button></div></div>` : ""}
+      ${timeline(j, notes, busy)}<div class="chips" role="tablist">${(() => { const w = checks(j, notes).filter(c => c.lv === "warn").length; return RTABS.map(t => `<button class="chip" role="tab" data-rtab="${t[0]}" aria-pressed="${S.rTab === t[0]}">${t[1]}${t[0] === "notes" && fresh.length ? " · " + fresh.length : ""}${t[0] === "chk" && w ? " · ⚠ " + w : ""}</button>`).join(""); })()}</div>
+      <div class="card glass">${reviewTab(j, notes, busy)}</div></div></div>${S.confirm && fresh.length && !busy ? confirmBox(j, notes) : ""}`;
+  }
+  if (st === "draft") return `<div class="card glass"><h3>Відео збережено на сторінці</h3><div class="mut">Лишилось передати його Claude.</div><div class="row" style="margin-top:12px"><button class="btn" data-act="sendJob" ${cap.comments && canWrite() ? "" : "disabled"}>Передати Claude</button></div></div>`;
+  return progCard(j, msg);
+}
+
+/* ---------- views ---------- */
+const VIEWS = [
+  { id: "editor", name: "Відеомонтаж", cnt: () => { const n = live.jobs.filter(j => shelf(j) === "mine").length; return n ? n : ""; } },
+];
+const CTABS = [["ideas", "Ідеї"], ["plan", "Контент-план"], ["scripts", "Сценарії"], ["hooks", "Хуки"]];
+const ctabs = id => `<div class="chips" role="tablist">${CTABS.map(t => `<button class="chip" role="tab" data-go="${t[0]}" aria-pressed="${t[0] === id}">${t[1]}${t[0] === "plan" && live.plan.filter(p => p.date >= todayIso && p.status !== "posted").length ? " · " + live.plan.filter(p => p.date >= todayIso && p.status !== "posted").length : ""}</button>`).join("")}</div>`;
+const PFMT = ["Рілс", "Карусель", "Пост", "Сторіз", "Threads", "Telegram"], PSTAT = [["idea", "ідея"], ["text", "текст готовий"], ["made", "знято чи зверстано"], ["posted", "опубліковано"]], PST = Object.fromEntries(PSTAT);
+const SFMT = ["Карусель", "Пост", "Сторіз", "Обкладинка рілса"];
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "посилання"; } };
+const dayName = d => { const x = new Date(d + "T12:00:00"); return isNaN(x) ? d : x.toLocaleDateString("uk-UA", { weekday: "short", day: "numeric", month: "long" }); };
+function parseSlides(t) { const out = []; let cur = null; String(t || "").split("\n").forEach(l => { if (/^\s*[СC]\d+\s*$/i.test(l)) { cur = []; out.push(cur); } else if (cur) cur.push(l); else if (l.trim()) { cur = [l]; out.push(cur); } }); return out.map(x => x.join("\n").trim()).filter(Boolean); }
+const dsgUrl = u => /^https:\/\/claude\.ai\/[A-Za-z0-9/_-]+$/.test(String(u || "")) ? u : "";
+function designBlock() {
+  const d = live.decks.find(x => x.id === S.deck), z = (d && d.design) || {}, can = cap.comments && canWrite() ? "" : "disabled", url = dsgUrl(z.url), pv = (Array.isArray(z.previews) ? z.previews : []).filter(blob);
+  const again = F("slText").trim() !== String((d && d.text) || "").trim();
+  if (z.status === "requested" || z.status === "working") return `<div class="mut">${esc(z.message || "Claude збирає макет на полотні Design у твоїй дизайн-системі й перевіряє його. Сторінку можна закрити.")}</div><div class="prog" style="margin:10px 0"><i style="width:${Math.min(100, Math.max(6, +z.progress || 6))}%"></i></div><div class="row"><button class="btn ghost sm" data-act="buildDeck" ${can}>Нагадати Claude</button></div>`;
+  if (z.status === "ready" && url) return `<div class="row" style="margin-bottom:10px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">Відкрити в Design ↗</a><button class="btn ghost" data-act="buildDeck" ${can}>${again ? "Зібрати заново з новими текстами" : "Зібрати заново"}</button></div>
+    ${z.message ? `<div class="mut" style="margin-bottom:8px">${esc(z.message)}</div>` : ""}${again ? `<p class="note" style="margin:0 0 10px">Тексти змінились після цього макета.</p>` : ""}
+    ${pv.length ? `<div class="slds">${pv.map((id, i) => `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="Слайд ${i + 1}: відкрити в Design"><img src="${blob(id)}" alt="Слайд ${i + 1}" loading="lazy" style="width:100%;border-radius:12px;display:block"></a>`).join("")}</div>` : ""}
+    <div id="dsg-slot" data-url="${esc(url)}"></div><p class="mut" style="margin:8px 0 0">Правити макет можна просто на полотні Design. Посилання: <a class="lnk" href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>`;
+  return `${z.status === "blocked" ? `<p class="note" style="margin:0 0 10px">${esc(z.message || "Зібрати макет не вийшло.")}</p>` : ""}<div class="mut" style="margin-bottom:10px">Claude збере справжній макет на полотні Design у твоїй дизайн-системі. Тут з'являться картинки слайдів і посилання, яке відкриває полотно.</div>
+    <div class="row"><button class="btn" data-act="buildDeck" ${can}>Тексти готові, зібрати макет у Design</button></div>${cap.comments === null ? `<p class="note">З цього вікна не вдається покликати Claude. Відкрий студію на claude.ai під своїм акаунтом.</p>` : ""}<p class="mut" style="margin:8px 0 0">Натиснувши, ти погоджуєш саме ці тексти слайдів.</p>`;
+}
+let dsg = { el: null, url: "", h: null };
+function mountDesign() {
+  const slot = $("#dsg-slot");
+  if (!slot) { if (dsg.h) { try { dsg.h.remove(); } catch (e) {} } dsg = { el: null, url: "", h: null }; return; }
+  const url = slot.dataset.url;
+  if (dsg.el && dsg.url === url) return void slot.replaceWith(dsg.el);
+  if (dsg.h) { try { dsg.h.remove(); } catch (e) {} }
+  if (!cap.embed || !cap.embed.render) { dsg = { el: null, url: "", h: null }; return; }
+  const el = document.createElement("div"); el.title = "Макет у Design"; el.style.cssText = "height:70vh;min-height:420px;margin-top:12px";
+  const a = document.createElement("a"); a.className = "lnk"; a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Відкрити макет у Design"; el.appendChild(a);
+  slot.replaceWith(el); dsg = { el, url, h: null };
+  const flat = st => { if (st === "blocked" || st === "fallback") { el.style.height = "auto"; el.style.minHeight = "0"; } };
+  cap.embed.render(el, { server: "Artifacts", tool: "render_artifact", input: { slug: url }, theme: "dark" }).then(h => { if (!h) return flat("fallback"); dsg.h = h; flat(h.status); if (h.onStatus) h.onStatus(x => flat(x && x.status)); }).catch(() => flat("fallback"));
+}
+function slidePrev() {
+  const fmt = F("slFmt") || "Карусель", sl = parseSlides(F("slText")), n = sl.length;
+  if (!n) return `<div class="mut">Тут з'явиться чорновий вигляд, щойно будуть тексти.</div>`;
+  return `<div class="slds">${sl.map((t, i) => { const ls = t.split("\n").filter(x => x.trim()), w = words(t).length, lim = fmt === "Сторіз" ? 30 : i === 0 ? 14 : 40; return `<div class="sld ${i === 0 || (n > 2 && i === n - 1) ? "dk" : ""} ${fmt === "Сторіз" ? "st" : ""}"><span class="sn">${i + 1}/${n}</span><b>${esc(ls[0] || "")}</b>${ls.slice(1).map(l => `<p>${esc(l)}</p>`).join("")}${w > lim ? `<span class="sw2">⚠ ${w} сл.</span>` : ""}</div>`; }).join("")}</div>`;
+}
+function head(id, title, lead) {
+  const v = VIEWS.find(x => x.id === id);
+  return `<div class="head"><div>${v.group ? `<div class="crumb">${v.group} · <b>${v.name}</b></div>` : ""}<h1>${title}</h1>${lead ? `<p class="lead">${lead}</p>` : ""}</div></div>`;
+}
+function itemHtml(c) {
+  return `<div class="item"><div class="row"><span class="tag fill">${esc(KIND[c.kind] || c.kind)}</span><span class="tag">${esc(c.plat)}</span>${c.status ? `<span class="mut">${esc(c.status)}</span>` : ""}</div><div style="font-weight:600;margin-top:6px">${esc(cut(c.topic, 260))}</div>${c.angle ? `<div class="mut">${esc(cut(c.angle, 200))}</div>` : ""}</div>`;
+}
+function scriptCard(s) {
+  return `<div class="card glass"><div class="row sp"><div class="row"><span class="tag fill">${esc(s.day)}</span>${s.word ? `<span class="tag">${esc(s.word)}</span>` : ""}<span class="tag">${STATUS[s.status]}</span></div>
+    <div class="row"><button class="btn ghost sm" data-copy="${esc(s.id)}">Скопіювати</button></div></div>
+    <div class="hook">${esc(s.hook || cut(s.body, 90))}</div><div class="mut">${esc(s.goal)}</div>
+    <details><summary>Показати сценарій</summary><pre class="script">${esc(s.body)}</pre></details>
+    <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-tojob="s:${esc(s.id)}">До монтажу</button>${s.status !== "filmed" ? `<button class="btn sm" data-status="${esc(s.id)}" data-to="filmed" ${canWrite() ? "" : "disabled"}>Позначити «знято»</button>` : `<button class="btn ghost sm" data-status="${esc(s.id)}" data-to="approved" ${canWrite() ? "" : "disabled"}>Повернути в «не знято»</button>`}
+    ${!s.base && s.status === "draft" ? `<button class="btn ghost sm" data-status="${esc(s.id)}" data-to="approved" ${canWrite() ? "" : "disabled"}>Погодити</button>` : ""}
+    <button class="btn ghost sm" data-hooktest="${esc(s.id)}">Тест хуків</button>
+    ${!s.base ? `<button class="btn ghost sm" data-del="scripts/${esc(s.id)}">Видалити</button>` : ""}</div></div>`;
+}
+
+const R = {
+  editor() {
+    const tabs = "";
+    const job = live.jobs.find(j => j.id === S.job);
+    if (!job) {
+      const form = S.newJob || !live.jobs.length;
+      return head("editor", "Студія монтажу", "Додай відео, і Claude змонтує його у фоні. Усе погоджуєш тут, на сторінці.") + tabs + (form ? newJobForm() : `<div class="row" style="margin-bottom:6px"><button class="btn" data-newjob="1">＋ Нове відео</button></div>`) + jobList() + wakeNote() + saveNote();
+    }
+    const title = S.rename ? `<div class="row" style="margin:0 0 14px"><input class="field" id="f-rename" data-f="rename" value="${esc(F("rename"))}" aria-label="Назва ролика" style="max-width:420px"><button class="btn sm" data-act="saveName">Зберегти</button><button class="btn ghost sm" data-act="cancelName">Скасувати</button></div>` : "";
+    return head("editor", esc(job.name || "Ролик"), "") + `<div class="row" style="margin:-8px 0 14px"><button class="btn ghost sm" data-job="">← Усі ролики</button>${S.rename ? "" : `<button class="btn ghost sm" data-act="rename">Перейменувати</button>`}<button class="btn ghost sm" data-del="jobs/${esc(job.id)}">Видалити</button></div>` + title + stageBar(job) + jobBody(job) + wakeNote() + saveNote();
+  },
+};
+
+/* ---------- render ---------- */
+function current() { const h = location.hash.slice(1); return R[h] ? h : "editor"; }
+let pending = false;
+function typing() { const a = document.activeElement, v = $("#player"); return (a && $("#main").contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || (v && !v.paused && !v.ended); }
+function render(force) {
+  if (!force && typing()) { pending = true; return; }
+  pending = false;
+  const id = current();
+  const par = (VIEWS.find(v => v.id === id) || {}).parent;
+  $("#nav").innerHTML = VIEWS.filter(v => !v.hidden).map(v => v.sep ? `<div class="sep">${v.sep}</div>` : `<button data-go="${v.id}" ${v.id === id || v.id === par ? 'aria-current="page"' : ""}><span class="dot"></span>${v.name}${v.cnt && v.cnt() !== "" ? `<span class="cnt">${v.cnt()}</span>` : ""}</button>`).join("");
+  const oldV = $("#player");
+  $("#view").innerHTML = R[id]();
+  const newV = $("#player"); if (oldV && newV && oldV.getAttribute("src") === newV.getAttribute("src")) newV.replaceWith(oldV);
+  tick(); mountDesign(); pipCheck();
+  document.title = "Моя студія · " + VIEWS.find(v => v.id === id).name;
+  document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeSet === document.body.dataset.theme));
+}
+function tick() { const v = $("#player"); if (!v) return; S.at = isFinite(v.currentTime) ? v.currentTime : 0; const h = $("#tlhead"); if (h && v.duration) h.style.left = Math.min(100, S.at / v.duration * 100) + "%"; const t = tcx(S.at); document.querySelectorAll("[data-here]").forEach(e => { e.textContent = t; }); }
+function subGate() { const a = $("#b-approve"); if (!a) return; const n = [...document.querySelectorAll("[data-sub]")].filter(t => /[\[\]]/.test(t.value)).length, q = $("#b-nextq"), p = $("#doubt-note"), c = $("#n-doubt"); a.disabled = !!n || !(canWrite() && cap.comments); if (q) q.hidden = !n; if (p) p.hidden = !n; if (c) c.textContent = n; }
+let sfxA = null;
+async function moveFx(j, key, t, dir) {
+  if (!canWrite()) return toast("Збереження ще не готове");
+  const D = +j.duration || 0, cuts = Array.isArray(j.cuts) ? j.cuts : [], nw = live.notes.filter(n => n.job === j.id && isNew(n));
+  const near = (x, from) => { if (!cuts.length) return null; if (dir) { const o = cuts.map(c => +c.at).sort((a, b) => a - b), c = dir > 0 ? o.find(a => a > from + 0.05) : o.reverse().find(a => a < from - 0.05); return c == null ? null : cuts.find(q => +q.at === c); } return cuts.reduce((a, c) => Math.abs(+c.at - x) < Math.abs(+a.at - x) ? c : a); };
+  try {
+    if (key[0] === "n") { const n = nw.find(q => "n" + q.id === key); if (!n) return; const from = +n.t || 0;
+      if (n.kind === "transition") { const c = near(t, from); if (!c) return toast("Іншої склейки в цей бік немає"); await cap.db.doc("mnotes/" + n.id).update({ t: +c.at, effect: { ...(n.effect || {}), cut: c } }); }
+      else { const dur = (n.insert && +n.insert.dur) || (n.effect && +n.effect.duration) || 0, nt = Math.round(Math.min(Math.max(0, D - dur), Math.max(0, dir ? from + dir * (n.kind === "sound_add" ? 0.2 : 0.5) : t)) * 10) / 10; await cap.db.doc("mnotes/" + n.id).update({ t: nt }); }
+    } else if (key[0] === "s") { const sd = (j.sound || [])[+key.slice(1)]; if (!sd) return; const t0 = +sd.t || 0, old = nw.find(q => q.kind === "sound_move" && Math.abs(+q.from - t0) < 0.05), from = old ? +old.t : t0, nt = Math.round(Math.min(D, Math.max(0, dir ? from + dir * 0.2 : t)) * 10) / 10;
+      if (old) await cap.db.doc("mnotes/" + old.id).delete();
+      if (Math.abs(nt - t0) > 0.04) await note(j, { kind: "sound_move", t: nt, from: t0, sound: sd, text: "Пересунути звук «" + (sd.name || "звук") + "» з " + tcx(t0) + " на " + tcx(nt) });
+    } else if (key[0] === "f") { const f = (j.fx || [])[+key.slice(1)]; if (!f) return; const old = nw.find(q => q.kind === "fx_move" && Math.abs(+q.from - +f.t) < 0.05), from = old ? +old.t : +f.t || 0; let nt;
+      if (f.kind === "transition") { const c = near(t, from); if (!c) return toast("Іншої склейки в цей бік немає"); nt = +c.at; }
+      else nt = Math.round(Math.min(Math.max(0, D - (+f.dur || 0)), Math.max(0, dir ? from + dir * 0.5 : t)) * 10) / 10;
+      if (old) await cap.db.doc("mnotes/" + old.id).delete();
+      if (Math.abs(nt - (+f.t || 0)) > 0.04) await note(j, { kind: "fx_move", t: nt, from: +f.t || 0, fx: f, text: "Пересунути «" + (f.name || "ефект") + "» з " + tcx(f.t) + " на " + tcx(nt) });
+    }
+    toast("Пересунуто");
+  } catch (e) { toast("Не вдалося пересунути"); }
+  keepPlay();
+}
+let drag = null, dragDone = 0;
+document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest(".tli.tfx, .tli.tsnd"); if (!b || b.classList.contains("off")) return; const tl = $("#tlin"); if (!tl) return; drag = { b, key: b.dataset.tlsel, x: e.clientX, left: parseFloat(b.style.left) || 0, w: tl.getBoundingClientRect().width, moved: false }; });
+document.addEventListener("pointermove", e => { if (!drag) return; const dx = e.clientX - drag.x; if (!drag.moved && Math.abs(dx) < 5) return; drag.moved = true; drag.pct = Math.min(100, Math.max(0, drag.left + dx / drag.w * 100)); drag.b.style.left = drag.pct + "%";
+  if (drag.b.classList.contains("tsnd")) { const tl = $("#tlin"), D = +tl.dataset.d || 0, t = drag.pct / 100 * D, near = [...tl.querySelectorAll(".tli.tsnd")].some(o => o !== drag.b && !o.classList.contains("off") && Math.abs((parseFloat(o.style.left) || 0) / 100 * D - t) < 2.5); drag.b.classList.toggle("tw", near); const w = $("#tlwarn"); if (w) w.textContent = near ? "⚠ Тут звук ближче ніж 2,5 с до сусіднього" : ""; } });
+const endDrag = async () => { if (!drag) return; const d = drag; drag = null; if (!d.moved) return; dragDone = Date.now(); const j = curJob(); if (j) await moveFx(j, d.key, d.pct / 100 * (+j.duration || 0)); };
+document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
+function keepPlay() { const v = $("#player"), at = v ? v.currentTime : 0, playing = v && !v.paused; render(true); const nv = $("#player"); if (nv && nv !== v && at) { nv.currentTime = at; if (playing) nv.play().catch(() => {}); } }
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
+function copy(text, ok) { (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(ok), () => toast("Не вдалося скопіювати")); }
+async function write(fn, ok) { try { await fn(); ok && toast(ok); } catch (e) { toast(e && e.code === "quota_exceeded" ? "Сховище заповнене" : "Не збереглося. Спробуй ще раз"); } }
+
+/* ---------- prompts ---------- */
+function examples() { return D.scripts.slice(0, 3).map(s => "ПРИКЛАД (" + s.goal + ")\n" + s.body).join("\n\n"); }
+const RULES = "";
+
+const ACT = {
+  async startJob() {
+    const f = cap.file, drive = F("jbDrive").trim();
+    if (!f && !drive) return toast("Обери відео або встав посилання");
+    if (!f && !/^https:\/\/(drive|docs)\.google\.com\//.test(drive)) return toast("Потрібне посилання на файл у Google Drive");
+    const main = $("#main");
+    try { const can = await cap.comments.canSendToClaude(); if (can !== "available") return toast(can === "no_session" ? "Зараз немає сесії Claude, яка прийме запит. Відкрий чат студії й напиши «студія»" : "Покликати Claude з цього вікна не можна"); } catch (e) { return toast("Покликати Claude з цього вікна не можна"); }
+    let source;
+    if (f) {
+      if (!cap.assets) return toast("Завантаження файлів тут недоступне. Встав посилання на Drive");
+      const CH = 30 * 1048576, n = Math.ceil(f.size / CH), parts = [];
+      try {
+        for (let i = 0; i < n; i++) { cap.up = "Завантажую " + (n > 1 ? (i + 1) + " з " + n : "відео") + "…"; cap.upPct = Math.round(i / n * 100) + 3; render(true); const piece = n === 1 ? f : new File([f.slice(i * CH, (i + 1) * CH)], "part" + i + ".mp4", { type: f.type || "video/mp4" }); const up = await cap.assets.upload(piece); parts.push(up.id); }
+      } catch (e) { cap.up = ""; render(true); return toast(n > 1 ? "Великий файл не завантажився. Встав посилання на Drive" : "Файл не завантажився: " + cut((e && e.message) || "помилка", 80)); }
+      source = { kind: "asset", parts, bytes: f.size, fileName: f.name.slice(0, 120), type: f.type || "video/mp4" };
+    } else source = { kind: "drive", url: drive };
+    cap.up = "Передаю Claude…"; cap.upPct = 100; render(true);
+    let ref;
+    try {
+      ref = cap.db.collection("jobs").doc();
+      const fr = F("jbFrom"), pl = fr.startsWith("p:") ? live.plan.find(x => x.id === fr.slice(2)) : null, sc = fr.startsWith("s:") ? allScripts().find(x => x.id === fr.slice(2)) : null, from = pl ? { kind: "plan", id: pl.id, title: pl.topic || "" } : sc ? { kind: "script", id: sc.id, title: sc.hook || cut(sc.body, 80), script: String(sc.body || "").slice(0, 4000) } : null;
+      await ref.set({ name: F("jbName").trim() || (from ? cut(from.title, 60) : f ? f.name.replace(/\.[^.]+$/, "").slice(0, 60) : "Ролик"), notes: F("jbNotes").trim(), source, stage: "draft", createdAt: new Date().toISOString(), version: 0, ...(from ? { from } : {}) });
+      try { if (pl && (pl.status === "idea" || pl.status === "text" || !pl.status)) await cap.db.doc("plan/" + pl.id).update({ status: "made", job: ref.id }); if (sc) await (sc.base ? cap.db.doc("marks/" + sc.id).set({ status: "filmed" }) : cap.db.doc("scripts/" + sc.id).update({ status: "filmed" })); } catch (e) {}
+      S.job = ref.id; cap.file = null; cap.fileName = ""; F("jbDrive", ""); F("jbName", ""); F("jbNotes", ""); F("jbFrom", "");
+    } catch (e) { cap.up = ""; render(true); return toast("Не збереглося. Спробуй ще раз"); }
+    try {
+      const anchor = await cap.comments.anchorFor(main);
+      await cap.comments.sendToClaude({ anchor, text: WAKE("НОВЕ ВІДЕО", ref.id, NEWJOB(ref.id)) });
+      await ref.update({ stage: "requested" }); toast("Відео передано Claude");
+    } catch (e) { toast("Відео збережено. Натисни «Передати Claude»"); }
+    cap.up = ""; render(true);
+  },
+  async sendJob() { const j = curJob(); if (!j) return; await step(j, "НОВЕ ВІДЕО", { stage: "requested" }, NEWJOB(j.id)); },
+  askApply() { S.confirm = true; render(true); const b = $("#cf-back"); if (b) b.focus(); },
+  cancelApply() { S.confirm = false; keepPlay(); },
+  async undoLast() { const j = curJob(); if (!j) return; const nw = live.notes.filter(n => n.job === j.id && isNew(n)).sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")), n = nw[nw.length - 1]; if (!n) return; try { await cap.db.doc("mnotes/" + n.id).delete(); toast("Скасовано: " + cut(n.text, 60)); } catch (e) { toast("Не вдалося скасувати"); } keepPlay(); },
+  nextDoubt() { const ts = [...document.querySelectorAll("[data-sub]")].filter(t => /[\[\]]/.test(t.value)); if (!ts.length) return; S.doubtAt = (S.doubtAt + 1) % ts.length; const t = ts[S.doubtAt], m = /\[[^\]]*\]?|\]/.exec(t.value); t.focus(); if (m) t.setSelectionRange(m.index, m.index + m[0].length); t.scrollIntoView({ block: "center" }); },
+  async approveSubs() { const j = curJob(); if (!j) return; const ed = S.subEdit[jkey(j)] || {}; if ((j.subtitles || []).some((s, i) => /[\[\]]/.test(ed[i] ?? s.text))) return toast("Спершу прибери [дужки] із сумнівних місць"); const subs = (j.subtitles || []).map((s, i) => ({ ...s, text: (ed[i] ?? s.text).trim() })); await step(j, "СУБТИТРИ ПОГОДЖЕНО", { subtitles: subs, subsApprovedAt: new Date().toISOString(), stage: "subs_approved", message: "" }, "Власниця погодила на сторінці саме цей текст (jobs/" + j.id + ".subtitles). Запиши погодження (approve), якщо стиль (look) уже обрано й приклади стилів є, одразу монтуй; інакше зроби приклади усіх доступних стилів субтитрів на відео людини, поклади картинки в сховище й запиши styles + stage: styles."); },
+  async noSubs() { const j = curJob(); if (!j) return; await step(j, "БЕЗ СУБТИТРІВ", { noSubtitles: true, stage: "render_requested", message: "" }, "Власниця вирішила монтувати без субтитрів. Запиши це рішення й зроби першу версію."); },
+  async likePrev() { const j = curJob(), p = j && prevJob(j); if (!p) return; await step(j, "СТИЛЬ ОБРАНО: " + p.look + " · ЯК У РОЛИКУ " + p.id, { look: p.look, likeJob: p.id, ...(p.subLook ? { subLook: p.subLook } : {}), stage: "render_requested", message: "" }, "Зроби першу версію в стилі " + p.look + " за .user-profile/video-style.md (якщо є) і обраним стилем субтитрів." + LIKE(p) + " Поклади MP4 (до 30 МБ) у сховище й запиши video, version, stage: review."); },
+  async likePrevNote() { const j = curJob(), p = j && prevJob(j); if (!p) return; await replaceNote(j, "like", { kind: "like", from: p.id, look: p.look, t: null, text: "Зробити як у ролику «" + cut(p.name || "Ролик", 40) + "»: " + prevSum(p) }); S.rTab = "notes"; toast("Додано до правок"); render(true); },
+  coverFrame() { const j = curJob(), v = $("#player"); if (!j || !v) return; (S.coverT = S.coverT || {})[j.id] = Math.round(v.currentTime * 10) / 10; v.pause(); render(true); },
+  async askCover() { const j = curJob(); if (!j) return; const t = (S.coverT || {})[j.id], title = F("cvTitle_" + j.id).trim(); if (t == null) return toast("Спершу обери кадр кнопкою «Взяти цей кадр»"); if (!title) return toast("Напиши заголовок"); await step(j, "ОБКЛАДИНКА", { cover: { status: "requested", t, title, at: new Date().toISOString() } }, "Візьми кадр на " + t + " с з останньої версії без субтитрів (чистий кадр із джерела на цьому моменті), збери обкладинку рілса в Design за .user-profile/video-style.md (якщо є) і обраним стилем субтитрів і дизайн-системою із заголовком із поля cover.title (текст не змінюй). Запиши cover: {status: ready, img: <asset id прев'ю>, url: <посилання на макет>, t, title}. Стадію ролика (stage) не змінюй."); },
+  async askCaption() { const j = curJob(); if (!j) return; const wish = F("cpWish_" + j.id).trim(); F("cp_" + j.id, ""); await step(j, "ПІДПИС", { caption: { status: "requested", wish, at: new Date().toISOString() } }, "Напиши підпис до цього рілсаголосом людини (.user-profile/voice.md) із погодженого тексту ролика; спершу обов'язкове завантаження контексту, перед записом вичитка copy-editing і ig-human; фактів, цифр і цін не вигадуй. Побажання в caption.wish. Запиши caption: {status: ready, text}. Стадію ролика (stage) не змінюй і нічого не публікуй."); },
+  async saveCaption() { const j = curJob(); if (!j || !j.caption) return; const text = F("cp_" + j.id) || j.caption.text || ""; await write(() => cap.db.doc("jobs/" + j.id).update({ caption: { ...j.caption, text, edited: true } }), "Підпис збережено"); },
+  copyCaption() { const j = curJob(); if (!j || !j.caption) return; copy(F("cp_" + j.id) || j.caption.text || "", "Підпис скопійовано"); },
+  async pickStyle() { const j = curJob(); if (!j || !S.pick) return; await step(j, "СТИЛЬ ОБРАНО: " + S.pick, { look: S.pick, stage: "render_requested", message: "" }, "Зроби першу версію в стилі " + S.pick + " за .user-profile/video-style.md (якщо є) і обраним стилем субтитрів, поклади MP4 (до 30 МБ) у сховище й запиши video, version, stage: review."); S.pick = ""; },
+  rename() { const j = curJob(); if (!j) return; S.rename = true; F("rename", j.name || ""); render(true); const i = $("#f-rename"); i && i.focus(); },
+  cancelName() { S.rename = false; render(true); },
+  async saveName() { const j = curJob(), n = F("rename").trim(); if (!j || !n) return toast("Напиши назву"); await write(() => cap.db.doc("jobs/" + j.id).update({ name: n.slice(0, 80), named: true }), "Назву збережено"); S.rename = false; render(true); },
+  async addSubEdits() {
+    const j = curJob(); if (!j) return; const k = jkey(j), subs = j.subtitles || [], me = S.markEdit[k] || {}, te = S.txtEdit[k] || {}, be = S.brkEdit[k] || {}, de = S.dropEdit[k] || {}; let n = 0;
+    for (const i of Object.keys(de)) { if (!subs[i]) continue; await note(j, { kind: "drop", seg: +i, drop: !!de[i], t: subs[i].start, text: (de[i] ? "Вирізати фразу цілком, разом із голосом: «" : "Повернути фразу: «") + subs[i].text + "»" }); n++; }
+    for (const i of Object.keys(be)) { if (!subs[i] || te[i] !== undefined) continue; const ls = linesOf(words(subs[i].text), be[i]).map(l => l.map(o => o.w).join(" ")); await note(j, { kind: "breaks", seg: +i, breaks: be[i], lines: ls, t: subs[i].start, text: "Рядки: " + ls.join(" / ") }); n++; }
+    for (const i of Object.keys(te)) { const now = te[i].trim(), was = (subs[i] || {}).text; if (!now || now === was) continue; await note(j, { kind: "text", seg: +i, was, now, t: subs[i].start, text: "Текст субтитра: «" + was + "» → «" + now + "»" }); n++; }
+    const bySeg = {}; for (const id of Object.keys(me)) { const [s, w] = id.split(":").map(Number); if (te[s] !== undefined) continue; (bySeg[s] = bySeg[s] || []).push([w, me[id]]); }
+    for (const s of Object.keys(bySeg)) { const ws = words(subs[s].text); const on = bySeg[s].filter(x => x[1] === "accent").map(x => ws[x[0]]), off = bySeg[s].filter(x => x[1] === "normal").map(x => ws[x[0]]); await note(j, { kind: "mark", seg: +s, marks: Object.fromEntries(bySeg[s].map(x => [s + ":" + x[0], x[1]])), t: subs[s].start, text: [on.length ? "Помаранчевим: " + on.join(", ") : "", off.length ? "Звичайним: " + off.join(", ") : ""].filter(Boolean).join(". ") }); n++; }
+    delete S.markEdit[k]; delete S.txtEdit[k]; delete S.brkEdit[k]; delete S.dropEdit[k]; S.rTab = "notes"; toast(n ? "Додано до правок: " + n : "Змін немає"); render(true);
+  },
+  async addStyle() { const j = curJob(); if (!j || !S.pick) return; const s = (j.styles || []).find(x => x.k === S.pick); await replaceNote(j, "style", { kind: "style", look: S.pick, t: null, text: "Змінити стиль субтитрів на " + S.pick + (s && s.name ? " «" + s.name + "»" : "") }); S.pick = ""; S.rTab = "notes"; toast("Додано до правок"); render(true); },
+  async addInsert() {
+    const j = curJob(), v = $("#player"), x = S.fx, url = F("fxUrl").trim(), f = cap.fxFile; if (!j) return;
+    if (!f && !url) return toast("Обери файл або встав посилання"); if (!f && !/^https:\/\//.test(url)) return toast("Посилання має починатися з https://");
+    if (!x.ok) return toast("Познач, що файл твій або є дозвіл"); if (f && f.size > 30 * 1048576) return toast("Файл більший за 30 МБ. Встав посилання");
+    const t = v && isFinite(v.currentTime) ? Math.round(v.currentTime * 10) / 10 : 0, MODE = { card: "карткою під субтитром", full: "на весь екран", pip: "у кутку" }; let asset = null;
+    if (f) { if (!cap.assets) return toast("Завантаження файлів тут недоступне. Встав посилання"); cap.fxUp = true; render(true); try { asset = (await cap.assets.upload(f)).id; } catch (e) { cap.fxUp = false; render(true); return toast("Файл не завантажився. Спробуй посилання"); } cap.fxUp = false; }
+    await note(j, { kind: "insert", t, insert: { asset, url: f ? "" : url, name: f ? f.name.slice(0, 80) : "", type: f ? f.type : "", mode: x.mode, dur: +x.dur, rights: true }, text: "Вставка " + MODE[x.mode] + ", " + x.dur.replace(".", ",") + " с: " + (f ? f.name.slice(0, 60) : cut(url, 70)) });
+    cap.fxFile = null; cap.fxName = ""; F("fxUrl", ""); x.ok = false; toast("Вставку додано до правок"); keepPlay();
+  },
+  async addBreak() { const j = curJob(), v = $("#player"), x = S.fx; if (!j) return; const t = v && isFinite(v.currentTime) ? Math.round(v.currentTime * 10) / 10 : 0, N = { circle: "я в колі", square: "я у квадраті", "bg-only": "лише фон з текстом" }, text = F("fxText").trim(); if (x.itype === "bg-only" && !text) return toast("Для фону потрібен текст"); await note(j, { kind: "break", t, effect: { type: x.itype, duration: +x.idur, text }, text: "Перебивка «" + N[x.itype] + "», " + x.idur.replace(".", ",") + " с" + (text ? ": " + text : "") }); F("fxText", ""); toast("Перебивку додано до правок"); keepPlay(); },
+  tryFx() { const x = S.fx;
+    if (x.kind === "gfx") { const type = GFX[x.gtype] ? x.gtype : "compare", p = gxParse(type); if (typeof p === "string") return toast(p); return fxTry({ type, dur: +(x.gdur || 3.5), params: p }); }
+    const type = TFX[x.ttx] ? x.ttx : "typewriter", T = TFX[type], it = { type, dur: +(x.tdur || 2) };
+    if (T.items) { it.items = F("txItems").split("\n").map(l => l.trim()).filter(Boolean).slice(0, 5); if (it.items.length < 2) return toast("Потрібно від 2 до 5 пунктів"); it.dur = Math.max(it.dur, it.items.length * 0.4 + 1); }
+    else { it.text = F("txText").trim(); it.text2 = F("txText2").trim(); if (!it.text || (T.text2 && !it.text2)) return toast("Впиши текст"); }
+    fxTry(it); },
+  async addTextFx() { const j = curJob(), v = $("#player"), x = S.fx; if (!j) return; const type = TFX[x.ttx] ? x.ttx : "typewriter", T = TFX[type], t = v && isFinite(v.currentTime) ? Math.round(v.currentTime * 10) / 10 : 0, e = { type, duration: +(x.tdur || 2) }; let sum;
+    if (T.items) { const it = F("txItems").split("\n").map(l => l.trim()).filter(Boolean); if (it.length < 2 || it.length > 5) return toast("Потрібно від 2 до 5 пунктів"); if (it.some(l => l.length > 24)) return toast("Пункт задовгий: до 24 знаків"); e.items = it; e.duration = Math.max(e.duration, +(it.length * 0.35 + 0.8).toFixed(1)); sum = it.join("; "); }
+    else { const a = F("txText").trim(), b = F("txText2").trim(); if (!a || (T.text2 && !b)) return toast("Впиши текст"); e.text = a; if (T.text2) e.text2 = b; sum = T.text2 ? a + " → " + b : a; }
+    await note(j, { kind: "text_fx", t, effect: e, text: "Напис «" + T.n + "», " + String(e.duration).replace(".", ",") + " с: " + sum }); F("txText", ""); F("txText2", ""); F("txItems", ""); toast("Напис додано до правок"); keepPlay(); },
+  async addGraphic() { const j = curJob(), v = $("#player"), x = S.fx; if (!j) return; const type = GFX[x.gtype] ? x.gtype : "compare", G = GFX[type], p = gxParse(type); if (typeof p === "string") return toast(p);
+    const t = v && isFinite(v.currentTime) ? Math.round(v.currentTime * 10) / 10 : 0, behind = G.behind === 2 || (G.behind === 1 && !!x.behind);
+    await note(j, { kind: "graphic", t, effect: { type, duration: +(x.gdur || 3.5), params: p, behind }, text: "Графіка «" + G.n + "»" + (behind ? " за спиною" : "") + ", " + String(x.gdur || "3.5").replace(".", ",") + " с: " + cut(gxSum(p), 80) }); G.f.forEach(f => F("gx_" + type + "_" + f.k, "")); toast("Графіку додано до правок"); keepPlay(); },
+  async addTrans() { const j = curJob(), x = S.fx, c = j && (j.cuts || [])[+x.tcut]; if (!c) return toast("Обери склейку"); const tr = TRN.find(t => t[0] === x.ttype) || TRN[1]; await note(j, { kind: "transition", t: c.at, effect: { type: tr[0], cut: c }, text: "Перехід «" + tr[1] + "» на склейці" }); toast("Перехід додано до правок"); },
+  async addLook() { const j = curJob(); if (!j) return; const e = { scale: "1", color: "#FFFFFF", accent: "#ffd23f", ...(j.subLook || {}), ...(S.lookEdit[j.id] || {}) }, nm = (l, v) => (l.find(c => c[0] === String(v).toUpperCase()) || l.find(c => c[0] === String(v)) || ["", v])[1]; await replaceNote(j, "sublook", { kind: "sublook", t: null, subLook: { scale: +e.scale, color: e.color, accent: e.accent }, text: "Субтитри: розмір «" + nm(SUB_SIZE, e.scale).toLowerCase() + "» (" + Math.round(e.scale * 100) + " %), текст " + nm(SUB_COL, e.color) + ", виділені слова " + nm(ACC_COL, e.accent) }); delete S.lookEdit[j.id]; S.rTab = "notes"; toast("Додано до правок"); keepPlay(); },
+  resetLook() { const j = curJob(); if (j) delete S.lookEdit[j.id]; keepPlay(); },
+  async cutHere() { const j = curJob(), v = $("#player"); if (!j || !v) return; const t = Math.round(v.currentTime * 10) / 10; await note(j, { kind: "cut", t, text: "Прибрати паузу тут" }); toast("Додано до правок"); },
+  async addNote() { return addNote(true); }, async addNoteAll() { return addNote(false); },
+  async applyNotes() { const j = curJob(); if (!j) return; S.confirm = false; const fresh = live.notes.filter(n => n.job === j.id && (n.status || "new") === "new"); if (!fresh.length) return; const ok = await step(j, "ВИПРАВ. Правок: " + fresh.length, { stage: "fix_requested", message: "" }, "Прочитай колекцію mnotes (job = " + j.id + ", status = sent; поле kind: text, mark, breaks, drop, style, sublook, pace, restore, cut, sound, sound_add, insert, break, transition, fx_remove, fx_move або звичайний текст), внеси все одним рендером, онови video і version, постав кожній правці done або blocked з коротким reply, stage: review.\n" + fresh.map(n => "• " + (n.t != null ? tc(n.t) : "загальне") + " — " + cut(n.text, 200)).join("\n")); if (ok) for (const n of fresh) { try { await cap.db.doc("mnotes/" + n.id).update({ status: "sent" }); } catch (e) {} } },
+  async finalize() { const j = curJob(); if (!j) return; await step(j, "ФІНАЛ (версія " + (j.version || 1) + ")", { stage: "final_requested", message: "" }, "Перевір відповідність погодженим субтитрам. Фінал збери з оригіналу (source), а не з копії для перегляду, у повній роздільності (crf 18); файл поділи на частини по 30 МБ, завантаж і запиши video_full {parts, bytes, version}; у video лиши легку копію для перегляду, stage: final. Надішли повний файл з Планом графіки й Планом звуку в чат."); },
+  async nudge() { const j = curJob(); if (!j) return; await step(j, "НАГАДУВАННЯ, етап " + j.stage, null, "Продовж роботу над цим роликом з поточного етапу."); },
+  async download() { const j = curJob(); if (!j || !cap.downloads) return; const full = fullOf(j), name = (j.name || "reel").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 50) + "-v" + (j.version || 1) + ".mp4"; try { toast("Готую файл…"); const got = []; for (const id of full ? full.parts : [j.video]) { const r = await fetch(blob(id)); if (!r.ok) throw new Error("part"); got.push(await r.blob()); } await cap.downloads.save({ filename: name, data: new Blob(got, { type: "video/mp4" }) }); } catch (e) { if (e && e.code === "declined") return; toast(full ? "Не вдалося зберегти повну якість. Спробуй ще раз або напиши в чаті «надішли фінал»" : "Не вдалося зберегти. Утримуй палець на відео й обери «Зберегти»"); } },
+  newVideo() { S.job = ""; S.newJob = true; S.rename = false; if (current() !== "editor") location.hash = "editor"; else render(true); scrollTo(0, 0); },
+};
+const WAKE = (what, id, todo) => "СТУДІЯ МОНТАЖУ · " + what + " · job " + id + "\nСторінка «Студія монтажу» (сховище цієї сторінки, документ jobs/" + id + "). Протокол: .claude/skills/montage-studio-page/references/protocol.md у репозиторії AI LAB. " + todo + " Стан і прогрес пиши в jobs/" + id + " (stage, message, progress); результат лишається на сторінці, не в чаті.";
+const NEWJOB = id => "Візьми джерело з поля source (asset: частини parts по черзі склеїти в один файл; drive: fetch-drive), зроби транскрипцію й запиши чернетку субтитрів у jobs/" + id + " (subtitles: [{start, end, text}], stage: subtitles). Якщо в роботі є поле from.script, це сценарій людини: звіряй із ним лише очевидні помилки розпізнавання, сказане не замінюй.";
+const curJob = () => live.jobs.find(j => j.id === S.job);
+async function note(j, o) { try { await cap.db.collection("mnotes").add({ job: j.id, status: "new", createdAt: new Date().toISOString(), ...o }); } catch (e) { toast("Не збереглося. Спробуй ще раз"); } }
+async function replaceNote(j, kind, o) { for (const n of live.notes.filter(n => n.job === j.id && n.kind === kind && (n.status || "new") === "new")) { try { await cap.db.doc("mnotes/" + n.id).delete(); } catch (e) {} } return note(j, o); }
+let stepping = false;
+async function step(j, what, patch, todo) {
+  if (!cap.comments || !canWrite()) return toast("Зараз не можна передати Claude"), false;
+  if (stepping) return false; stepping = true; setTimeout(() => { stepping = false; }, 2500); S.sentAt = Date.now();
+  try {
+    const can = await cap.comments.canSendToClaude();
+    if (can !== "available") return toast(can === "no_session" ? "Зараз немає сесії Claude, яка прийме запит. Відкрий чат студії й напиши «студія»" : "Покликати Claude з цього вікна не можна"), false;
+    const anchor = await cap.comments.anchorFor($("#main"));
+    await cap.comments.sendToClaude({ anchor, text: WAKE(what, j.id, todo) });
+    if (patch) await cap.db.doc("jobs/" + j.id).update(patch);
+    toast("Передано Claude"); render(true); return true;
+  } catch (e) { toast(e && e.code === "consent_required" ? "Дозволь сторінці писати Claude й натисни ще раз" : "Не вдалося передати Claude. Спробуй ще раз"); return false; }
+}
+async function addNote(withTime) {
+  const j = curJob(), text = F("note").trim(); if (!j) return; if (!text) return toast("Напиши, що змінити");
+  const v = $("#player"), t = withTime && v && isFinite(v.currentTime) ? Math.round(v.currentTime * 10) / 10 : null;
+  await write(() => cap.db.collection("mnotes").add({ job: j.id, t, text, status: "new", createdAt: new Date().toISOString() }), "Правку додано"); F("note", "");
+  const keep = v ? v.currentTime : 0; render(true); const nv = $("#player"); if (nv && keep) nv.currentTime = keep;
+}
+function task() {}
+
+/* ---------- events ---------- */
+let delArm = null;
+document.addEventListener("click", async e => {
+  if (Date.now() - dragDone < 400) return;
+  const b = e.target.closest("button");
+  if (!b) { const tl = e.target.closest("#tlin"), v = $("#player"); if (tl && v && v.duration) { const r = tl.getBoundingClientRect(); v.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * v.duration; if (S.tlSel) { S.tlSel = ""; keepPlay(); } } else if (e.target.classList && e.target.classList.contains("modal")) ACT.cancelApply(); return; }
+  const d = b.dataset;
+  if (d.themeSet) { document.body.dataset.theme = d.themeSet; try { localStorage.setItem("studio-theme", d.themeSet); } catch (x) {} return render(true); }
+  if (d.go) { if (current() !== d.go) location.hash = d.go; return; }
+  if (d.act) return ACT[d.act]();
+  if (d.task) return task(d.task, b);
+  if (d.copy) { const s = allScripts().find(x => x.id === d.copy); return s && copy(s.body, "Сценарій скопійовано"); }
+  if (d.edtab) { S.edTab = d.edtab; return render(true); }
+  if (d.job !== undefined && !d.act && !d.del) { S.job = d.job; S.pick = ""; S.rename = false; S.newJob = false; S.rTab = "notes"; S.tlSel = ""; try { localStorage.setItem("studio-job", d.job); } catch (x) {} if (current() !== "editor") location.hash = "editor"; else render(true); return scrollTo(0, 0); }
+  if (d.set) { const i = d.set.indexOf(":"); F(d.set.slice(0, i), d.set.slice(i + 1)); return render(true); }
+  if (d.toplan) { const i = allIdeas().find(x => x.id === d.toplan); if (i) { F("plTopic", cut(i.text, 200)); F("plUrl", i.url || ""); location.hash = "plan"; } return; }
+  if (d.tojob) { F("jbFrom", d.tojob); S.job = ""; S.newJob = true; if (location.hash === "#editor") render(true); else location.hash = "editor"; return; }
+  if (d.jobcover) { const j = live.jobs.find(x => x.id === d.jobcover); if (j) { F("slTopic", (j.from && j.from.title) || j.name || ""); F("slFmt", "Обкладинка рілса"); S.slFmt = "Обкладинка рілса"; S.deck = ""; location.hash = "slides"; } return; }
+  if (d.plscript) { const p = live.plan.find(x => x.id === d.plscript); if (p) { F("scStory", p.topic); location.hash = "scripts"; } return; }
+  if (d.plslides) { const p = live.plan.find(x => x.id === d.plslides); if (p) { F("slTopic", p.topic); F("slFmt", p.fmt); location.hash = "slides"; } return; }
+  if (d.deck) { const k = live.decks.find(x => x.id === d.deck); if (k) { S.deck = k.id; F("slFmt", k.fmt || "Карусель"); F("slCnt", k.cnt || "7"); F("slTopic", k.topic || ""); F("slIdea", k.idea || ""); F("slWord", k.word || ""); F("slText", k.text || ""); render(true); scrollTo(0, 0); } return; }
+  if (d.newjob) { S.newJob = d.newjob === "1"; return render(true); }
+  if (d.sug) { const [op, i] = d.sug.split(":"), j = curJob(), c = SUG[+i]; S.sugOpen = true;
+    if (op === "show") { S.sugShown = true; return keepPlay(); }
+    if (!c || !j) return;
+    if (op === "see") return fxTry({ ...c }, c.at - 0.3);
+    if (op === "no") { (S.sugOff = S.sugOff || []).push(c.id); return keepPlay(); }
+    const dur = String(c.dur).replace(".", ",");
+    if (c.params) note(j, { kind: "graphic", t: c.at, effect: { type: c.type, duration: c.dur, params: c.params, behind: false }, text: "Графіка «" + fxName(c.type) + "», " + dur + " с: " + cut(gxSum(c.params), 80) });
+    else note(j, { kind: "text_fx", t: c.at, effect: { type: c.type, duration: c.dur, text: c.text, text2: c.text2 }, text: "Напис «" + fxName(c.type) + "», " + dur + " с: " + c.text + " → " + c.text2 });
+    toast("Додано до правок"); return keepPlay(); }
+  if (d.fx) { const [k, val] = d.fx.split(":"); S.fx[k] = val; if (d.seek) { const v = $("#player"); if (v) v.currentTime = +d.seek; } return keepPlay(); }
+  if (d.sl) { const j = curJob(); if (!j) return; const i = d.sl.indexOf(":"); (S.lookEdit[j.id] = S.lookEdit[j.id] || {})[d.sl.slice(0, i)] = d.sl.slice(i + 1); return keepPlay(); }
+  if (d.tlsel) { S.tlSel = S.tlSel === d.tlsel ? "" : d.tlsel; const v = $("#player"); if (v && d.at) v.currentTime = +d.at; return keepPlay(); }
+  if (d.rtab) { S.rTab = d.rtab; S.pick = ""; if (d.at) { const v = $("#player"); if (v) v.currentTime = +d.at; } return keepPlay(); }
+  if (d.fxmove) { const j = curJob(); if (!j || !S.tlSel) return; return d.fxmove === "here" ? moveFx(j, S.tlSel, here()) : moveFx(j, S.tlSel, 0, +d.fxmove); }
+  if (d.totrans) { S.fx.tcut = d.totrans; S.fx.kind = "trans"; S.rTab = "fx"; return keepPlay(); }
+  if (d.submode) { S.subMode = d.submode; return keepPlay(); }
+  if (d.brk) { const j = curJob(); if (!j) return; const [i, x] = d.brk.split(":").map(Number); if (!x) return toast("Перше слово вже починає рядок"); const k = jkey(j), be = S.brkEdit[k] = S.brkEdit[k] || {}, base = ((j.breaks || {})[i] || []).slice().sort((a, c) => a - c), cur = (be[i] ?? base).slice(), p = cur.indexOf(x); if (p >= 0) cur.splice(p, 1); else cur.push(x); cur.sort((a, c) => a - c); if (cur.join() === base.join()) delete be[i]; else be[i] = cur; return keepPlay(); }
+  if (d.drop) { const j = curJob(); if (!j) return; const k = jkey(j), de = S.dropEdit[k] = S.dropEdit[k] || {}, base = (j.dropped || []).includes(+d.drop), cur = de[d.drop] ?? base; if (!cur === base) delete de[d.drop]; else de[d.drop] = !cur; return keepPlay(); }
+  if (d.sndv) { const [gid, k] = d.sndv.split(":"), g = (live.sfxg || []).find(q => q.id === gid); S.sndPick = d.sndv; S.sndOpen = gid; sndPlay(g, +k); document.querySelectorAll("[data-sndv]").forEach(b => b.setAttribute("aria-pressed", b.dataset.sndv === d.sndv)); const ab = document.querySelector(`[data-sndaddg="${gid}"]`); if (ab) ab.firstChild.textContent = "＋ №" + k + " на "; return; }
+  if (d.sndaddg) { const j = curJob(), g = (live.sfxg || []).find(q => q.id === d.sndaddg), pk = String(S.sndPick || "").split(":"); if (!j || !g) return; if (pk[0] !== g.id) return toast("Спершу послухай і обери варіант"); const k = +pk[1] || 1, t = here(), near = sndList(j, live.notes.filter(n => n.job === j.id)).filter(q => !q.off).some(q => Math.abs(q.t - t) < 2.5), nm = g.name + (g.n > 1 ? " №" + k : ""); S.sndOpen = g.id; await note(j, { kind: "sound_add", t, sound: { id: g.id + "-" + String(k).padStart(2, "0"), group: g.id, name: nm, level: g.level }, text: "Додати звук «" + nm + "»" + (LVL[g.level] ? " (" + LVL[g.level] + ")" : "") }); toast(near ? "Додано. Поруч уже є інший звук: глянь «Перевірки»" : "Звук додано до правок"); return keepPlay(); }
+  if (d.sndplay) { const x = (live.sfx || []).find(q => q.id === d.sndplay); if (!x || !blob(x.asset)) return toast("Прослухати зараз не вийде"); try { if (sfxA) sfxA.pause(); sfxA = new Audio(blob(x.asset)); await sfxA.play(); } catch (err) { toast("Не вдалося відтворити звук"); } return; }
+  if (d.sndadd) { const j = curJob(), x = (live.sfx || []).find(q => q.id === d.sndadd); if (!j || !x) return; const t = here(), near = sndList(j, live.notes.filter(n => n.job === j.id)).filter(q => !q.off).some(q => Math.abs(q.t - t) < 2.5); await note(j, { kind: "sound_add", t, sound: { id: x.id, group: x.group || x.id, name: x.name, level: x.level }, text: "Додати звук «" + x.name + "»" + (LVL[x.level] ? " (" + LVL[x.level] + ")" : "") }); toast(near ? "Додано. Поруч уже є інший звук: глянь «Перевірки»" : "Звук додано до правок"); return keepPlay(); }
+  if (d.fxoff) { const j = curJob(), f = j && (j.fx || [])[d.fxoff]; if (!f) return; await note(j, { kind: "fx_remove", t: f.t, fx: f, text: "Прибрати: " + (f.name || "ефект") }); toast("Додано до правок"); return keepPlay(); }
+  if (d.ver) { const j = curJob(); if (!j) return; const v = $("#player"), at = v ? v.currentTime : 0; const pl = v && !v.paused; S.viewVer[j.id] = +d.ver; render(true); const nv = $("#player"); if (nv) { const go = () => { if (at) nv.currentTime = at; if (pl) nv.play().catch(() => {}); }; nv.readyState >= 1 ? go() : nv.addEventListener("loadedmetadata", go, { once: true }); } return; }
+  if (d.word) { const j = curJob(); if (!j) return; const k = jkey(j), me = S.markEdit[k] = S.markEdit[k] || {}, base = (j.marks || {})[d.word] || "normal", cur = me[d.word] ?? base, nx = cur === "accent" ? "normal" : "accent"; if (nx === base) delete me[d.word]; else me[d.word] = nx; return keepPlay(); }
+  if (d.txtopen) { const j = curJob(); if (!j) return; (S.txtEdit[jkey(j)] = S.txtEdit[jkey(j)] || {})[d.txtopen] = j.subtitles[d.txtopen].text; render(true); const a = $(`[data-txt="${d.txtopen}"]`); return a && a.focus(); }
+  if (d.txtclose) { const j = curJob(); if (j && S.txtEdit[jkey(j)]) delete S.txtEdit[jkey(j)][d.txtclose]; return render(true); }
+  if (d.pace) { const j = curJob(); if (!j) return; await replaceNote(j, "pace", { kind: "pace", pace: d.pace, t: null, text: d.pace === "tighter" ? "Темп: щільніше (прибрати паузи між фразами, що лишились)" : "Темп: більше повітря (повернути трохи пауз)" }); return toast("Додано до правок"); }
+  if (d.restore) { const j = curJob(), c = j && (j.cuts || [])[d.restore]; if (!c) return; await note(j, { kind: "restore", cut: c, t: c.at, text: "Повернути вирізане (" + (c.reason || "пауза") + ", " + (+c.len || 0).toFixed(1) + " с)" }); toast("Додано до правок"); return keepPlay(); }
+  if (d.cutkept) { const j = curJob(), c = j && (j.kept || [])[d.cutkept]; if (!c) return; await note(j, { kind: "cut", t: c.at, text: "Прибрати паузу (" + (+c.len || 0).toFixed(1) + " с)" }); return toast("Додано до правок"); }
+  if (d.sndoff) { const j = curJob(), s = j && (j.sound || [])[d.sndoff]; if (!s) return; await note(j, { kind: "sound", t: s.t, text: "Прибрати звук: " + (s.name || "") }); toast("Додано до правок"); return keepPlay(); }
+  if (d.pick) { S.pick = d.pick; return render(true); }
+  if (d.seek) { const v = $("#player"); if (v) { v.currentTime = +d.seek; v.play().catch(() => {}); } return; }
+  if (d.look) { S.look = d.look; return render(true); }
+  if (d.cliptype) { S.clipType = d.cliptype; return render(true); }
+  if (d.kind) { S.calKind = d.kind; return render(true); }
+  if (d.day) { S.day = +d.day; render(true); const t = $(`[data-day="${S.day}"]`); return t && t.focus({ preventScroll: true }); }
+  if (d.mon) { const [y, m] = S.ym.split("-").map(Number), nd = new Date(y, m - 1 + +d.mon, 1); S.ym = iso(nd).slice(0, 7); S.day = null; return render(true); }
+  if (d.toscript) { const i = allIdeas().find(x => x.id === d.toscript); if (i) { F("scStory", i.text); location.hash = "scripts"; } return; }
+  if (d.hooktest) { F("hkScript", d.hooktest); location.hash = "hooks"; return; }
+  if (!canWrite()) return toast("Збереження ще не готове");
+  if (d.pstat) { const p = live.plan.find(x => x.id === d.pstat); if (!p) return; const i = PSTAT.findIndex(x => x[0] === (p.status || "idea")), nx = PSTAT[(i + 1) % PSTAT.length][0]; await write(() => cap.db.doc("plan/" + p.id).update({ status: nx })); return render(true); }
+  if (d.used) { const i = allIdeas().find(x => x.id === d.used); if (!i) return; await write(() => i.base ? cap.db.doc("marks/" + i.id).set({ status: i.used ? "open" : "used" }) : cap.db.doc("ideas/" + i.id).update({ used: !i.used })); return; }
+  if (d.status) { const s = allScripts().find(x => x.id === d.status); if (!s) return; await write(() => s.base ? cap.db.doc("marks/" + s.id).set({ status: d.to }) : cap.db.doc("scripts/" + s.id).update({ status: d.to }), d.to === "filmed" ? "Позначено як знято" : "Оновлено"); return; }
+  if (d.del) { if (delArm !== d.del) { delArm = d.del; b.textContent = "Точно видалити?"; setTimeout(() => { if (delArm === d.del) { delArm = null; render(); } }, 4000); return; } delArm = null; await write(() => cap.db.doc(d.del).delete(), "Видалено"); return; }
+});
+document.addEventListener("input", e => { const t = e.target; if (t.dataset && t.dataset.sub !== undefined && curJob()) { const k = jkey(curJob()); (S.subEdit[k] = S.subEdit[k] || {})[t.dataset.sub] = t.value; subGate(); return; } if (t.dataset && t.dataset.txt !== undefined && curJob()) { const k = jkey(curJob()); (S.txtEdit[k] = S.txtEdit[k] || {})[t.dataset.txt] = t.value; return; } if (t.dataset && t.dataset.f) { S.forms[t.dataset.f] = t.value; if (t.dataset.f === "slText") { const pv = $("#sl-prev"); if (pv) pv.innerHTML = slidePrev(); } } });
+document.addEventListener("change", async e => {
+  const t = e.target; if (t.id === "f-sl-from") { const v = t.value; if (v.startsWith("i:")) { const i = allIdeas().find(x => x.id === v.slice(2)); if (i) { F("slTopic", cut(i.text, 120)); F("slIdea", i.text); } } else if (v.startsWith("s:")) { const x = allScripts().find(q => q.id === v.slice(2)); if (x) { F("slTopic", cut(x.hook || x.body, 120)); F("slIdea", x.body); } } return render(true); }
+  if (t.dataset && t.dataset.fxok !== undefined) { S.fx.ok = t.checked; return; } if (t.dataset.gxbehind !== undefined) { S.fx.behind = t.checked; return; } if (t.id === "f-fxfile") { const f = t.files && t.files[0]; cap.fxFile = f || null; cap.fxName = f ? f.name + " · " + (f.size / 1048576).toFixed(1) + " МБ" : ""; const h = $("#fxhint"); if (h) h.textContent = cap.fxName || "до 30 МБ"; return; } if (t.id === "f-file") { const f = t.files && t.files[0]; cap.file = f || null; cap.fileName = f ? f.name : ""; cap.fileSize = f ? f.size : 0; const h = $("#filehint"); if (h) h.textContent = f ? f.name + " · " + (f.size / 1048576).toFixed(0) + " МБ" : "з телефона чи комп'ютера"; return; } if (!t.dataset || !t.dataset.hk || !canWrite()) return;
+  const h = live.hooks.find(x => x.id === t.dataset.hk); if (!h) return;
+  const vs = (h.variants || []).map(v => ({ ...v })); const i = +t.dataset.i;
+  vs[i][t.dataset.k] = t.dataset.k === "views" ? (t.value.trim() === "" ? "" : Math.max(0, parseInt(t.value.replace(/\D/g, ""), 10) || 0)) : t.value;
+  await write(() => cap.db.doc("hooks/" + h.id).update({ variants: vs }));
+});
+document.addEventListener("focusout", () => setTimeout(() => { if (pending && !typing()) render(); }, 0));
+document.addEventListener("pause", () => { if (pending) render(); }, true);
+["timeupdate", "seeked", "loadedmetadata"].forEach(n => document.addEventListener(n, tick, true));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.confirm) ACT.cancelApply(); });
+addEventListener("hashchange", () => { render(true); $("#main").focus({ preventScroll: true }); scrollTo(0, 0); });
+addEventListener("claude:export", e => { try { e.detail.setRows("#main", allScripts().map(s => ({ "День": s.day, "Статус": STATUS[s.status], "Мета": s.goal, "Хук": s.hook, "Сценарій": s.body }))); } catch (x) {} });
+render(true);
+
+/* ---------- capabilities ---------- */
+(async () => {
+  const use = n => (window.claude && window.claude.use) ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+  use("sample").then(s => { cap.sample = s; render(); });
+  use("comments").then(s => { cap.comments = (s && s.sendToClaude) ? s : null; render(); }); use("assets").then(s => { cap.assets = s; }); use("downloads").then(s => { cap.downloads = s; render(); }); use("embed").then(s => { cap.embed = s; render(); });
+  const db = await use("db"); cap.db = db; if (!db) return render();
+  const timer = setTimeout(() => { if (!cap.loaded) { cap.stale = true; render(); } }, 10000);
+  const sub = (name, apply) => db.collection(name).onSnapshot(snap => {
+    apply(snap.docs.map(x => ({ id: x.id, ...x.data() })));
+    if (!snap.metadata.fromCache) { cap.loaded = true; cap.stale = false; clearTimeout(timer); }
+    render();
+  }, () => { cap.stale = true; clearTimeout(timer); render(); });
+  sub("scripts", r => live.scripts = r); sub("ideas", r => live.ideas = r); sub("hooks", r => live.hooks = r); sub("clips", r => live.clips = r); sub("reviews", r => live.reviews = r); sub("jobs", r => { live.jobs = r; if (!S.jobInit) { S.jobInit = true; try { const last = localStorage.getItem("studio-job"); if (last && !S.job && r.some(j => j.id === last) && location.hash === "#editor") S.job = last; } catch (x) {} } }); sub("mnotes", r => live.notes = r); sub("plan", r => live.plan = r); sub("decks", r => live.decks = r); sub("lib", r => { const x = r.find(q => q.id === "sfx"); live.sfx = x && Array.isArray(x.items) ? x.items : []; live.sfxg = x && Array.isArray(x.groups) ? x.groups : []; });
+  sub("marks", r => { live.marks = {}; r.forEach(x => live.marks[x.id] = x); });
+})();
+</script>
+</body>
+</html>
