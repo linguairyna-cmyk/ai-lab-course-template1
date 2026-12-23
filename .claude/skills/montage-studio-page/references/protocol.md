@@ -40,7 +40,8 @@ review ⇄ fix_requested → fixing → final_requested → final. Не може
 `text` {seg,was,now} (застосування = погодження нового тексту), `mark`, `breaks`, `drop`, `style`, `sublook`,
 `like`, `pace` {tighter|airier}, `restore` {cut}, `cut` {t}; `sound` (прибрати), `sound_add`
 {sound:{id:"<група>-NN"}} — брати саме цей файл бібліотеки, `sound_move` {t,from}; `insert`, `break`,
-`transition` {type: dip|dissolve|iris|slide|wipe|pixel|flash}, `fx_remove`, `fx_move`;
+`transition` {type: dip|dissolve|iris|slide|wipe|pixel|flash|j-cut|l-cut} (`j-cut` / `l-cut`: рендер з `--transcript`;
+відмовив через губи — `blocked` з поясненням, `lips_ok` сам не став), `fx_remove`, `fx_move`;
 `text_fx` {typewriter|marker|word-swap|checklist} — `v2/effects.py`;
 `graphic` {type,duration,params,behind} — 9 схем: `node VIDEO-EDITING-TOOLKIT/v2/gfx_kit/render.mjs
 --spec spec.json --out <dir> --onto <video> --at <t> --result <out>`; `headword` — ефект `text-behind-head`

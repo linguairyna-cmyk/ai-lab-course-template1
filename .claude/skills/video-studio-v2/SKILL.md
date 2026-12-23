@@ -117,7 +117,7 @@ The page offers only interruptions (`circle`, `square`, `bg-only`) and transitio
 
 ## Transitions in V2
 
-Only on real cuts, at least 1 s apart, not on the first or last moments, never over an interruption or a full-screen insert; one or two per reel is usually enough. Page: `dip`, `dissolve`, `whip`, `iris`, `zoom`; chat only: `strip`, `slide`, `wipe`, `pixel`, `flash`. Table, durations and limits: `references/inserts-effects-transitions.md`.
+Only on real cuts, at least 1 s apart, not on the first or last moments, never over an interruption or a full-screen insert; one or two per reel is usually enough. Page: `dip`, `dissolve`, `whip`, `iris`, `zoom`; chat only: `strip`, `slide`, `wipe`, `pixel`, `flash`, `j-cut`, `l-cut` (move only the picture change, never the voice; the render refuses them when the lips would not match). Table, durations and limits: `references/inserts-effects-transitions.md`.
 
 ## Look layer: subtitle styles, smooth zoom, colour, voice, whoosh/pop, safe zones
 

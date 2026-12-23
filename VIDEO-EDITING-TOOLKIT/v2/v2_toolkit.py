@@ -11,7 +11,7 @@ Commands:
   meme    add top/bottom caption text to an image
   render  V1-equivalent render plus "inserts" and "effects" (Motion Effects on the final
           timeline: checklist, circle/square/bg-only/split interruptions and text effects, see effects.py)
-          and "transitions" at cuts (dip, dissolve, whip, iris, zoom, strip; see transitions.py) from the edit plan, subtitles on top,
+          and "transitions" at cuts (dip, dissolve, whip, iris, zoom, strip, j-cut, l-cut …; see transitions.py) from the edit plan, subtitles on top,
           and the "look" layer (subtitle style, smooth zoom, colour, voice, whoosh/pop,
           Instagram safe-zone check) from look.py, and the approved sounds (plan.sfx)
           from the AI LAB sound library and its rules (sfx_library.py)
@@ -499,7 +499,8 @@ def review_moments(duration: float, kept: list[tuple[float, float]], inserts: li
     for a, b in kept[:-1]:
         at += b - a
         raw.append((at + 0.12, "склейка"))
-    raw += [(float(tr["at"]), f"перехід {tr['type']}") for tr in trans]
+    raw += [(sum(transitions.window(tr)) / 2 if tr["type"] in transitions.SPLIT else float(tr["at"]), f"перехід {tr['type']}")
+            for tr in trans]
     raw += [((i["start"] + i["end"]) / 2, "вставка") for i in inserts]
     raw += [((s["start"] + s["end"]) / 2, f"ефект {s['effect']}") for s in scenes]
     raw += [((float(t["start"]) + float(t["end"])) / 2, "заголовок") for t in titles]
@@ -582,6 +583,7 @@ def command_render(args: argparse.Namespace) -> None:
             music_plan = music.validate_plan(plan["music"])
         except music.MusicError as exc:
             raise ToolkitError(str(exc)) from exc
+    quiet = None
     if transcript:   # «жодне слово не вирізано»: shown before the render; check-words is the gate
         try:
             quiet = _silences(source, vt.resolve_noise_db("auto", source)[0], 0.1)
@@ -604,6 +606,17 @@ def command_render(args: argparse.Namespace) -> None:
     output_duration = sum(s["end"] - s["start"] for s in timeline)
     trans = transitions.validate(plan.get("transitions", []), timeline, float(source_info["duration_seconds"]),
                                  output_duration, ToolkitError)
+    splits = [tr for tr in trans if tr["type"] in transitions.SPLIT]
+    if any(not tr["lips_ok"] for tr in splits):   # picture and voice must match: never show lips saying other words
+        if transcript is None:
+            raise ToolkitError("J-cut / L-cut needs --transcript: the render checks that the shown picture is not a person "
+                               "saying other words")
+        spoken = [w for seg in transcript.get("segments", []) for w in (seg.get("words") or [seg])]
+        lips = transitions.lip_problems(splits, spoken, lambda a, b: _sound(a, b, quiet or []))
+        if lips:
+            raise ToolkitError("Картинка й голос не збігатимуться — нічого не змонтовано:\n  " + "\n  ".join(lips)
+                               + "\nЗменш duration, прибери цей перехід або постав \"lips_ok\": true, лише якщо в цьому кадрі "
+                               "не видно губ мовця (інший ракурс, руки, екран) і людина це погодила.")
     punch = transitions.zoom_terms(trans)
     if punch:
         zoom_expr = zoom_expr + "+" + "+".join(punch)
@@ -661,23 +674,40 @@ def command_render(args: argparse.Namespace) -> None:
     with tempfile.TemporaryDirectory(prefix="v2-render-") as temp_name:
         temp = Path(temp_name)
         parts, labels = [], []
-        for index, seg in enumerate(timeline):
+        inputs = ["-i", str(source)]
+
+        def piece_picture(start: float, end: float, zoom: float) -> str:
+            """Scale, 9:16 crop, punch-in and frame rate of one source range."""
             frame_crop, seg_zoom = f"crop={width}:{height}", f"crop={width}:{height}"
             if track is not None:   # the 9:16 window and a static punch-in follow the tracked face
-                ex = track.segment_exprs(seg["start"], seg["end"], f"(t+{seg['start']:.3f})")
+                ex = track.segment_exprs(start, end, f"(t+{start:.3f})")
                 if track.reframe:
                     frame_crop = f"crop={width}:{height}:x='clip({ex['crop_x']},0,iw-ow)':y='clip({ex['crop_y']},0,ih-oh)'"
-                z = float(seg["zoom"])
-                if z > 1.0001:
-                    seg_zoom = (f"crop={width}:{height}:x='clip(({ex['face_x']})*{z:.4f}-({ex['face_x']}),0,iw-ow)':"
-                                f"y='clip(({ex['face_y']})*{z:.4f}-({ex['face_y']}),0,ih-oh)'")
-            parts.append(
-                f"[0:v]trim=start={seg['start']:.3f}:end={seg['end']:.3f},setpts=PTS-STARTPTS,"
-                f"scale={width}:{height}:force_original_aspect_ratio=increase,{frame_crop},"
-                f"scale=ceil(iw*{seg['zoom']:.4f}/2)*2:ceil(ih*{seg['zoom']:.4f}/2)*2,{seg_zoom},"
-                f"fps={fps},setsar=1[v{index}]")
+                if zoom > 1.0001:
+                    seg_zoom = (f"crop={width}:{height}:x='clip(({ex['face_x']})*{zoom:.4f}-({ex['face_x']}),0,iw-ow)':"
+                                f"y='clip(({ex['face_y']})*{zoom:.4f}-({ex['face_y']}),0,ih-oh)'")
+            return (f"scale={width}:{height}:force_original_aspect_ratio=increase,{frame_crop},"
+                    f"scale=ceil(iw*{zoom:.4f}/2)*2:ceil(ih*{zoom:.4f}/2)*2,{seg_zoom},fps={fps}:start_time=0,setsar=1")
+
+        # The picture is timed from the exact cut (not from its first frame), like the voice: a cut between two frames
+        # would otherwise pull the picture up to one frame ahead of the voice.
+        for index, seg in enumerate(timeline):
+            parts.append(f"[0:v]trim=start={seg['start']:.3f}:end={seg['end']:.3f},setpts=PTS-{seg['start']:.3f}/TB,"
+                         f"{piece_picture(seg['start'], seg['end'], float(seg['zoom']))}[v{index}]")
             parts.append(f"[0:a]atrim=start={seg['start']:.3f}:end={seg['end']:.3f},asetpts=PTS-STARTPTS[a{index}]")
-            labels += [f"[v{index}]", f"[a{index}]"]
+        pictures = [f"v{index}" for index in range(len(timeline))]
+        for n, tr in enumerate(splits):   # J-cut / L-cut: only the picture of one piece changes; the voice is untouched
+            new = transitions.split_index(timeline, tr)
+            shown, under = (new - 1, new) if tr["type"] == "j-cut" else (new, new - 1)
+            start, end = transitions.split_shown(tr)
+            patch = inputs.count("-i")
+            inputs += ["-ss", f"{start:.3f}", "-t", f"{end - start + 0.2:.3f}", "-i", str(source)]
+            parts.append(f"[{patch}:v]{piece_picture(start, end, float(timeline[shown]['zoom']))}[sp{n}src]")
+            under_seg = timeline[under]
+            parts += transitions.split_overlay(tr, f"sp{n}src", pictures[under], f"sp{n}", under_seg["end"] - under_seg["start"], fps)
+            pictures[under] = f"sp{n}"
+        for index, picture in enumerate(pictures):
+            labels += [f"[{picture}]", f"[a{index}]"]
         parts.append("".join(labels) + f"concat=n={len(timeline)}:v=1:a=1[vcat][acat]")
         base = [zoom_chain]
         color = look.color_filter(style["brightness"], style["contrast"], style["saturation"], style["warmth"])
@@ -688,17 +718,17 @@ def command_render(args: argparse.Namespace) -> None:
         parts.append(f"[vcat]{','.join(base)}[vbase]")
         video = "vbase"
 
-        inputs = ["-i", str(source)]
         alpha = look.shade_alpha_expr(style["shade"], style["shade_strength"])
         if alpha:  # one gradient frame, made once, overlaid under inserts, titles and subtitles
             shade_png = temp / "shade.png"
             vt.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
                     f"color=c=black:s={width}x{height}:d=1,format=rgba", "-vf",
                     f"geq=r=0:g=0:b=0:a='{alpha}'", "-frames:v", "1", "-update", "1", str(shade_png)])
+            shade_input = inputs.count("-i")
             inputs += ["-loop", "1", "-t", f"{output_duration + 0.5:.3f}", "-i", str(shade_png)]
-            parts.append(f"[1:v]format=rgba[shade];[{video}][shade]overlay=0:0:shortest=1,format=yuv420p[vshade]")
+            parts.append(f"[{shade_input}:v]format=rgba[shade];[{video}][shade]overlay=0:0:shortest=1,format=yuv420p[vshade]")
             video = "vshade"
-        offset = 1 if alpha else 0  # input numbers of inserts shift past the shade frame
+        offset = inputs.count("-i") - 1  # input numbers of inserts shift past the J/L-cut reads and the shade frame
         for index, item in enumerate(inserts, start=1):
             if item["kind"] == "image" and item["mode"] == "full":
                 inputs += ["-i", str(item["path"])]  # one frame; zoompan makes the motion
@@ -926,6 +956,10 @@ def command_render(args: argparse.Namespace) -> None:
         print(f"Effect: {scene['effect']} {scene['start']:.2f}-{scene['end']:.2f}s ({what}). {note}")
     for tr in trans:
         print(f"Transition: {tr['type']} at {tr['at']:.2f}s")
+        if tr["type"] in transitions.SPLIT:
+            a, b = transitions.window(tr)
+            print(f"  only the picture moves: {a:.2f}-{b:.2f}s shows the other shot; voice, subtitles and length unchanged; "
+                  + ("lips NOT CHECKED (lips_ok): look at this moment" if tr["lips_ok"] else "no words are spoken in the shown picture"))
     print(f"Inserts: {len(inserts)}; effects: {len(scenes)}; transitions: {len(trans)}; duration after cuts: {output_duration:.2f}s")
 
 
@@ -1427,6 +1461,8 @@ def command_effect_previews(args: argparse.Namespace) -> None:
     unknown = [k for k in kinds if k not in effects.SUPPORTED and k not in transitions.TRANSITIONS]
     if unknown:
         raise ToolkitError("Unknown or not page-renderable effects: " + ", ".join(unknown))
+    if set(kinds) & set(transitions.SPLIT):
+        raise ToolkitError("j-cut and l-cut are heard, not only seen: the samples have no sound. Show them in a version of the reel")
     out_dir = Path(args.out_dir).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     made, skipped, skipped_matte = [], [], []
