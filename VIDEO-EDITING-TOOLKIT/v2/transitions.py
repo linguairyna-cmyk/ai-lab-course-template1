@@ -10,6 +10,13 @@
   wipe      «Шторка»            a soft slanted edge sweeps across and uncovers the new shot
   pixel     «Розсипання»        the old shot breaks into growing squares and falls away to the new one
   flash     «Спалах»            a short flash to white across the cut
+  j-cut     «Голос раніше»      the next phrase is heard while the old shot is still on screen
+  l-cut     «Голос довше»       the next shot is on screen while the old phrase is still heard
+
+j-cut and l-cut move only the PICTURE change (by "duration", 0.3 s by default) and never the voice: the audio, the
+subtitles and the length stay exactly as with a plain cut, and outside that short window picture and voice are in
+sync. Inside it the picture is another piece of the source, so `lip_problems` refuses a window where the shown
+person is saying other words, unless the plan says "lips_ok": true (no speaking face in that shot).
 
 Optional "duration" (seconds, the whole transition) overrides the default length, e.g. the length measured in a
 reference by `ref-edit`: {"type": "dissolve", "at": 4.2, "duration": 0.5}.
@@ -24,15 +31,19 @@ from __future__ import annotations
 from typing import Any
 
 W, H = 1080, 1920
-TRANSITIONS = ("dip", "dissolve", "whip", "iris", "zoom", "strip", "slide", "wipe", "pixel", "flash")
+TRANSITIONS = ("dip", "dissolve", "whip", "iris", "zoom", "strip", "slide", "wipe", "pixel", "flash",
+               "j-cut", "l-cut")
 NAMES = {"dip": "Спокійна зміна", "dissolve": "Перетікання", "whip": "Ривок убік", "iris": "Діафрагма з точки",
          "zoom": "Зум-перехід", "strip": "Проїзд стрічкою", "slide": "Зсув угору", "wipe": "Шторка",
-         "pixel": "Розсипання", "flash": "Спалах"}
+         "pixel": "Розсипання", "flash": "Спалах", "j-cut": "Голос раніше (J-cut)", "l-cut": "Голос довше (L-cut)"}
 SNAP = 0.35
 AFTER_CUT = ("dissolve", "iris", "wipe", "pixel")     # overlay the old shot continued past the cut
 BOTH_SIDES = ("whip", "strip", "slide")               # rebuild the cut from the old and the new shot side by side
+SPLIT = ("j-cut", "l-cut")                            # the picture changes later / earlier than the voice
+SPLIT_RANGE = (0.12, 0.8)      # allowed "duration" of j-cut / l-cut: how far the picture change moves, seconds
 HALF = {"dip": 0.18, "dissolve": 0.35, "whip": 0.14, "iris": 0.4, "zoom": 0.22, "strip": 0.32,
-        "slide": 0.2, "wipe": 0.35, "pixel": 0.4, "flash": 0.1}  # window around the cut
+        "slide": 0.2, "wipe": 0.35, "pixel": 0.4, "flash": 0.1,
+        "j-cut": 0.3, "l-cut": 0.3}  # window around the cut (j-cut / l-cut: the whole shift, on one side)
 DURATION_RANGE = (0.12, 1.2)   # allowed "duration" (whole transition, seconds)
 
 
@@ -66,27 +77,77 @@ def validate(transitions: list[dict[str, Any]], timeline: list[dict[str, float]]
                 dur = float(item["duration"])
             except (TypeError, ValueError):
                 raise error(f"Transition {index}: duration must be a number of seconds") from None
-            if not DURATION_RANGE[0] <= dur <= DURATION_RANGE[1]:
-                raise error(f"Transition {index}: duration must be {DURATION_RANGE[0]}-{DURATION_RANGE[1]} s")
-            half = round(dur / 2, 3)
+            low, high = SPLIT_RANGE if kind in SPLIT else DURATION_RANGE
+            if not low <= dur <= high:
+                raise error(f"Transition {index}: duration must be {low}-{high} s")
+            half = dur if kind in SPLIT else round(dur / 2, 3)
         if near["at"] - half < 0 or near["at"] + half > output_duration:
             raise error(f"Transition {index}: too close to the start or end of the video")
         if kind in AFTER_CUT and near["a_end"] + half > source_duration:
             raise error(f"Transition {index}: {NAMES[kind]} needs a little footage after the old shot; use another transition")
         if kind in BOTH_SIDES and (near["b_start"] - half < 0 or near["a_end"] + half > source_duration):
             raise error(f"Transition {index}: {NAMES[kind]} needs a little footage on both sides of the cut")
+        if kind in SPLIT:
+            old, new = _neighbours(timeline, near)
+            if kind == "j-cut" and near["a_end"] + half > source_duration:
+                raise error(f"Transition {index}: {NAMES[kind]} needs a little footage after the old shot")
+            if kind == "l-cut" and near["b_start"] - half < 0:
+                raise error(f"Transition {index}: {NAMES[kind]} needs a little footage before the new shot")
+            side = new if kind == "j-cut" else old
+            if side["end"] - side["start"] < half + 0.2:
+                raise error(f"Transition {index}: the piece next to this cut is too short for {NAMES[kind]}; use a shorter duration")
         if near["a_end"] - half < 0:
             raise error(f"Transition {index}: not enough footage around the cut")
         if any(abs(c["at"] - near["at"]) < 1.0 for c in checked):
             raise error(f"Transition {index}: two transitions closer than 1 s")
-        checked.append({"type": kind, "at": near["at"], "a_end": near["a_end"], "b_start": near["b_start"], "half": half})
+        checked.append({"type": kind, "at": near["at"], "a_end": near["a_end"], "b_start": near["b_start"], "half": half,
+                        **({"lips_ok": item.get("lips_ok") is True} if kind in SPLIT else {})})
     return checked
+
+
+def _neighbours(timeline: list[dict[str, float]], cut: dict[str, float]) -> tuple[dict[str, float], dict[str, float]]:
+    """The timeline pieces just before and just after a cut."""
+    i = split_index(timeline, cut)
+    return timeline[i - 1], timeline[i]
+
+
+def split_index(timeline: list[dict[str, float]], cut: dict[str, float]) -> int:
+    """Index of the first timeline piece after this cut."""
+    offset = 0.0
+    for i, seg in enumerate(timeline):
+        if i and abs(offset - cut["at"]) < 0.002 and abs(seg["start"] - cut["b_start"]) < 1e-6:
+            return i
+        offset += seg["end"] - seg["start"]
+    raise ValueError(f"no cut at {cut['at']}")
+
+
+def split_shown(tr: dict[str, Any]) -> tuple[float, float]:
+    """Source range whose picture is shown over the other phrase."""
+    return (tr["a_end"], tr["a_end"] + tr["half"]) if tr["type"] == "j-cut" else (tr["b_start"] - tr["half"], tr["b_start"])
+
+
+def lip_problems(checked: list[dict[str, Any]], words: list[dict[str, Any]], sound: Any = None) -> list[str]:
+    """j-cut / l-cut windows where the shown picture is a person saying other words: lips would not match the voice.
+
+    `sound(a, b)` = audible seconds of a source range: recognised word edges often stretch over silence."""
+    sound = sound or (lambda a, b: max(0.0, b - a))
+    problems = []
+    for tr in checked:
+        if tr["type"] not in SPLIT or tr["lips_ok"]:
+            continue
+        a, b = split_shown(tr)
+        said = [str(w.get("text", w.get("word", ""))).strip() for w in words
+                if sound(max(a, float(w["start"])), min(b, float(w["end"]))) > 0.05]
+        if said:
+            problems.append(f"{NAMES[tr['type']]} на {tr['at']:.2f} с: у кадрі видно, як вимовляють інші слова («{' '.join(said)}»), "
+                            "губи не збігатимуться з голосом")
+    return problems
 
 
 def conflicts(checked: list[dict[str, Any]], scenes: list[dict[str, Any]], inserts: list[dict[str, Any]],
               interrupts: tuple[str, ...], error: type) -> None:
     for tr in checked:
-        a, b = tr["at"] - tr["half"], tr["at"] + tr["half"]
+        a, b = window(tr) if tr["type"] in SPLIT else (tr["at"] - tr["half"], tr["at"] + tr["half"])
         for scene in scenes:
             if scene["effect"] in interrupts and a < scene["end"] and scene["start"] < b:
                 raise error(f"Transition at {tr['at']:.2f}s overlaps «{scene['effect']}»; move one of them")
@@ -206,9 +267,23 @@ def strip_chain(tr: dict[str, Any], inputs: list[int], label: str, canvas: Any) 
     ]
 
 
+def split_overlay(tr: dict[str, Any], patch: str, segment: str, label: str, seg_length: float, fps: int) -> list[str]:
+    """Lay the other shot over the picture of ONE timeline piece, before the pieces are joined: over the first frames
+    of the new piece (j-cut) or the last frames of the old one (l-cut). Counted in frames from that piece's own edge,
+    so the picture change is exact and nothing can shift the voice."""
+    count = max(1, round(tr["half"] * fps))
+    first = 0 if tr["type"] == "j-cut" else max(0, round(seg_length * fps) - count)
+    until = f"*lt(t,{(count - 0.5) / fps:.4f})" if tr["type"] == "j-cut" else ""
+    return [f"[{patch}]trim=end_frame={count},setpts=PTS-STARTPTS+{first / fps:.6f}/TB[{label}p]",
+            f"[{segment}][{label}p]overlay=0:0:eof_action=repeat:enable='gte(t,{max(0.0, (first - 0.5) / fps):.4f}){until}',"
+            f"format=yuv420p,setsar=1[{label}]"]
+
+
 def window(tr: dict[str, Any]) -> tuple[float, float]:
     if tr["type"] in BOTH_SIDES:
         return tr["at"] - tr["half"], tr["at"] + tr["half"]
+    if tr["type"] == "l-cut":
+        return tr["at"] - tr["half"], tr["at"]
     return tr["at"], tr["at"] + tr["half"]
 
 

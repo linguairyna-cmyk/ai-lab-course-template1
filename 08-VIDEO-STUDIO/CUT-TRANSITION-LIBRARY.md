@@ -16,7 +16,7 @@ A direct cut between two shots or visual compositions. Use for clarity, pace and
 Connect two shots through similar motion, shape, position, colour or composition. Only use when the source material supports a convincing visual match.
 
 ### J-Cut / L-Cut
-Let the next audio moment begin before the visual cut (J-cut), or let the current audio continue over the next visual (L-cut). Use where audio continuity is available and the transition improves story flow. Do not alter approved speech content.
+Let the next audio moment begin before the visual cut (J-cut), or let the current audio continue over the next visual (L-cut). Use where audio continuity is available and the transition improves story flow. Do not alter approved speech content. In V2: transitions `j-cut` and `l-cut` (`.claude/skills/video-studio-v2/references/inserts-effects-transitions.md`); only the picture change moves, and the render refuses a window where visible lips would say other words.
 
 ### Cutaway
 Briefly show a related detail, object, hand movement, screen or environment while the original speech continues. Choose a shot that illustrates the exact spoken point.

@@ -79,10 +79,13 @@ Code: `VIDEO-EDITING-TOOLKIT/v2/transitions.py`, used by `v2_toolkit.py render` 
 | `wipe` | Шторка (chat only) | a soft slanted edge sweeps right to left and uncovers the new shot | 0.35 s after the cut |
 | `pixel` | Розсипання (chat only) | the old shot breaks into growing squares and fades to the new one | 0.4 s after the cut |
 | `flash` | Спалах (chat only) | a short flash to white on the cut | ±0.1 s |
+| `j-cut` | Голос раніше (J-cut) (chat, «Студія монтажу») | the next phrase is heard, the old shot stays a moment longer | 0.3 s after the cut |
+| `l-cut` | Голос довше (L-cut) (chat, «Студія монтажу») | the new shot is already on screen, the old phrase is still heard | 0.3 s before the cut |
 
 Optional `"duration"` (0.12–1.2 s, the whole transition) replaces the default window, e.g. the length measured in a reference by `ref-edit`: `{"type": "dissolve", "at": 4.2, "duration": 0.5}`.
 
 - **Rules.** Transitions only on cuts, at least 1 s apart, not on the first or last moments; `dissolve`, `iris`, `wipe`, `pixel`, `whip`, `strip` and `slide` need a little source footage past the cut (the render refuses otherwise and names another transition). A transition never overlaps an interruption or a full-screen insert. Use them for a change of thought, not on every cut: one or two per reel is usually enough.
+- **J-cut and L-cut.** Only the picture change moves (`duration` 0.12–0.8 s = the whole shift, default 0.3); the voice, subtitles and length are exactly those of a plain cut, so picture and voice stay in sync everywhere outside that window. Inside it the shown picture is another piece of the source, so the render needs `--transcript` and **refuses** when a word is spoken in that shown piece: the lips would not match the voice. Offer them only when the shots really differ (second angle, hands, lesson, screen); for one talking head use a full-screen insert instead. `"lips_ok": true` only when no speaking lips are visible in that shot and the person approved it. After the render watch that moment with sound. `effect-previews` refuses them (samples are silent).
 - **Cuts for the page.** After each version run `v2_toolkit.py cut-points --input job/source.mp4 --plan <plan> --transcript job/transcript.json --output job/cuts.json` (`page-data` does it for you) and write the result to the page as `state/cuts {points: [...]}`: the page shows them as chips in the add form when a transition is chosen.
 - **Known limit.** The overlays of `dissolve`, `whip`, `iris`, `strip`, `slide`, `wipe` and `pixel` read the source again without the smooth zoom, so during those few frames the zoom level can differ slightly from the main picture: check by eye.
 
