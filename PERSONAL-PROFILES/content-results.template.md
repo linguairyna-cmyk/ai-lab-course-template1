@@ -33,6 +33,6 @@
 
 | # | Куди | Що змінити | Доказ (публікації, n) | Статус |
 |---|---|---|---|---|
-| 1 | voice-evidence.md / content-strategy / audience.md | | | PROPOSED |
+| 1 | voice.md (паспорт голосу, розділ 11) / content-strategy / audience.md | | | PROPOSED |
 
 Статуси: `PROPOSED` → `APPROVED` (внесено у файл) / `REJECTED`.

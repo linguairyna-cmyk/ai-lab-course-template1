@@ -1,5 +1,7 @@
 # Tone of Voice Evidence Ledger
 
+Ця таблиця — розділ 11 «Спостереження зі зразків» паспорта голосу (`.user-profile/voice.md`), а не окремий файл.
+
 | ID | Source type | Source/date | Channel | Short excerpt | Observation | Candidate pattern | Occurrences | Counterexamples | Confidence | Status | Public permission |
 |---|---|---|---|---|---|---|---:|---|---|---|
 | VOICE-001 | interview / written_sample / spoken_transcript / direct_preference | | | | | | 1 | | low | OBSERVATION | no / yes / n/a |

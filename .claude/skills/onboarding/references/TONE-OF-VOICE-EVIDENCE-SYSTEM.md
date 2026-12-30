@@ -1,7 +1,8 @@
 # Tone of Voice Evidence System
 
-Private ledger: .user-profile/voice-evidence.md
-Approved output: .user-profile/voice.md
+Everything about the voice lives in one file, the voice passport (паспорт голосу): .user-profile/voice.md
+Private ledger: section 11 of the passport. Corrections to texts: section 10. Approved output: sections 1–9.
+A voice-evidence.md left from an older version is still valid evidence: copy it into section 11, do not write new records to it.
 
 ## Evidence classes
 - Interview response: evidence only about conversational style in this interview.

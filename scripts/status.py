@@ -194,6 +194,16 @@ def collect(root: Path, today: date | None = None, service: str | None = None, c
         if n:
             suggest(P_RULES, "Голос бренду", f"{plural(n, 'нове спостереження', 'нові спостереження', 'нових спостережень')} про твій стиль — потрібне підтвердження", ".user-profile/voice-evidence.md")
 
+    voice = profile_dir / "voice.md"
+    if voice.is_file():
+        text = voice.read_text(encoding="utf-8")
+        n = len(re.findall(r"\|\s*PROPOSED_RULE\s*\|", text))
+        if n:
+            suggest(P_RULES, "Голос бренду", f"{plural(n, 'запропоноване правило', 'запропоновані правила', 'запропонованих правил')} у паспорті голосу — потрібне твоє рішення", ".user-profile/voice.md")
+        n = len(re.findall(r"\|\s*PROPOSED_PATTERN\s*\|", text))
+        if n:
+            suggest(P_RULES, "Голос бренду", f"{plural(n, 'нове спостереження', 'нові спостереження', 'нових спостережень')} у паспорті голосу — потрібне підтвердження", ".user-profile/voice.md")
+
     # 7. Learning from publication results.
     results_dir = profile_dir / "content-results"
     audits = sorted(d for d in (parse_date(p.name) for p in results_dir.glob("*.md")) if d) if results_dir.is_dir() else []
