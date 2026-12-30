@@ -57,7 +57,7 @@ CONTENT_PLAN_CONTEXT = (
     "The user asked for content / a content plan without naming one specific piece. "
     "Use the project-local /instagram-content Skill and follow "
     "07-INSTAGRAM-CONTENT-STUDIO/CONTENT-PLAN-ARTIFACT_UA.md from step 0, in this order:\n"
-    "1. Without asking, open every file about this person (.user-profile/, corrections-log, approved examples, "
+    "1. Without asking, open every file about this person (.user-profile/, the voice passport voice.md with its corrections, corrections-log, approved examples, "
     "topics-log, session-log, PERSONAL-PROFILES/, approved PROJECTS/) and give a short factual report (3-5 lines).\n"
     "2. In the same message ask exactly ONE question: which platforms the content is for (Instagram, Telegram, "
     "Threads). Do not answer it for the user and do not ask any other question with it.\n"

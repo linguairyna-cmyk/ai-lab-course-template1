@@ -5,7 +5,7 @@
 Під час першого запуску Claude проводить онбординг через Skill `/onboarding` і створює персональні файли локально в корені проєкту:
 
 `.user-profile/`
-- `voice.md` — Voice Profile;
+- `voice.md` — паспорт голосу: правила голосу бренду, усі правки до текстів і спостереження зі зразків;
 - `brand-dna.md` — Brand DNA;
 - `audience.md` — аудиторія;
 - `profile.json` — структуровані налаштування;
@@ -21,11 +21,11 @@
 - business-profile.template.md — діяльність і модель роботи;
 - offers.template.md — каталог оферів;
 - proof-bank.template.md — докази та дозволи на публікацію;
-- voice-evidence.template.md — порожній Tone of Voice evidence ledger;
+- voice-evidence.template.md — порожня таблиця спостережень для розділу 11 паспорта голосу;
 - design-system.template.md — дизайн-система зі статусом draft/approved.
 - sources.template.md — особисті посилання на папки з матеріалами (наприклад, Threads-папка).
 - design-tokens.template.json — точні параметри дизайн-системи для Carousel Kit (`.user-profile/design-tokens.json`);
-- corrections-log.template.md — журнал правок, з якого повторювані коментарі стають правилами (після погодження);
+- corrections-log.template.md — журнал правок до візуалу (правки до текстів — у паспорті голосу), з якого повторювані коментарі стають правилами (після погодження);
 - carousel-passport.template.md — паспорт каруселі: як людина любить робити каруселі (макети, обкладинка, щільність тексту, відхилене), лише погоджені вподобання (`.user-profile/carousel-passport.md`);
 - reference-style.template.md — стиль-референс, складений із прикладів, які людина надіслала (`.user-profile/reference-styles/<назва>.md`): статус REFERENCE, не дизайн-система; має журнал використання, з якого система вчиться.
 - approved-example.template.md — формат прикладу для банку погоджених і відхилених матеріалів (`.user-profile/approved-examples/`).

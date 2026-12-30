@@ -100,6 +100,19 @@ class StatusTest(unittest.TestCase):
         self.assertIn("1 нове вподобання у паспорті каруселі", texts)
         self.assertIn("2026-10-01", texts)
 
+    def test_voice_passport_proposals(self):
+        self.complete_profile()
+        template = (SCRIPT.parent.parent / "PERSONAL-PROFILES" / "voice.template.md").read_text(encoding="utf-8")
+        voice = self.profile / "voice.md"
+        voice.write_text(template, encoding="utf-8")
+        texts = " ".join(s["text"] for s in st.collect(self.root, date(2026, 12, 5))["suggestions"])
+        self.assertNotIn("паспорті голосу", texts)
+        voice.write_text(template + "\n| 2026-12-01 | пост | a | б | в | г | тон | 2 | PROPOSED_RULE | |\n"
+                         "| VOICE-001 | written_sample | | | | | | 3 | | low | PROPOSED_PATTERN | no |\n", encoding="utf-8")
+        texts = " ".join(s["text"] for s in st.collect(self.root, date(2026, 12, 5))["suggestions"])
+        self.assertIn("1 запропоноване правило у паспорті голосу", texts)
+        self.assertIn("1 нове спостереження у паспорті голосу", texts)
+
     def test_recent_audit_is_not_suggested(self):
         self.complete_profile()
         results = self.profile / "content-results"
