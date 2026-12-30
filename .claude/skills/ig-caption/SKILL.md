@@ -22,6 +22,8 @@ For a new content-creation task, make sure you understand its purpose, audience,
 
 This Skill produces drafts/analysis for user review. Do not publish, send DMs, or take external account actions.
 
+**Live material (automatic):** for every new draft follow `07-INSTAGRAM-CONTENT-STUDIO/LIVE-MATERIAL_UA.md`: use matching stories and audience phrases from `.user-profile/`, ask its one question if there is no live detail, let the user choose the opening before you write the rest, and save new stories afterwards.
+
 
 # ig-caption
 
