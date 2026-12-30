@@ -165,9 +165,26 @@ WRITING_STEPS = (
     "For this content: (1) before the brief, do 07-INSTAGRAM-CONTENT-STUDIO/MANDATORY-CONTEXT-RETRIEVAL_UA.md "
     "(profile, design system, approved previous work, corrections log, strategy) and the topic repetition check "
     "(07-INSTAGRAM-CONTENT-STUDIO/TOPIC-REPETITION-CHECK_UA.md, python3 scripts/topic_check.py) before choosing "
-    "the angle; (2) before showing any text, run a final pass: copy-editing (.claude/skills/copy-editing/SKILL.md) "
+    "the angle; (2) follow 07-INSTAGRAM-CONTENT-STUDIO/LIVE-MATERIAL_UA.md on your own, without being asked: take "
+    "matching stories (.user-profile/story-bank.md) and audience phrases (.user-profile/audience-phrases.md); if there is "
+    "no live detail for the topic, ask its one question; offer the opening-line options for this format and wait for the "
+    "choice before the full text (skip the steps its section 0 exempts); save new stories afterwards; "
+    "(3) before showing any text, run a final pass: copy-editing (.claude/skills/copy-editing/SKILL.md) "
     "and ig-human (.claude/skills/ig-human/SKILL.md) to remove AI tells, keeping the approved voice. "
     "End the «Підключаю» line with «; перед показом: вичитка й перевірка на ознаки ШІ».\n"
+)
+# «Візьми в мене інтерв'ю для банку історій», «запиши цю історію» -> the story bank, not a new post.
+STORY_BANK_RE = re.compile(
+    r"(?<!\w)(?:банк\w*\s+істор\w+|інтерв\s?ю\s+(?:\w+\s+){0,3}істор\w+|"
+    r"(?:запиши|збережи|запам\s?ятай)\s+(?:\w+\s+){0,2}істор(?:ію|ії))(?!\w)"
+)
+STORY_BANK_CONTEXT = (
+    "[AI LAB — БАНК ІСТОРІЙ]\n"
+    "The user wants to add to their story bank. Follow 07-INSTAGRAM-CONTENT-STUDIO/LIVE-MATERIAL_UA.md, section 7: "
+    "if the story is already in the message, record it; otherwise interview in Ukrainian, ONE question at a time. "
+    "Remove names and identifying details of students and clients, show what will be recorded, let the user correct it, "
+    "then save to .user-profile/story-bank.md and run python3 scripts/memory.py sync. Never invent details.\n"
+    "If the request is about writing a text or editing the repository instead, ignore this block.\n"
 )
 OPEN_STATUSES = {"відкрито", "в роботі", "очікує", "очікує погодження", "open", "in_progress", "waiting"}
 MAX_ITEMS = 3
@@ -427,6 +444,9 @@ def main() -> int:
     if video_link_request(prompt):
         extra = marketing_context(prompt)
         out(VIDEO_LINK_CONTEXT + ("\n" + extra if extra else ""))
+        return 0
+    if STORY_BANK_RE.search(normalized):
+        out(STORY_BANK_CONTEXT)
         return 0
     if viral_request(prompt):
         out(VIRAL_CONTEXT)

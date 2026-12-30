@@ -198,6 +198,20 @@ class OnboardingHookTest(unittest.TestCase):
                 else:
                     self.assertNotIn("Format studio", ctx)
 
+    def test_story_bank_requests_route_to_interview(self):
+        for prompt in ["Візьми в мене інтерв'ю для банку історій", "візьми інтерв’ю для історій", "банк історій",
+                       "запиши цю історію", "збережи мою історію"]:
+            with self.subTest(prompt=prompt):
+                ctx = self.marketing(prompt, {"status": "completed"})
+                self.assertIn("[AI LAB — БАНК ІСТОРІЙ]", ctx)
+        for prompt in ["напиши історію учня для рілс", "сторіз про ранок", "напиши пост"]:
+            with self.subTest(prompt=prompt):
+                ctx = self.marketing(prompt, {"status": "completed"})
+                self.assertNotIn("БАНК ІСТОРІЙ", ctx)
+                self.assertIn("LIVE-MATERIAL_UA.md", ctx)
+        self.assertIn("LIVE-MATERIAL_UA.md", self.marketing("контент-план", {"status": "completed"}))
+        self.assertIn("section 0 exempts", self.marketing("вичитай цей текст", {"status": "completed"}))
+
     def test_content_plan_route_adds_strategy_skills(self):
         ctx = self.marketing("контент-план", {"status": "completed"})
         self.assertIn("CONTENT-PLAN-ARTIFACT_UA.md", ctx)

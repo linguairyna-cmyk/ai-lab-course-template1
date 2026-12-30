@@ -48,6 +48,9 @@
 ### Навчання на правках
 Як частину **Previous Work** перевір `.user-profile/approved-examples/` (погоджені й відхилені приклади того самого типу), паспорт голосу `.user-profile/voice.md` (погоджені правила й журнал правок до текстів, розділ 10) та `.user-profile/corrections-log.md` (візуальні правки), для каруселей — `.user-profile/carousel-passport.md` (погоджені вподобання й відхилене). Перед цим забери нові правки зі сторінки контент-плану людини в паспорт голосу (розділ 2.1 того самого документа), якщо в `.user-profile/session-log.md` є посилання на неї. Порядок роботи — `07-INSTAGRAM-CONTENT-STUDIO/LEARNING-FROM-FEEDBACK_UA.md`. Якщо файлів ще немає — так і вкажи у звіті про джерела.
 
+### Живий матеріал
+Відкрий `.user-profile/story-bank.md` і `.user-profile/audience-phrases.md`, якщо вони є, і для кожного нового тексту дій за `07-INSTAGRAM-CONTENT-STUDIO/LIVE-MATERIAL_UA.md`: історії, одне запитання про живу деталь, вибір першого рядка до повного тексту, збереження нового. Діє і тоді, коли людина звертається прямо до окремої студії чи `ig-*` Skill.
+
 ### D. Threads-specific source
 Для будь-якого завдання, яке стосується Threads (стратегія, дописи, серії, контент-план, аналіз або редагування), додатково обов'язково використовуй `07-INSTAGRAM-CONTENT-STUDIO/THREADS-SOURCE-AND-WORKFLOW_UA.md`.
 
