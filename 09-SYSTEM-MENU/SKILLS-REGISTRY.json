@@ -213,6 +213,22 @@
       ]
     },
     {
+      "name": "interior-3d",
+      "group": "core",
+      "status": "active",
+      "user_facing_command": false,
+      "source": "AI LAB; плагін shiba-home-studio (MIT) — THIRD-PARTY-NOTICES/interior-3d-NOTICE.md",
+      "purpose": "3D-моделі кімнат і квартир та візуалізація інтер'єру; лише на запит, у меню не показується",
+      "triggers": [
+        "3D-модель кімнати",
+        "3D-модель квартири",
+        "дизайн інтер'єру",
+        "візуалізація інтер'єру",
+        "розстав меблі",
+        "план квартири в 3D"
+      ]
+    },
+    {
       "name": "ig-audit",
       "group": "instagram-internal",
       "status": "active",

@@ -37,7 +37,8 @@
   "enabledPlugins": {
     "emil@emilkowalski": true,
     "frontend-design@claude-plugins-official": true,
-    "supabase@supabase-agent-skills": true
+    "supabase@supabase-agent-skills": true,
+    "shiba-home-studio@interior-design-skills": true
   },
   "extraKnownMarketplaces": {
     "emilkowalski": {
@@ -56,6 +57,12 @@
       "source": {
         "source": "github",
         "repo": "supabase/agent-skills"
+      }
+    },
+    "interior-design-skills": {
+      "source": {
+        "source": "github",
+        "repo": "lelemilee/interior-design-skills"
       }
     }
   }
