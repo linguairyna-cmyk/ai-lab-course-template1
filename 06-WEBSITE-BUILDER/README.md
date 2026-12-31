@@ -12,6 +12,14 @@
 - `starter-business-card/` — сайт-візитка: фото, послуги, «Про мене», контакти; без форми. З нього починається `02-prototype/`, якщо стеку ще немає.
 - `node scripts/prototype_check.mjs <папка> --type site` — автоматична перевірка сторінок на телефоні й desktop: мова, title, description, H1, alt, контраст, підписи полів, посилання й якорі, горизонтальний скрол, помилки JavaScript, робота з клавіатури, секрети, а з `--tokens` — шрифти й кольори дизайн-системи. `--release` перед production робить заглушки й відсутні SEO-метадані FAIL.
 
+## Анімації та деталі інтерфейсу
+Плагін `emil` ([emilkowalski/skills](https://github.com/emilkowalski/skills), MIT) підключений у `.claude/settings.json`: анімації, поведінка кнопок і меню, зручність на телефоні, перевірка на довгих текстах. `/website-builder` бере з нього лише потрібне. Якщо в новому чаті плагіна немає, введи в Claude Code по черзі:
+
+```
+/plugin marketplace add emilkowalski/skills
+/plugin install emil@emilkowalski
+```
+
 ## Швидкий режим
 Для простого односторінкового лендінгу — один короткий бриф (`templates/QUICK_LANDING_BRIEF_TEMPLATE.md`) замість повного набору документів. Погодження й перевірка прототипу залишаються.
 
