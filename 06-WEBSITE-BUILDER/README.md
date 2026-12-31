@@ -20,6 +20,13 @@
 /plugin install emil@emilkowalski
 ```
 
+Плагін `frontend-design` (Anthropic) допомагає уникати шаблонного вигляду, коли обираємо дизайн-напрямок:
+
+```
+/plugin marketplace add anthropics/claude-plugins-official
+/plugin install frontend-design@claude-plugins-official
+```
+
 ## Швидкий режим
 Для простого односторінкового лендінгу — один короткий бриф (`templates/QUICK_LANDING_BRIEF_TEMPLATE.md`) замість повного набору документів. Погодження й перевірка прототипу залишаються.
 

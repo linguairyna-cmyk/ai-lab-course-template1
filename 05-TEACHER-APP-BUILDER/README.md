@@ -12,6 +12,16 @@
 - `node scripts/prototype_check.mjs <папка> --type app` — автоматична перевірка всіх екранів на телефоні й desktop: контраст, підписи полів, горизонтальний скрол, помилки JavaScript, розмір кнопок, робота з клавіатури, секрети в коді, а з `--tokens` — шрифти й кольори дизайн-системи. FAIL виправляються до показу людині.
 - `production-starter/` — каркас робочої версії після погодження прототипу: React + TypeScript + Vite, Supabase (таблиці, вхід через email, правила доступу RLS з автоматичними перевірками), Netlify, демо-режим без бази. Див. `production-starter/README_UA.md`.
 
+## Плагіни
+`/app-builder` сам бере потрібне з двох плагінів, підключених у `.claude/settings.json`: `frontend-design` (Anthropic) — характер дизайну, `supabase` ([supabase/agent-skills](https://github.com/supabase/agent-skills), MIT) — безпечні вхід, база й права доступу. Зміни в справжній базі — лише після твого «так». Якщо в новому чаті плагінів немає, введи в Claude Code по черзі:
+
+```
+/plugin marketplace add anthropics/claude-plugins-official
+/plugin install frontend-design@claude-plugins-official
+/plugin marketplace add supabase/agent-skills
+/plugin install supabase@supabase-agent-skills
+```
+
 ## Структура результату
 Новий продукт створюється в `PROJECTS/<slug>/app/`:
 - `01-discovery/` — продуктова документація;
