@@ -11,7 +11,7 @@ subtitles [{start,end,text}], styles [{k,name,img}], look, subLook, video, video
 steps [{n,s,p}], marks, breaks, dropped, cuts [{at,len,reason,src}], kept, fx [{t,dur,kind,name}],
 checks [{ok,text,t,tab}], plan [{a,b,sub,cam}], sound [{t,name,why,level,src}], cover, caption`.
 `mnotes/{id}`: `job, t, text, kind, status (new|sent|done|blocked), reply`.
-`presets/{id}`: `name, look, lookName, subLook, pace, sound [{name}], fx [назви], wish, from` — власні стилі людини.
+`presets/{id}`: `name, look, lookName, subLook, pace, sound [{name}], fx [назви], wish, from, archived` — власні стилі людини.
 `lib/sfx`: `{groups: [{id,name,when,level,n,slot,cc0,asset}]}`.
 
 `source`: `{kind:"asset", parts}` — частини по 30 МБ (`read_asset` по черзі, склеїти у `VIDEO-EDITING-TOOLKIT/job/`)

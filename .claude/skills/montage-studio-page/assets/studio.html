@@ -421,11 +421,13 @@ const lastVer = j => (j.versions || []).length ? j.versions[j.versions.length - 
 function stageBar(j) { const n = STAGE_OF[j.stage] ?? 0; return `<div class="stage">${STAGES.map((s, i) => `<span class="${i === n ? "on" : i < n ? "done" : ""}">${i < n ? "✓ " : ""}${s[1]}</span>`).join("")}</div>`; }
 function wakeNote() { return cap.comments === null ? `<p class="note">З цього вікна не вдається покликати Claude. Відкрий студію на claude.ai під своїм акаунтом.</p>` : ""; }
 function prevJob(j) { return live.jobs.filter(x => x.id !== j.id && x.look && (x.stage === "final" || x.stage === "review") && (x.createdAt || "") < (j.createdAt || "~")).sort((a, b) => (shelf(b) === "done") - (shelf(a) === "done") || (b.createdAt || "").localeCompare(a.createdAt || ""))[0] || null; }
-function prevSum(p) { const sl = p.subLook || {}, snd = [...new Set((Array.isArray(p.sound) ? p.sound : []).map(x => String(x.name || "").replace(/\s*№?\s*\d+$/, "")).filter(Boolean))]; return ["стиль " + p.look, sl.scale ? "розмір субтитрів " + Math.round(sl.scale * 100) + " %" : "", p.pace ? "темп: " + (p.pace === "tighter" ? "щільніше" : p.pace === "looser" ? "більше повітря" : p.pace) : "", snd.length ? "звуки: " + snd.slice(0, 6).join(", ") : ""].filter(Boolean).join(" · "); }
-const presets = () => [...live.presets].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+function prevSum(p) { const sl = p.subLook || {}, snd = [...new Set((Array.isArray(p.sound) ? p.sound : []).map(x => String(x.name || "").replace(/\s*№?\s*\d+$/, "")).filter(Boolean))]; return ["стиль " + (p.lookName || p.look), sl.scale ? "розмір субтитрів " + Math.round(sl.scale * 100) + " %" : "", p.pace ? "темп: " + (p.pace === "tighter" ? "щільніше" : p.pace === "looser" ? "більше повітря" : p.pace) : "", snd.length ? "звуки: " + snd.slice(0, 6).join(", ") : ""].filter(Boolean).join(" · "); }
+const LOOKS = [["editorial", "Журнал"], ["karaoke", "Слово за словом"], ["label", "Заголовок на плашці"], ["case", "Кейс"], ["type_script", "Друк і рукопис"], ["stack", "Стос"], ["label_explain", "Мітка й пояснення"], ["poster", "Афіша"]];
+const presets = (archived = false) => live.presets.filter(x => !!x.archived === archived).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 function presetList(mode) {
-  const btn = x => mode === "pick" ? `<button class="btn sm" data-preset="${esc(x.id)}" ${canWrite() && cap.comments ? "" : "disabled"}>Монтувати в цьому стилі</button>` : mode === "note" ? `<button class="btn ghost sm" data-preset="${esc(x.id)}" ${canWrite() ? "" : "disabled"}>Додати до правок</button>` : "";
-  return presets().map(x => `<div class="item row sp"><span style="flex:1 1 200px;min-width:0"><b>${esc(x.name || "Мій стиль")}</b><div class="mut">${esc(prevSum(x))}${x.wish ? " · " + esc(cut(x.wish, 100)) : ""}</div></span><span class="row">${btn(x)}<button class="btn ghost sm" data-del="presets/${esc(x.id)}">Видалити</button></span></div>`).join("");
+  const act = (x, attr, label) => `<button class="btn ghost sm" ${attr}="${esc(x.id)}" ${canWrite() ? "" : "disabled"}>${label}</button>`;
+  const btn = x => mode === "manage" ? act(x, "data-prarch", "В архів") : mode === "archive" ? act(x, "data-prback", "Повернути") : mode === "pick" ? `<button class="btn sm" data-preset="${esc(x.id)}" ${canWrite() && cap.comments ? "" : "disabled"}>Монтувати в цьому стилі</button>` : mode === "note" ? `<button class="btn ghost sm" data-preset="${esc(x.id)}" ${canWrite() ? "" : "disabled"}>Додати до правок</button>` : "";
+  return presets(mode === "archive").map(x => `<div class="item row sp"><span style="flex:1 1 200px;min-width:0"><b>${esc(x.name || "Мій стиль")}</b><div class="mut">${esc(prevSum(x))}${x.wish ? " · " + esc(cut(x.wish, 100)) : ""}</div></span><span class="row">${btn(x)}<button class="btn ghost sm" data-del="presets/${esc(x.id)}">Видалити</button></span></div>`).join("");
 }
 function presetSave(j) {
   return `<div class="card glass" style="margin-top:14px;padding:12px 14px"><b>Зберегти як мій стиль</b><div class="mut" style="margin:4px 0 8px">Запам'ятаю з цього ролика: ${esc(prevSum(j))}.</div>
@@ -482,7 +484,7 @@ function jobList() {
   const sec = (title, lead, arr, extra, pick) => arr.length ? `<h2>${title} <span class="mut" style="font:inherit;font-size:13px">${arr.length}</span></h2>${lead ? `<div class="mut" style="margin:-6px 0 10px">${lead}</div>` : ""}${extra || ""}<div class="grid g3">${arr.map(j => jobCard(j, pick)).join("")}</div>` : "";
   const done = by("done"), ids = done.map(j => j.id), n = S.sel.filter(id => ids.includes(id)).length;
   const bar = `<div class="row" style="margin:0 0 10px">${!S.selMode ? `<button class="btn ghost sm" data-act="selStart">Вибрати кілька</button>` : `<button class="btn ghost sm" data-act="selAll">${n === ids.length ? "Зняти всі" : "Вибрати всі"}</button><button class="btn sm" data-act="selDelete" ${n && !deleting && canWrite() ? "" : "disabled"}>${deleting ? "Видаляю…" : selArm ? "Точно видалити " + n + "? Повернути не вийде" : "Видалити обрані (" + n + ")"}</button><button class="btn ghost sm" data-act="selStop">Скасувати</button>`}</div>`;
-  return sec("Чекає на тебе", "Тут потрібна твоя дія.", by("mine")) + sec("Claude працює", "Можна закрити сторінку: результат з'явиться тут.", by("work")) + sec("Архів", "Готові ролики.", done, bar, S.selMode) + (live.presets.length ? `<h2>Мої стилі монтажу</h2>${presetList("")}` : "");
+  return sec("Чекає на тебе", "Тут потрібна твоя дія.", by("mine")) + sec("Claude працює", "Можна закрити сторінку: результат з'явиться тут.", by("work")) + sec("Архів", "Готові ролики.", done, bar, S.selMode);
 }
 function progCard(j, msg) {
   const steps = Array.isArray(j.steps) ? j.steps : [], old = j.updatedAt && Date.now() - Date.parse(j.updatedAt) > 6e5;
@@ -700,7 +702,7 @@ function reviewTab(j, notes, busy) {
   if (S.rTab === "style") {
     const styles = Array.isArray(j.styles) ? j.styles : [];
     const lp = prevJob(j), likeB = lp ? `<div class="card glass" style="margin:0 0 14px;padding:12px 14px"><b>Як у минулому ролику</b><div class="mut" style="margin:4px 0 10px">«${esc(cut(lp.name || "Ролик", 50))}»: ${esc(prevSum(lp))}</div><button class="btn ghost sm" data-act="likePrevNote" ${!busy && canWrite() ? "" : "disabled"}>Додати до правок</button></div>` : "";
-    return likeB + (live.presets.length ? `<h3>Мої стилі</h3>${presetList(busy ? "" : "note")}` : "") + `<h3>Стиль субтитрів</h3><div class="mut" style="margin-bottom:10px">Зараз: ${esc(j.look || "без стилю")}. Обери інший, і Claude перемонтує ролик у ньому.</div>
+    return likeB + (presets().length ? `<h3>Мої стилі</h3>${presetList(busy ? "" : "note")}` : "") + `<h3>Стиль субтитрів</h3><div class="mut" style="margin-bottom:10px">Зараз: ${esc(j.look || "без стилю")}. Обери інший, і Claude перемонтує ролик у ньому.</div>
       <div class="grid g3">${styles.map(s => `<button class="card glass stylecard" data-pick="${esc(s.k)}" aria-pressed="${S.pick === s.k}" style="${S.pick === s.k ? "box-shadow:inset 0 0 0 3px var(--light)" : ""}">${blob(s.img) ? `<img src="${blob(s.img)}" alt="Приклад стилю ${esc(s.k)}" loading="lazy">` : ""}<div><b>${esc(s.k)}</b> · ${esc(s.name || "")}${s.k === j.look ? " · зараз" : ""}</div></button>`).join("") || `<div class="empty">Приклади стилів ще не готові.</div>`}</div>
       <div class="row" style="margin-top:12px"><button class="btn" data-act="addStyle" ${S.pick && S.pick !== j.look && !busy && canWrite() ? "" : "disabled"}>Додати до правок: стиль ${esc(S.pick || "…")}</button></div>` + presetSave(j);
   }
@@ -803,7 +805,7 @@ function jobBody(j) {
     return `${j.message ? `<p class="note">${esc(j.message)}</p>` : ""}<div class="card glass"><h3>Обери стиль субтитрів</h3><div class="mut" style="margin-bottom:10px">Приклади зроблено на твоєму відео. Стиль можна змінити й після першої версії.</div>
       <div class="grid g3">${styles.map(s => `<button class="card glass stylecard" data-pick="${esc(s.k)}" aria-pressed="${S.pick === s.k}" style="${S.pick === s.k ? "box-shadow:inset 0 0 0 3px var(--light)" : ""}">${blob(s.img) ? `<img src="${blob(s.img)}" alt="Приклад стилю ${esc(s.k)}" loading="lazy">` : ""}<div><b>${esc(s.k)}</b> · ${esc(s.name || "")}</div></button>`).join("")}</div>
       ${(() => { const p = prevJob(j); return p ? `<div class="card glass" style="margin-top:12px;padding:12px 14px"><b>Як у минулому ролику</b><div class="mut" style="margin:4px 0 10px">«${esc(cut(p.name || "Ролик", 50))}»: ${esc(prevSum(p))}</div><button class="btn ghost" data-act="likePrev" ${canWrite() && cap.comments ? "" : "disabled"}>Монтувати як минулий</button></div>` : ""; })()}
-      ${live.presets.length ? `<h3 style="margin-top:16px">Мої стилі</h3>${presetList("pick")}` : ""}
+      ${presets().length ? `<h3 style="margin-top:16px">Мої стилі</h3>${presetList("pick")}` : ""}
       <div class="row sticky" style="margin-top:12px"><button class="btn" data-act="pickStyle" ${S.pick && canWrite() && cap.comments ? "" : "disabled"}>Монтувати в стилі ${esc(S.pick || "…")}</button></div></div>`;
   }
   if (STAGE_OF[st] >= 3) {
@@ -825,6 +827,7 @@ function jobBody(j) {
 /* ---------- views ---------- */
 const VIEWS = [
   { id: "editor", name: "Відеомонтаж", cnt: () => { const n = live.jobs.filter(j => shelf(j) === "mine").length; return n ? n : ""; } },
+  { id: "styles", name: "Мої стилі", cnt: () => presets().length || "" },
 ];
 const CTABS = [["ideas", "Ідеї"], ["plan", "Контент-план"], ["scripts", "Сценарії"], ["hooks", "Хуки"]];
 const ctabs = id => `<div class="chips" role="tablist">${CTABS.map(t => `<button class="chip" role="tab" data-go="${t[0]}" aria-pressed="${t[0] === id}">${t[1]}${t[0] === "plan" && live.plan.filter(p => p.date >= todayIso && p.status !== "posted").length ? " · " + live.plan.filter(p => p.date >= todayIso && p.status !== "posted").length : ""}</button>`).join("")}</div>`;
@@ -882,7 +885,28 @@ function scriptCard(s) {
     ${!s.base ? `<button class="btn ghost sm" data-del="scripts/${esc(s.id)}">Видалити</button>` : ""}</div></div>`;
 }
 
+function presetForm() {
+  const sel = (id, f, label, opts) => `<label for="${id}">${label}</label><select class="field" id="${id}" data-f="${f}">${opts.map(o => `<option value="${esc(o[0])}" ${F(f) === o[0] ? "selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`;
+  const txt = (id, f, label, ph) => `<label for="${id}">${label}</label><input class="field" id="${id}" data-f="${f}" value="${esc(F(f))}" placeholder="${ph}">`;
+  return `<div class="card glass"><h3>Додати стиль</h3>
+    ${txt("f-st-name", "stName", "Назва стилю", "Наприклад: спокійний експертний")}
+    ${sel("f-st-look", "stLook", "Стиль субтитрів", [["", "Обери"], ...LOOKS])}
+    ${sel("f-st-size", "stSize", "Розмір субтитрів", [["", "Звичайний"], ...SUB_SIZE.filter(x => x[0] !== "1")])}
+    ${sel("f-st-color", "stColor", "Колір тексту", SUB_COL)}
+    ${sel("f-st-accent", "stAccent", "Колір виділених слів", ACC_COL)}
+    ${sel("f-st-pace", "stPace", "Темп", [["", "Звичайний"], ["tighter", "Щільніше"], ["airier", "Більше повітря"]])}
+    ${txt("f-st-wish", "stWish", "Що ще повторювати (за бажанням)", "Звуки, переходи, вставки, положення субтитрів")}
+    <div class="row" style="margin-top:12px"><button class="btn" data-act="addPreset" ${canWrite() ? "" : "disabled"}>Додати стиль</button></div></div>`;
+}
+
 const R = {
+  styles() {
+    const old = presets(true);
+    return head("styles", "Мої стилі", "Збережені стилі монтажу. Стиль з архіву не пропонується для нових роликів, але його можна повернути.")
+      + `<div class="card glass" style="margin-bottom:14px">${presetList("manage") || `<div class="empty">Стилів ще немає. Додай нижче або збережи з готового ролика.</div>`}</div>`
+      + (old.length ? `<details class="card glass" id="st-arch" style="margin-bottom:14px" ${S.archOpen ? "open" : ""}><summary><b>Архів стилів · ${old.length}</b></summary>${presetList("archive")}</details>` : "")
+      + presetForm() + saveNote();
+  },
   editor() {
     const tabs = "";
     const job = live.jobs.find(j => j.id === S.job);
@@ -998,6 +1022,14 @@ const ACT = {
     if (!selArm) { selArm = true; render(true); setTimeout(() => { if (selArm) { selArm = false; render(); } }, 5000); return; }
     selArm = false; deleting = true; render(true);
     const all = await removeJobs(ids); deleting = false; if (all) { S.selMode = false; S.sel = []; } render(true);
+  },
+  async addPreset() {
+    if (!canWrite()) return; const name = F("stName").trim(), look = F("stLook"); if (!name) return toast("Назви стиль"); if (!look) return toast("Обери стиль субтитрів");
+    const color = F("stColor") || SUB_COL[0][0], accent = F("stAccent") || ACC_COL[0][0]; if (color.toUpperCase() === accent.toUpperCase()) return toast("Текст і виділені слова одного кольору: обери різні");
+    let ok = false;
+    await write(async () => { await cap.db.collection("presets").add({ name: name.slice(0, 60), look, lookName: (LOOKS.find(x => x[0] === look) || ["", look])[1], subLook: { scale: +(F("stSize") || 1), color, accent }, pace: F("stPace"), sound: [], fx: [], wish: F("stWish").trim().slice(0, 300), from: "", createdAt: new Date().toISOString() }); ok = true; }, "Стиль додано");
+    if (ok) for (const k of ["stName", "stLook", "stSize", "stColor", "stAccent", "stPace", "stWish"]) F(k, "");
+    render(true);
   },
   async savePreset() {
     const j = curJob(), name = F("presetName").trim(); if (!j || !j.look || !canWrite()) return; if (!name) return toast("Назви стиль");
@@ -1141,6 +1173,7 @@ document.addEventListener("click", async e => {
   if (d.cutkept) { const j = curJob(), c = j && (j.kept || [])[d.cutkept]; if (!c) return; await note(j, { kind: "cut", t: c.at, text: "Прибрати паузу (" + (+c.len || 0).toFixed(1) + " с)" }); return toast("Додано до правок"); }
   if (d.sndoff) { const j = curJob(), s = j && (j.sound || [])[d.sndoff]; if (!s) return; await note(j, { kind: "sound", t: s.t, text: "Прибрати звук: " + (s.name || "") }); toast("Додано до правок"); return keepPlay(); }
   if (d.sel) { const i = S.sel.indexOf(d.sel); if (i < 0) S.sel.push(d.sel); else S.sel.splice(i, 1); selArm = false; return render(true); }
+  if (d.prarch || d.prback) { if (!canWrite()) return toast("Збереження ще не готове"); await write(() => cap.db.doc("presets/" + (d.prarch || d.prback)).update({ archived: !!d.prarch }), d.prarch ? "Стиль в архіві" : "Стиль повернуто"); return render(true); }
   if (d.preset) { const j = curJob(), x = live.presets.find(q => q.id === d.preset); if (!j || !x) return;
     if (j.stage === "styles") return step(j, "СТИЛЬ ОБРАНО: " + x.look + " · МІЙ СТИЛЬ " + x.id, { look: x.look, preset: x.id, ...(x.subLook ? { subLook: x.subLook } : {}), ...(x.pace ? { pace: x.pace } : {}), stage: "render_requested", message: "" }, presetTodo(x, x.id).trim() + " Поклади MP4 (до 30 МБ) у сховище й запиши video, version, stage: review.");
     await replaceNote(j, "like", { kind: "like", preset: x.id, look: x.look, t: null, text: "Мій стиль «" + cut(x.name || "", 40) + "»: " + prevSum(x) }); S.rTab = "notes"; toast("Додано до правок"); return keepPlay(); }
@@ -1171,6 +1204,7 @@ document.addEventListener("change", async e => {
 });
 document.addEventListener("focusout", () => setTimeout(() => { if (pending && !typing()) render(); }, 0));
 document.addEventListener("pause", () => { if (pending) render(); }, true);
+document.addEventListener("toggle", e => { if (e.target.id === "st-arch") S.archOpen = e.target.open; }, true);
 ["timeupdate", "seeked", "loadedmetadata"].forEach(n => document.addEventListener(n, tick, true));
 document.addEventListener("keydown", e => { if (e.key === "Escape" && S.confirm) ACT.cancelApply(); });
 addEventListener("hashchange", () => { render(true); $("#main").focus({ preventScroll: true }); scrollTo(0, 0); });
