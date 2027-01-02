@@ -11,6 +11,7 @@ subtitles [{start,end,text}], styles [{k,name,img}], look, subLook, video, video
 steps [{n,s,p}], marks, breaks, dropped, cuts [{at,len,reason,src}], kept, fx [{t,dur,kind,name}],
 checks [{ok,text,t,tab}], plan [{a,b,sub,cam}], sound [{t,name,why,level,src}], cover, caption`.
 `mnotes/{id}`: `job, t, text, kind, status (new|sent|done|blocked), reply`.
+`presets/{id}`: `name, look, lookName, subLook, pace, sound [{name}], fx [назви], wish, from` — власні стилі людини.
 `lib/sfx`: `{groups: [{id,name,when,level,n,slot,cc0,asset}]}`.
 
 `source`: `{kind:"asset", parts}` — частини по 30 МБ (`read_asset` по черзі, склеїти у `VIDEO-EDITING-TOOLKIT/job/`)
@@ -25,6 +26,8 @@ review ⇄ fix_requested → fixing → final_requested → final. Не може
 3. **СТИЛЬ ОБРАНО: X** — План графіки (4 колонки), Sound Design Plan, рендер; `video` (легка копія ≤30 МБ),
    `version`, `stage: review`. З «ЯК У РОЛИКУ <id>» візьми звідти стиль, вигляд субтитрів, щільність пауз і ті
    самі групи звуків.
+   З «МІЙ СТИЛЬ <id>» (або правка `like` з полем `preset`) прочитай `presets/<id>` і повтори: стиль, вигляд
+   субтитрів, щільність пауз, групи звуків, типи вставок і `wish`. Правила погоджень і Плани — ті самі.
 4. **ВИПРАВ** — правки `mnotes` зі `status: sent`; після рендера кожній `done` або `blocked` + `reply`.
 5. **ОБКЛАДИНКА** — `cover {t,title}`: чистий кадр із джерела, обкладинка в Design, заголовок не змінювати;
    `cover {status: ready, img, url}`. `stage` не чіпати.
